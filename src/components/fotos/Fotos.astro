@@ -61,7 +61,7 @@ const botonAzul =
 			<span class="text-[11px] text-tinta-suave">a «Fiesta Trio Feliz»</span>
 		</div>
 
-		<div class="flex items-center gap-3 p-3">
+		<div data-perfil class="flex items-center gap-3 p-3">
 			<span data-avatar="yo" class="size-12 shrink-0 block overflow-hidden rounded-[2px] border border-[#c5d3e2] bg-white p-px"></span>
 			<p class="min-w-0">
 				<span data-mi-nombre class="block truncate font-bold text-granate">…</span>
@@ -74,6 +74,13 @@ const botonAzul =
 			<p class="mt-1 text-tinta-suave">
 				Se abre el <strong class="first-letter:uppercase">{formato(fiesta.fotos.abiertasDesde)}</strong>.
 			</p>
+		</div>
+
+		<!-- Hay base de datos pero no ha entrado con su invitado: sin sesión no se puede subir ni ver nada -->
+		<div data-estado="sin-sesion" hidden class="px-3 py-5 text-center">
+			<p class="font-bold text-tinta">🔒 Entra para ver y subir fotos</p>
+			<p class="mt-1 text-tinta-suave">Las fotos se publican con tu nombre y tu foto de cromo.</p>
+			<a href="/registro" class:list={[botonAzul, 'mt-3']}>Entrar con mi invitado</a>
 		</div>
 
 		<div data-estado="cerrado" hidden class="border-t border-dashed border-[#d6dee8] px-3 py-4 text-center text-tinta-suave">
@@ -219,6 +226,7 @@ const botonAzul =
 	import { listarFotos, subirFoto, borrarFoto, escucharFotos, perfilActual, MAX_DESCRIPCION, type Foto, type Perfil } from './datos';
 	import { reducirImagen } from './imagen';
 	import { EXIGIR_REGISTRO } from '../registro/sesion';
+	import { hayBD, usaBD } from '../../lib/rpc';
 
 	const raiz = document.querySelector<HTMLElement>('[data-carrete]')!;
 	const $ = <T extends HTMLElement = HTMLElement>(sel: string, el: ParentNode = raiz) => el.querySelector<T>(sel)!;
@@ -261,15 +269,19 @@ const botonAzul =
 	// TODO: de momento el álbum se enseña siempre abierto. Para respetar las fechas de fiesta.json, poner a false.
 	const SIEMPRE_ABIERTO = true;
 	const forzado = new URLSearchParams(location.search).get('carrete');
-	const estado =
-		(import.meta.env.DEV || !EXIGIR_REGISTRO) && forzado
+	// Con Supabase configurado no se simula nada: sin sesión de verdad, a entrar. El muro de ejemplo es solo sin BD.
+	const sinSesion = hayBD && !usaBD();
+	const estado = sinSesion
+		? 'sin-sesion'
+		: (import.meta.env.DEV || !EXIGIR_REGISTRO) && forzado
 			? forzado
 			: SIEMPRE_ABIERTO
 				? 'abierto'
 				: estadoFotos({ abiertasDesde: raiz.dataset.desde, abiertasHasta: raiz.dataset.hasta });
 	raiz.querySelectorAll<HTMLElement>('[data-estado]').forEach((el) => (el.hidden = el.dataset.estado !== estado));
 
-	const yo = await perfilActual();
+	$('[data-perfil]').hidden = sinSesion;
+	const yo = sinSesion ? { id: '', nombre: '', foto: null } : await perfilActual();
 	$('[data-mi-nombre]').textContent = yo.nombre;
 	pintarAvatar($('[data-avatar="yo"]'), yo);
 
