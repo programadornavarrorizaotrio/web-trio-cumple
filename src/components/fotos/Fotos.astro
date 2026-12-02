@@ -14,7 +14,7 @@ import { MAX_DESCRIPCION } from './datos';
 // (foto y nombre de su cromo) con un pie de foto, y el muro enseña lo que va subiendo la gente.
 // El estado depende de la hora, así que se calcula en el navegador.
 
-// TODO(B7): quitar el muro de ejemplo cuando exista `listar_fotos`. La primera es la que "llega" en directo.
+// Muro de ejemplo para cuando no hay sesión de verdad (datos.ts). La primera es la que "llega" en directo.
 const lema = (slug: string) => trio.find((p) => p.slug === slug)?.lema ?? slug;
 const muroDemo = await Promise.all(
 	(
@@ -348,7 +348,10 @@ const botonAzul =
 	}
 
 	// Añade arriba sin repintar el resto (no se pierde la posición de lectura)
-	function anadirArriba(nuevas: Foto[]) {
+	function anadirArriba(todas: Foto[]) {
+		// Una foto puede llegar dos veces (la tuya, por la subida y por la consulta automática)
+		const nuevas = todas.filter((f) => !fotos.some((x) => x.id === f.id));
+		if (!nuevas.length) return;
 		fotos = [...nuevas, ...fotos];
 		muro.prepend(...nuevas.map((f) => publicacion(f, true)));
 		album.prepend(...nuevas.map(miniatura));
@@ -447,11 +450,21 @@ const botonAzul =
 				marca.textContent = 'Subiendo…';
 				const foto = await subirFoto(imagen, $<HTMLTextAreaElement>('textarea', item.li).value, yo);
 				anadirArriba([foto]);
+				pendientes = pendientes.filter((x) => x.id !== foto.id);
+				avisoNuevas.hidden = pendientes.length === 0;
 				cola = cola.filter((x) => x !== item);
 				item.li.remove();
 				bien++;
-			} catch {
-				marca.textContent = 'No se ha podido subir';
+			} catch (e) {
+				const motivo = (e as Error).message;
+				marca.textContent =
+					motivo === 'cerrado'
+						? 'El álbum está cerrado'
+						: motivo === 'demasiados'
+							? 'Demasiadas fotos seguidas: espera un poco'
+							: motivo === 'sesion'
+								? 'Vuelve a entrar en la web para subir fotos'
+								: 'No se ha podido subir';
 				marca.className = 'font-bold text-[#c0504d]';
 				$<HTMLTextAreaElement>('textarea', item.li).readOnly = false;
 				$('[data-quitar]', item.li).hidden = false;
