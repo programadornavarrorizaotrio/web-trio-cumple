@@ -171,6 +171,35 @@ export const guardarFicha = (f: Omit<FichaTrio, 'persona' | 'foto'> & { fotoRuta
 		quitar_foto: f.quitarFoto,
 	});
 
+// ── Propuestas de los invitados (supabase/migrations/…_propuestas.sql) ──
+export interface CancionAdmin {
+	id: number;
+	titulo: string;
+	artista: string;
+	autor: string;
+	/** Ya está en la lista de Spotify */
+	anadida: boolean;
+	creadoEn: string;
+}
+
+export interface JuegoAdmin {
+	id: number;
+	titulo: string;
+	reglas: string;
+	minJugadores: number;
+	maxJugadores: number | null;
+	lugar: 'dentro' | 'fuera' | 'igual';
+	autor: string;
+	visible: boolean;
+	creadoEn: string;
+}
+
+export const propuestas = () => rpcConClave<{ canciones: CancionAdmin[]; juegos: JuegoAdmin[] }>('admin_propuestas');
+/** Error: 'no-existe'. */
+export const cancionAnadida = (cancion: number, anadida: boolean) => rpcConClave<void>('admin_cancion_anadida', { cancion, anadida });
+/** Error: 'no-existe'. */
+export const juegoVisible = (juego: number, visible: boolean) => rpcConClave<void>('admin_juego_visible', { juego, visible });
+
 /** Mensaje para los errores de las RPC */
 export function mensajeError(e: unknown): string {
 	const codigo = e instanceof Error ? e.message : '';

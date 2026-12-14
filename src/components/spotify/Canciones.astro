@@ -136,6 +136,7 @@ const entrada = [
 			<span data-titulo class="block truncate font-bold uppercase"></span>
 			<span data-artista class="block truncate text-xs uppercase text-white/60"></span>
 		</span>
+		<span data-anadida hidden class="ml-auto shrink-0 text-xs uppercase text-(--rv-rosa)">✓ En la lista</span>
 	</li>
 </template>
 
@@ -170,6 +171,7 @@ const entrada = [
 				if (c) {
 					li.querySelector('[data-titulo]')!.textContent = c.titulo;
 					li.querySelector('[data-artista]')!.textContent = c.artista;
+					li.querySelector<HTMLElement>('[data-anadida]')!.hidden = !c.anadida;
 				}
 				return li;
 			}),
@@ -179,7 +181,7 @@ const entrada = [
 		form.querySelectorAll('input, button').forEach((el) => ((el as HTMLInputElement).disabled = quedan <= 0));
 	}
 
-	pintar(await misCanciones());
+	pintar(await misCanciones().catch(() => []));
 
 	form.addEventListener('submit', async (ev) => {
 		ev.preventDefault();
@@ -194,8 +196,14 @@ const entrada = [
 				}),
 			);
 			form.reset();
-		} catch {
-			error.textContent = `Ya has propuesto ${MAX_CANCIONES} canciones.`;
+		} catch (e) {
+			const codigo = e instanceof Error ? e.message : '';
+			error.textContent =
+				codigo === 'limite'
+					? `Ya has propuesto ${MAX_CANCIONES} canciones.`
+					: codigo === 'sesion'
+						? 'Tu sesión ya no vale. Vuelve a registrarte.'
+						: 'No se ha podido enviar. Inténtalo otra vez.';
 			error.hidden = false;
 		} finally {
 			enviar.disabled = total >= MAX_CANCIONES;
