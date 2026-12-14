@@ -126,6 +126,8 @@ rana_vistos           (mensaje_id, invitado_id) PK, visto_en   ← quién ha cer
 acabados              id PK, orden, rango (null: easter egg)   ← versiones especiales del cromo
 invitado_acabados     (invitado_id, acabado) PK, conseguido_en, visto_en, puesto
 trio_fichas           persona PK ('pencho' | 'fran' | 'juan'), edad, lema, descripcion, aficiones text[], advertencia, foto_path, encuadre   ← solo las que se han cambiado
+canciones_propuestas  id, invitado_id, titulo, artista, anadida_en (ya está en la lista de Spotify), created_at   ← máx. 4 por invitado
+juegos_propuestas     id, invitado_id, titulo, reglas, min_jugadores, max_jugadores (null: sin límite), lugar, visible, created_at   ← máx. 3
 admin_registro        admin_id, accion, detalle, created_at   ← qué ha tocado cada admin
 ```
 
@@ -134,8 +136,6 @@ Pendiente:
 ```
 reservas_estanco      invitado_id, producto (slug del JSON, con CHECK), cantidad (1–2), updated_at
                       UNIQUE (invitado_id, producto)
-juegos                id, invitado_id, titulo, reglas, min_jugadores, max_jugadores, created_at
-canciones             id, invitado_id, titulo, artista, created_at
 fotos_fiesta          id, invitado_id, path, visible, created_at
 ```
 
@@ -160,6 +160,7 @@ Para los tres cumpleañeros (`invitados.rol = 'admin'`). **No hay cuentas aparte
 - `admin_rana`, `admin_rana_decir`, `admin_rana_callar`: lo que dice la rana en la web (a todos, a un grupo o a una persona). Los invitados lo reciben con `escuchar_rana` y lo cierran con `rana_vista`.
 - `admin_acabados`, `admin_guardar_palabra`: la palabra secreta del álbum y cuántos tienen cada acabado.
 - `admin_ficha`, `admin_guardar_ficha`: cada uno edita **su** ficha del trío (la de su cromo especial, 1–3). La web las lee con `fichas_trio`; la que no se ha cambiado sale de `trio.json`.
+- `admin_propuestas`, `admin_cancion_anadida`, `admin_juego_visible`: las canciones propuestas por quien no usa Spotify (marcar las que ya están en la lista) y los juegos para la fiesta (ocultar uno). Los invitados usan `mis_canciones` / `proponer_cancion` y `listar_juegos` / `proponer_juego`; el límite lo comprueba el servidor (`'limite'`) y ocultar no devuelve el hueco.
 
 Pensado para crecer (aún sin hacer):
 - **Más cosas en el admin**: lo editable (minijuegos, rangos, premios, `ajustes`) ya vive en tablas; cada pantalla nueva es una RPC `admin_*` más.
