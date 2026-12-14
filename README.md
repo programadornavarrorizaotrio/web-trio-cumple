@@ -211,7 +211,7 @@ private/         ← (ignorado) CSV de invitados
 | 1 | En paralelo: diseño base (`feat/diseno-base`) y esquema de BD (`db/esquema-inicial`) |
 | 2 | Inicio (con asistencia y trío), participantes (cromos), estanco |
 | 3 | Canciones, juegos, fotos (+ `db/subir-foto`) |
-| 4 | Lanzamiento: `db push`, cargar invitados y fotos, mandar el enlace |
+| 4 | Lanzamiento: `db push`, cargar invitados y fotos, mandar el enlace (ver «Lanzamiento» más abajo) |
 
 ---
 
@@ -237,6 +237,47 @@ npm run dev               # http://localhost:4321
 Las variables viven en Vercel: **Development** y **Preview** apuntan a `trio-dev`; **Production**, al proyecto de producción. Si cambia alguna, basta con repetir `npx vercel env pull`.
 
 La forma de trabajar entre los dos está en [`CLAUDE.md`](./CLAUDE.md).
+
+---
+
+## Lanzamiento: Supabase de producción
+
+Lo hace **una sola persona** (ver `CLAUDE.md`). Nada de esto se prueba contra producción: se prueba en `trio-dev` y aquí solo se repite.
+
+**1. Crear el proyecto** en Supabase (región de la UE, p. ej. Frankfurt). Apuntar su *project ref* (`Project Settings → General`), la URL y la clave `anon` (`Project Settings → API`) y la contraseña de la base de datos.
+
+**2. Aplicar las migraciones** sin cambiar el enlace de la CLI (sigue enlazada a `trio-dev`): `--remote=<ref>` apunta solo a ese comando.
+
+```bash
+npx supabase migration list --remote=<ref-de-produccion>     # todas en «local», ninguna en «remote»
+npx supabase db push --remote=<ref-de-produccion> --dry-run  # qué va a aplicar
+npx supabase db push --remote=<ref-de-produccion>
+npx supabase migration list --remote=<ref-de-produccion>     # ahora en las dos columnas
+```
+
+Sin `--include-seed`: `seed.sql` (PIN 1234 e invitados inventados) es **solo de desarrollo**. Los buckets de Storage (`cromos`, `fiesta`), los minijuegos, rangos, premios y acabados los crean las migraciones.
+
+**3. El PIN** de la fiesta, en el SQL Editor del proyecto de producción (solo se guarda su hash). Después se puede cambiar desde `/admin → Liga`:
+
+```sql
+insert into public.ajustes (clave, valor, descripcion)
+values ('pin_hash', to_jsonb(privado.hash('<PIN>')), 'Hash del PIN de la fiesta')
+on conflict (clave) do update set valor = excluded.valor, updated_at = now();
+```
+
+**4. Los invitados**, desde el CSV de `private/` (un nombre por fila, con o sin cabecera `nombre`):
+
+```bash
+node scripts/invitados-sql.mjs private/invitados.csv > private/invitados.sql
+```
+
+Pegar `private/invitados.sql` en el SQL Editor y ejecutar. Los tres cumpleañeros salen de `trio.json` como cromos 1–3, especiales y admins; el resto, en el orden del CSV. Se puede volver a ejecutar sin duplicar a nadie. Los que se apunten después, con «Añadir» en `/admin → Invitados`.
+
+**5. Vercel → Settings → Environment Variables → Production**: `PUBLIC_SUPABASE_URL` y `PUBLIC_SUPABASE_ANON_KEY` del proyecto de producción y `PUBLIC_EXIGIR_REGISTRO=true`. Development y Preview siguen en `trio-dev`. Sin estas tres, la compilación de producción se para a propósito (`astro.config.mjs`). Volver a publicar producción para que las coja.
+
+**6. Lo que se configuró en `trio-dev` no viaja**: cada cumpleañero se registra en la web de producción y rehace desde `/admin` su ficha del trío (foto incluida), las palabras del Wordle, la palabra secreta, los textos de los premios, los ajustes de la liga y lo que diga la rana.
+
+**7. Prueba antes de mandar el enlace**: registrarse con el PIN, confirmar asistencia, abrir el álbum, tirar los dados en `/juegos` y entrar en `/admin`. Lo que se quiera deshacer, se oculta desde `/admin`.
 
 ---
 
