@@ -7,7 +7,7 @@
 // El modo prueba (`?probar=si`) nunca toca la liga, tampoco con base de datos.
 import fiesta from '../../data/fiesta.json';
 import trio from '../../data/trio.json';
-import { invitadoActual } from '../registro/sesion';
+import { EXIGIR_REGISTRO, invitadoActual } from '../registro/sesion';
 import { rpcConClave, usaBD } from '../../lib/rpc';
 
 // ───────────────────────── Equipos ─────────────────────────
@@ -170,13 +170,21 @@ export function hoy(): string {
 const CLAVE_PRUEBA = 'trio-modo-prueba';
 
 /**
+ * Los interruptores de prueba de la URL (`?probar`, `?finde`, `?liga`) solo funcionan en local y en las previews,
+ * como `?estanco=cerrado` o `?fiesta=hoy`: en producción (registro obligatorio) se ignoran.
+ */
+const PRUEBAS = import.meta.env.DEV || !EXIGIR_REGISTRO;
+const parametro = (nombre: string) => (PRUEBAS ? new URLSearchParams(location.search).get(nombre) : null);
+
+/**
  * Modo prueba para los desarrolladores: `?probar=si` lo activa (y se recuerda en el navegador) y `?probar=no`
  * lo desactiva. Dentro se puede jugar a cualquier juego disponible sin tirar los dados y las veces que se
  * quiera, pero NO suma puntos ni toca la liga.
  */
 export function modoPrueba(): boolean {
+	if (!PRUEBAS) return false;
 	try {
-		const param = new URLSearchParams(location.search).get('probar');
+		const param = parametro('probar');
 		if (param === 'si') localStorage.setItem(CLAVE_PRUEBA, '1');
 		if (param === 'no') localStorage.removeItem(CLAVE_PRUEBA);
 		return localStorage.getItem(CLAVE_PRUEBA) === '1';
@@ -211,7 +219,7 @@ export function olvidarEquipo() {
 
 /** Fin de semana en Madrid (en pruebas se fuerza con `?finde=si`). */
 export function esFinDeSemana(): boolean {
-	if (new URLSearchParams(location.search).get('finde') === 'si') return true;
+	if (parametro('finde') === 'si') return true;
 	const dia = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Madrid', weekday: 'short' }).format(new Date());
 	return dia === 'Sat' || dia === 'Sun';
 }
@@ -658,7 +666,7 @@ const CIERRE_LIGA = new Date(fiesta.inicio).getTime();
 
 /** En pruebas se puede forzar con `?liga=cerrada` o `?liga=abierta` (como `?estanco=cerrado`). */
 export function ligaCerrada(): boolean {
-	const forzado = new URLSearchParams(location.search).get('liga');
+	const forzado = parametro('liga');
 	if (forzado === 'cerrada') return true;
 	if (forzado === 'abierta') return false;
 	return Date.now() >= CIERRE_LIGA;
