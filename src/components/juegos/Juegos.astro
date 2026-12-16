@@ -99,7 +99,7 @@ const lugares = [
 		return li;
 	}
 
-	lista.replaceChildren(...(await listarJuegos()).map(tarjeta));
+	lista.replaceChildren(...(await listarJuegos().catch(() => [])).map(tarjeta));
 
 	form.addEventListener('submit', async (ev) => {
 		ev.preventDefault();
@@ -124,8 +124,14 @@ const lugares = [
 			lista.prepend(tarjeta(nuevo));
 			form.reset();
 			form.closest('dialog')!.close();
-		} catch {
-			error.textContent = `Ya has propuesto ${MAX_JUEGOS} juegos.`;
+		} catch (e) {
+			const codigo = e instanceof Error ? e.message : '';
+			error.textContent =
+				codigo === 'limite'
+					? `Ya has propuesto ${MAX_JUEGOS} juegos.`
+					: codigo === 'sesion'
+						? 'Tu sesión ya no vale. Vuelve a registrarte.'
+						: 'No se ha podido enviar. Revisa los datos e inténtalo otra vez.';
 			error.hidden = false;
 		}
 	});
