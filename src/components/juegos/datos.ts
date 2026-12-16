@@ -1,4 +1,8 @@
-// Contrato con la base de datos (tarea B8): RPC `listar_juegos(clave)` y `proponer_juego(clave, ...)`.
+import { rpcConClave, usaBD } from '../../lib/rpc';
+
+// Juegos para la fiesta (supabase/migrations/…_propuestas.sql): RPC `listar_juegos(clave)` y
+// `proponer_juego(clave, …)`. El límite lo comprueba también el servidor (privado.max_juegos). Sin registro en la
+// base de datos, los propios se guardan en este navegador y se mezclan con unos de ejemplo.
 export const MAX_JUEGOS = 3;
 
 export type Lugar = 'dentro' | 'fuera' | 'igual';
@@ -55,13 +59,22 @@ function propios(): Juego[] {
 	}
 }
 
-// TODO(B8): RPC `listar_juegos(clave)`, del más nuevo al más antiguo, con `mio` marcado.
+/** Del más nuevo al más antiguo, con `mio` marcado */
 export async function listarJuegos(): Promise<Juego[]> {
+	if (usaBD()) return rpcConClave<Juego[]>('listar_juegos');
 	return [...propios(), ...EJEMPLO];
 }
 
-// TODO(B8): RPC `proponer_juego(clave, ...)`. Debe fallar al pasar de MAX_JUEGOS por invitado.
+/** Errores: 'limite', 'datos', 'sesion'. */
 export async function proponerJuego(juego: Omit<Juego, 'id' | 'mio'>): Promise<Juego> {
+	if (usaBD())
+		return rpcConClave<Juego>('proponer_juego', {
+			titulo: juego.titulo,
+			reglas: juego.reglas,
+			min_jugadores: juego.minJugadores,
+			max_jugadores: juego.maxJugadores,
+			lugar: juego.lugar,
+		});
 	const lista = propios();
 	if (lista.length >= MAX_JUEGOS) throw new Error('limite');
 	const nuevo = { ...juego, id: `local-${Date.now()}`, mio: true };
