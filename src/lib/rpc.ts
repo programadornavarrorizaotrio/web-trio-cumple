@@ -1,6 +1,6 @@
 // Llamadas a las RPC de Supabase. El navegador nunca toca tablas: solo estas funciones, que validan
 // el PIN o la clave de sesión en el servidor (ver supabase/migrations/).
-import { leerSesion } from '../components/registro/sesion';
+import { borrarSesion, leerSesion } from '../components/registro/sesion';
 
 /** Hay base de datos configurada (PUBLIC_SUPABASE_URL y PUBLIC_SUPABASE_ANON_KEY). Sin ella, la web usa los datos de ejemplo. */
 export const hayBD = Boolean(import.meta.env.PUBLIC_SUPABASE_URL && import.meta.env.PUBLIC_SUPABASE_ANON_KEY);
@@ -29,9 +29,26 @@ export async function rpc<T>(funcion: string, args: Record<string, unknown> = {}
 	return data as T;
 }
 
-/** RPC de las que necesitan sesión: le añade la clave. Falla con 'sesion' si no la hay. */
-export function rpcConClave<T>(funcion: string, args: Record<string, unknown> = {}): Promise<T> {
+/**
+ * La base de datos ya no acepta la clave: la revocaron desde /admin («Nuevo móvil») o el invitado se volvió a
+ * registrar en otro dispositivo. Se olvida y se va a /registro, como promete `privado.invitado_de_clave`;
+ * si no, cada página se queda fallando con 'sesion' y el invitado no puede volver a entrar.
+ */
+function olvidarClave(clave: string) {
+	// Varias RPC de la misma página fallan a la vez: solo actúa la primera
+	if (leerSesion()?.clave !== clave) return;
+	borrarSesion();
+	if (!location.pathname.startsWith('/registro')) location.replace('/registro');
+}
+
+/** RPC de las que necesitan sesión: le añade la clave. Falla con 'sesion' si no la hay o si ya no vale. */
+export async function rpcConClave<T>(funcion: string, args: Record<string, unknown> = {}): Promise<T> {
 	const clave = claveBD();
-	if (!clave) return Promise.reject(new Error('sesion'));
-	return rpc<T>(funcion, { clave, ...args });
+	if (!clave) throw new Error('sesion');
+	try {
+		return await rpc<T>(funcion, { clave, ...args });
+	} catch (e) {
+		if (e instanceof Error && e.message === 'sesion') olvidarClave(clave);
+		throw e;
+	}
 }
