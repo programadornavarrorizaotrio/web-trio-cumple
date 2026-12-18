@@ -1,0 +1,91 @@
+---
+import fiesta from '../../data/fiesta.json';
+
+// Calendario de la columna izquierda, como el de las redes sociales de 2008: «Hoy», «Mañana», «Próximos 7 días»
+// y «Más adelante». Los grupos vacíos no salen; si no queda nada, se oculta la caja.
+// Sale de fiesta.json. Se agrupa en el navegador porque depende del día en que se mire.
+
+interface Props {
+	caja: string;
+	cabecera: string;
+}
+const { caja, cabecera } = Astro.props;
+
+/** AAAA-MM-DD en hora de Madrid */
+const dia = (iso: string) => new Intl.DateTimeFormat('sv-SE', { timeZone: fiesta.zonaHoraria }).format(new Date(iso));
+const hora = (iso: string) =>
+	new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: fiesta.zonaHoraria }).format(new Date(iso));
+
+const eventos = [
+	{ dia: fiesta.fotos.abiertasDesde, icono: '📷', texto: 'Se abre el álbum de fotos', enlace: null },
+	{ dia: dia(fiesta.estanco.cierreReservas), icono: '🚬', texto: 'Último día para reservar en el estanco', enlace: '/estanco' },
+	{ dia: dia(fiesta.inicio), icono: '🎂', texto: `¡La fiesta! ${hora(fiesta.inicio)} · ${fiesta.lugar.nombre}`, enlace: '/' },
+	{ dia: fiesta.fotos.abiertasHasta, icono: '🔒', texto: 'Se cierra el álbum de fotos', enlace: null },
+].sort((a, b) => a.dia.localeCompare(b.dia));
+---
+
+<section data-eventos class={caja} aria-labelledby="fotos-eventos">
+	<div class={cabecera}>
+		<h2 id="fotos-eventos" class="text-[13px] font-bold text-granate-oscuro">Calendario</h2>
+	</div>
+	<div class="space-y-2.5 p-3 text-[12px]">
+		<div data-bloque="hoy">
+			<p class="font-bold text-tinta">Hoy</p>
+			<ul data-grupo="hoy" class="mt-1 space-y-1"></ul>
+		</div>
+		<div data-bloque="manana">
+			<p class="font-bold text-tinta">Mañana</p>
+			<ul data-grupo="manana" class="mt-1 space-y-1"></ul>
+		</div>
+		<div data-bloque="semana">
+			<p class="font-bold text-tinta">Próximos 7 días</p>
+			<ul data-grupo="semana" class="mt-1 space-y-1"></ul>
+		</div>
+		<div data-bloque="futuro">
+			<p class="font-bold text-tinta">Más adelante</p>
+			<ul data-grupo="futuro" class="mt-1 space-y-1"></ul>
+		</div>
+	</div>
+	<ul data-eventos-lista hidden>
+		{
+			eventos.map((e) => (
+				<li data-dia={e.dia} class="flex gap-1.5">
+					<span aria-hidden="true">{e.icono}</span>
+					<span class="min-w-0">
+						{e.enlace ? (
+							<a href={e.enlace} class="text-[#2b5a8c] hover:underline">
+								{e.texto}
+							</a>
+						) : (
+							<span class="text-tinta">{e.texto}</span>
+						)}
+						<span data-cuando class="block text-[11px] text-tinta-suave" />
+					</span>
+				</li>
+			))
+		}
+	</ul>
+</section>
+
+<script>
+	const raiz = document.querySelector<HTMLElement>('[data-eventos]')!;
+	const hoy = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(new Date());
+	const dias = (d: string) => Math.round((Date.parse(`${d}T12:00:00Z`) - Date.parse(`${hoy}T12:00:00Z`)) / 86_400_000);
+	const fecha = (d: string) =>
+		new Intl.DateTimeFormat('es-ES', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`));
+
+	const grupos = { hoy: [] as HTMLLIElement[], manana: [] as HTMLLIElement[], semana: [] as HTMLLIElement[], futuro: [] as HTMLLIElement[] };
+	raiz.querySelectorAll<HTMLLIElement>('[data-eventos-lista] li').forEach((li) => {
+		const n = dias(li.dataset.dia!);
+		if (n < 0) return; // Ya pasó
+		li.querySelector('[data-cuando]')!.textContent = n > 1 ? `${fecha(li.dataset.dia!)} · faltan ${n} días` : '';
+		(n === 0 ? grupos.hoy : n === 1 ? grupos.manana : n <= 7 ? grupos.semana : grupos.futuro).push(li);
+	});
+
+	// Cada grupo sale solo si tiene algo
+	for (const clave of ['hoy', 'manana', 'semana', 'futuro'] as const) {
+		raiz.querySelector<HTMLElement>(`[data-grupo="${clave}"]`)!.append(...grupos[clave]);
+		raiz.querySelector<HTMLElement>(`[data-bloque="${clave}"]`)!.hidden = grupos[clave].length === 0;
+	}
+	raiz.hidden = Object.values(grupos).every((g) => g.length === 0);
+</script>

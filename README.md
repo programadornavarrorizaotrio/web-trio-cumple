@@ -82,7 +82,7 @@ Reglas:
   - Liga (con clave): `elegir_equipo`, `estado_liga`, `ranking_liga`, `marcador_equipos`, `tirar_dados`, `registrar_partida`, `banca_casino`, `girar_ruleta`, `blackjack_repartir`, `blackjack_mano`, `blackjack_jugar`, `listar_premios`, `config_liga`.
   - Errores: la RPC lanza un mensaje corto (`sesion`, `pin`, `ya-registrado`, `sin-equipo`, `sin-tiradas`, `liga-cerrada`…) que el navegador traduce. `sesion` = clave no válida: borrar la sesión y mandar a `/registro`.
 - **Fotos de cromos**: bucket con nombres de archivo aleatorios (uuid). `listar_cromos` solo devuelve las de registrados, y solo a quien tiene clave.
-- **Fotos de la fiesta**: subida con la Edge Function `subir-foto`, que valida la clave y devuelve una URL de subida firmada. La `service_role` solo vive en la función.
+- **Fotos de la fiesta**: sin Edge Function. `pedir_subida_fiesta(clave)` valida la clave y el plazo y reserva un nombre aleatorio; el navegador sube el archivo al bucket `fiesta` (la política de Storage solo deja subir a rutas reservadas, sin usar y sin caducar; imágenes de hasta 2 MB) y `publicar_foto(clave, ruta, descripcion)` la pone en el muro. El plazo lo marca el ajuste `fotos_plazo`, que debe coincidir con los días de `fotos` en `fiesta.json`: `desde` a las 00:00 del primer día y `hasta` a las 23:59 del último (`{"desde": "2027-02-20T00:00:00+01:00", "hasta": "2027-03-07T23:59:59+01:00"}`).
 - **Limitación conocida**: el contenido fijo de la web (textos, lugar) va en el HTML; la pantalla de registro lo tapa, pero no es secreto. Los datos de invitados sí lo son: solo llegan por RPC con clave.
 - **Consultar datos**: desde el panel de Supabase, con vistas SQL en el esquema `privado` (`v_asistentes`, `v_alergias`, `v_liga_ranking`, `v_liga_premios`; más adelante `v_estanco_totales`, `v_canciones`) exportables a CSV. Lo del día a día, en `/admin`.
 
@@ -126,7 +126,14 @@ rana_vistos           (mensaje_id, invitado_id) PK, visto_en   ← quién ha cer
 acabados              id PK, orden, rango (null: easter egg)   ← versiones especiales del cromo
 invitado_acabados     (invitado_id, acabado) PK, conseguido_en, visto_en, puesto
 trio_fichas           persona PK ('pencho' | 'fran' | 'juan'), edad, lema, descripcion, aficiones text[], advertencia, foto_path, encuadre   ← solo las que se han cambiado
+canciones_propuestas  id, invitado_id, titulo, artista, anadida_en (ya está en la lista de Spotify), created_at   ← máx. 4 por invitado
+juegos_propuestas     id, invitado_id, titulo, reglas, min_jugadores, max_jugadores (null: sin límite), lugar, visible, created_at   ← máx. 3
 admin_registro        admin_id, accion, detalle, created_at   ← qué ha tocado cada admin
+fiesta_fotos          id, invitado_id, ruta (bucket `fiesta`), descripcion, visible, creada_en
+fiesta_subidas        ruta PK, invitado_id, caduca_en, usada_en   ← reservas para subir fotos de la fiesta
+fiesta_estados        id, invitado_id, texto (≤140), visible, creada_en   ← «Actualiza tu estado» en /fotos
+fiesta_comentarios    id, invitado_id, foto_id | estado_id (uno de los dos), texto (≤200), visible, creada_en
+fiesta_etiquetas      (foto_id, invitado_id) PK, puesta_por, creada_en   ← quién sale en cada foto
 ```
 
 Pendiente:
@@ -134,9 +141,6 @@ Pendiente:
 ```
 reservas_estanco      invitado_id, producto (slug del JSON, con CHECK), cantidad (1–2), updated_at
                       UNIQUE (invitado_id, producto)
-juegos                id, invitado_id, titulo, reglas, min_jugadores, max_jugadores, created_at
-canciones             id, invitado_id, titulo, artista, created_at
-fotos_fiesta          id, invitado_id, path, visible, created_at
 ```
 
 Reglas de la base de datos:
@@ -160,6 +164,7 @@ Para los tres cumpleañeros (`invitados.rol = 'admin'`). **No hay cuentas aparte
 - `admin_rana`, `admin_rana_decir`, `admin_rana_callar`: lo que dice la rana en la web (a todos, a un grupo o a una persona). Los invitados lo reciben con `escuchar_rana` y lo cierran con `rana_vista`.
 - `admin_acabados`, `admin_guardar_palabra`: la palabra secreta del álbum y cuántos tienen cada acabado.
 - `admin_ficha`, `admin_guardar_ficha`: cada uno edita **su** ficha del trío (la de su cromo especial, 1–3). La web las lee con `fichas_trio`; la que no se ha cambiado sale de `trio.json`.
+- `admin_propuestas`, `admin_cancion_anadida`, `admin_juego_visible`: las canciones propuestas por quien no usa Spotify (marcar las que ya están en la lista) y los juegos para la fiesta (ocultar uno). Los invitados usan `mis_canciones` / `proponer_cancion` y `listar_juegos` / `proponer_juego`; el límite lo comprueba el servidor (`'limite'`) y ocultar no devuelve el hueco.
 
 Pensado para crecer (aún sin hacer):
 - **Más cosas en el admin**: lo editable (minijuegos, rangos, premios, `ajustes`) ya vive en tablas; cada pantalla nueva es una RPC `admin_*` más.
@@ -210,7 +215,7 @@ private/         ← (ignorado) CSV de invitados
 | 0 | Limpieza, decisiones pendientes, contenido, Vercel con previews |
 | 1 | En paralelo: diseño base (`feat/diseno-base`) y esquema de BD (`db/esquema-inicial`) |
 | 2 | Inicio (con asistencia y trío), participantes (cromos), estanco |
-| 3 | Canciones, juegos, fotos (+ `db/subir-foto`) |
+| 3 | Canciones, juegos, fotos (+ `db/fotos-fiesta`) |
 | 4 | Lanzamiento: `db push`, cargar invitados y fotos, mandar el enlace (ver «Lanzamiento» más abajo) |
 
 ---
