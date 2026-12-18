@@ -1,0 +1,317 @@
+---
+// enriquIA: el "asistente con IA" de la web. Es la rana en la esquina de abajo a la derecha; al tocarla se abre un
+// chat. No hay ninguna IA: responde con lo que hay en respuestas.ts, pero hace todo el teatro (piensa, escribe
+// palabra a palabra, se equivoca con gracia). Lo pone el Layout en todas las páginas salvo el registro y el admin.
+import { getImage } from 'astro:assets';
+import cara from '../../assets/enriquia/avatar.png';
+import './enriquia.css';
+
+const avatar = (await getImage({ src: cara, width: 128, height: 128, format: 'webp' })).src;
+---
+
+<div class="eq" data-enriquia data-avatar={avatar}>
+	<p class="eq-gancho" data-eq-gancho hidden>
+		<span>¿Dudas sobre la fiesta? Pregúntame ✨</span>
+		<button type="button" class="eq-gancho-x" data-eq-gancho-x aria-label="Cerrar aviso">✕</button>
+	</p>
+
+	<button type="button" class="eq-boton" data-eq-abrir aria-expanded="false" aria-controls="enriquia-panel" aria-label="Abrir el chat con enriquIA">
+		<img src={avatar} alt="" width="64" height="64" />
+		<span class="eq-chapa" aria-hidden="true">IA</span>
+	</button>
+
+	<section id="enriquia-panel" class="eq-panel" data-eq-panel role="dialog" aria-label="Chat con enriquIA" hidden>
+		<header class="eq-cabecera">
+			<img src={avatar} alt="" width="40" height="40" class="eq-cabecera-cara" />
+			<div class="eq-cabecera-texto">
+				<p class="eq-nombre">enriquIA <span class="eq-chapa-ia">IA ✨</span></p>
+				<p class="eq-estado"><span class="eq-luz" aria-hidden="true"></span> En línea · enriquIA-6.7 Turbo</p>
+			</div>
+			<button type="button" class="eq-icono" data-eq-nueva aria-label="Nueva conversación" title="Nueva conversación">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" /></svg>
+			</button>
+			<button type="button" class="eq-icono" data-eq-cerrar aria-label="Cerrar el chat" title="Cerrar">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+			</button>
+		</header>
+
+		<ol class="eq-mensajes" data-eq-mensajes aria-live="polite"></ol>
+
+		<div class="eq-sugerencias" data-eq-sugerencias></div>
+
+		<form class="eq-form" data-eq-form>
+			<input
+				data-eq-entrada
+				type="text"
+				maxlength="200"
+				autocomplete="off"
+				enterkeyhint="send"
+				placeholder="Pregúntale a enriquIA…"
+				aria-label="Tu pregunta"
+			/>
+			<button type="submit" class="eq-enviar" data-eq-enviar aria-label="Enviar">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+			</button>
+		</form>
+		<p class="eq-aviso">enriquIA puede cometer errores. Comprueba la información importante con el trío.</p>
+	</section>
+</div>
+
+<script>
+	import { leerSesion } from '../registro/sesion';
+	import { alAzar, BIENVENIDA, buscarTema, NO_SE, PENSANDO, SUGERENCIAS } from './respuestas';
+
+	type Mensaje = { de: 'yo' | 'ia'; texto: string };
+
+	const raiz = document.querySelector<HTMLElement>('[data-enriquia]');
+	if (raiz) {
+		const $ = <T extends HTMLElement = HTMLElement>(sel: string) => raiz.querySelector<T>(sel)!;
+		const avatar = raiz.dataset.avatar!;
+		const boton = $<HTMLButtonElement>('[data-eq-abrir]');
+		const panel = $('[data-eq-panel]');
+		const lista = $('[data-eq-mensajes]');
+		const sugerencias = $('[data-eq-sugerencias]');
+		const form = $<HTMLFormElement>('[data-eq-form]');
+		const entrada = $<HTMLInputElement>('[data-eq-entrada]');
+		const enviar = $<HTMLButtonElement>('[data-eq-enviar]');
+		const gancho = $('[data-eq-gancho]');
+
+		const nombre = leerSesion()?.nombre.split(' ')[0] || 'crack';
+		const personalizar = (t: string) => t.replaceAll('{nombre}', nombre);
+		const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const esperar = (ms: number) => new Promise((r) => setTimeout(r, reducido ? 0 : ms));
+
+		// La conversación se guarda mientras dure la pestaña: al cambiar de página sigue ahí
+		const CLAVE = 'trio-enriquia';
+		let historial: Mensaje[] = [];
+		try {
+			historial = JSON.parse(sessionStorage.getItem(CLAVE) ?? '[]');
+		} catch {
+			// sin almacenamiento: empieza de cero
+		}
+		const guardar = () => {
+			try {
+				sessionStorage.setItem(CLAVE, JSON.stringify(historial.slice(-40)));
+			} catch {
+				// no pasa nada
+			}
+		};
+
+		/** `[texto](url)` en enlaces; el resto, texto */
+		function trozos(texto: string): Node[] {
+			const nodos: Node[] = [];
+			const enlace = /\[([^\]]+)\]\(([^)]+)\)/g;
+			let desde = 0;
+			for (const m of texto.matchAll(enlace)) {
+				nodos.push(...palabras(texto.slice(desde, m.index)));
+				const a = document.createElement('a');
+				a.href = m[2];
+				a.textContent = m[1];
+				if (/^https?:/.test(m[2])) {
+					a.target = '_blank';
+					a.rel = 'noopener';
+				}
+				nodos.push(a);
+				desde = m.index! + m[0].length;
+			}
+			nodos.push(...palabras(texto.slice(desde)));
+			return nodos;
+		}
+		const palabras = (t: string) => t.split(/(\s+)/).filter(Boolean).map((p) => document.createTextNode(p));
+
+		const abajo = () => (lista.scrollTop = lista.scrollHeight);
+
+		function burbuja(de: Mensaje['de']) {
+			const li = document.createElement('li');
+			li.className = `eq-msg eq-${de}`;
+			if (de === 'ia') {
+				const img = document.createElement('img');
+				img.src = avatar;
+				img.alt = '';
+				img.className = 'eq-msg-cara';
+				li.append(img);
+			}
+			const p = document.createElement('p');
+			p.className = 'eq-texto';
+			li.append(p);
+			lista.append(li);
+			return { li, p };
+		}
+
+		/** Pulgares bajo cada respuesta, como en las IA de verdad */
+		function valorar(li: HTMLElement) {
+			const fila = document.createElement('div');
+			fila.className = 'eq-valorar';
+			for (const [icono, etiqueta] of [
+				['👍', 'Buena respuesta'],
+				['👎', 'Mala respuesta'],
+			]) {
+				const b = document.createElement('button');
+				b.type = 'button';
+				b.textContent = icono;
+				b.setAttribute('aria-label', etiqueta);
+				b.addEventListener('click', () => {
+					fila.querySelectorAll('button').forEach((x) => (x.disabled = true));
+					b.classList.add('elegido');
+					if (icono === '👎')
+						void responder(
+							alAzar([
+								'Lo siento. He enviado tu valoración a mis creadores. (No tengo creadores, tengo primos.)',
+								'Anotado. Me reentrenaré esta noche en la charca.',
+								'Vaya. ¿Pruebas a preguntarlo de otra forma?',
+							]),
+						);
+				});
+				fila.append(b);
+			}
+			li.append(fila);
+		}
+
+		function pintar(m: Mensaje, i = 1) {
+			const { li, p } = burbuja(m.de);
+			p.append(...trozos(m.texto));
+			if (m.de === 'ia' && i > 0) valorar(li);
+		}
+
+		function ponerSugerencias(lista: string[]) {
+			sugerencias.replaceChildren(
+				...lista.map((texto) => {
+					const b = document.createElement('button');
+					b.type = 'button';
+					b.textContent = texto;
+					b.addEventListener('click', () => void preguntar(texto));
+					return b;
+				}),
+			);
+		}
+
+		let ocupado = false;
+		function bloquear(si: boolean) {
+			ocupado = si;
+			enviar.disabled = si;
+			sugerencias.toggleAttribute('inert', si);
+		}
+
+		/** Hace como que piensa y luego escribe la respuesta palabra a palabra */
+		async function responder(texto: string, luego?: string[], { pulgares = true } = {}) {
+			bloquear(true);
+			sugerencias.replaceChildren();
+			texto = personalizar(texto);
+
+			const { li, p } = burbuja('ia');
+			li.classList.add('pensando');
+			const frase = document.createElement('span');
+			frase.className = 'eq-pensando';
+			frase.innerHTML = '<i></i><i></i><i></i> ';
+			const rotulo = document.createElement('span');
+			rotulo.textContent = alAzar(PENSANDO);
+			frase.append(rotulo);
+			p.append(frase);
+			abajo();
+
+			// Cuanto más larga la respuesta, más "piensa" (con un tope)
+			const vueltas = 1 + Math.min(2, Math.floor(texto.length / 120));
+			for (let i = 0; i < vueltas; i++) {
+				await esperar(700 + Math.random() * 500);
+				rotulo.textContent = alAzar(PENSANDO.filter((f) => f !== rotulo.textContent));
+			}
+
+			li.classList.remove('pensando');
+			p.replaceChildren();
+			const cursor = document.createElement('span');
+			cursor.className = 'eq-cursor';
+			p.append(cursor);
+			for (const nodo of trozos(texto)) {
+				cursor.before(nodo);
+				if (nodo.nodeType === Node.ELEMENT_NODE || /\S/.test(nodo.textContent ?? '')) {
+					abajo();
+					await esperar(25 + Math.random() * 45);
+				}
+			}
+			cursor.remove();
+			if (pulgares) valorar(li);
+			abajo();
+
+			historial.push({ de: 'ia', texto });
+			guardar();
+			ponerSugerencias(luego ?? alAzar([SUGERENCIAS, ['¿A qué hora?', '¿Qué hago en la web?', 'Six seven']]));
+			bloquear(false);
+		}
+
+		async function preguntar(texto: string) {
+			texto = texto.trim();
+			if (!texto || ocupado) return;
+			pintar({ de: 'yo', texto });
+			historial.push({ de: 'yo', texto });
+			guardar();
+			entrada.value = '';
+			abajo();
+
+			const tema = buscarTema(texto);
+			if (!tema) return responder(alAzar(NO_SE), SUGERENCIAS);
+			const r = tema.respuesta();
+			await responder(Array.isArray(r) ? alAzar(r) : r, tema.luego);
+		}
+
+		function empezar() {
+			lista.replaceChildren();
+			historial = [];
+			guardar();
+			void responder(BIENVENIDA, SUGERENCIAS, { pulgares: false });
+		}
+
+		let empezado = false;
+		function abrir() {
+			ocultarGancho();
+			panel.hidden = false;
+			raiz!.classList.add('abierto');
+			boton.setAttribute('aria-expanded', 'true');
+			if (!empezado) {
+				empezado = true;
+				if (historial.length) {
+					historial.forEach((m, i) => pintar(m, i));
+					ponerSugerencias(SUGERENCIAS);
+					abajo();
+				} else empezar();
+			}
+			// En el móvil no se abre el teclado solo: taparía la conversación
+			if (matchMedia('(pointer: fine)').matches) entrada.focus();
+		}
+		function cerrar() {
+			panel.hidden = true;
+			raiz!.classList.remove('abierto');
+			boton.setAttribute('aria-expanded', 'false');
+			boton.focus();
+		}
+
+		boton.addEventListener('click', () => (panel.hidden ? abrir() : cerrar()));
+		$('[data-eq-cerrar]').addEventListener('click', cerrar);
+		$('[data-eq-nueva]').addEventListener('click', () => !ocupado && empezar());
+		form.addEventListener('submit', (e) => {
+			e.preventDefault();
+			void preguntar(entrada.value);
+		});
+		panel.addEventListener('keydown', (e) => e.key === 'Escape' && cerrar());
+
+		// Un aviso la primera vez en la pestaña, por si nadie se fija en la rana
+		const CLAVE_GANCHO = 'trio-enriquia-gancho';
+		let temporizador = 0;
+		function ocultarGancho() {
+			gancho.hidden = true;
+			clearTimeout(temporizador);
+		}
+		$('[data-eq-gancho-x]').addEventListener('click', ocultarGancho);
+		try {
+			if (!sessionStorage.getItem(CLAVE_GANCHO) && !historial.length) {
+				sessionStorage.setItem(CLAVE_GANCHO, '1');
+				temporizador = window.setTimeout(() => {
+					if (!panel.hidden) return;
+					gancho.hidden = false;
+					temporizador = window.setTimeout(ocultarGancho, 9000);
+				}, 4000);
+			}
+		} catch {
+			// sin almacenamiento: sin aviso
+		}
+	}
+</script>
