@@ -9,7 +9,10 @@ import Marco from '../components/common/Marco.astro';
 import Rotulo from '../components/common/Rotulo.astro';
 import Emblema from '../components/common/Emblema.astro';
 
-// Guía de estilo interna: muestra los tokens y componentes comunes.
+// Guía de estilo interna: muestra los tokens y componentes comunes. Solo en local y en las previews: en
+// producción (registro obligatorio) lleva a la portada.
+if (import.meta.env.PUBLIC_EXIGIR_REGISTRO === 'true') return Astro.redirect('/');
+
 const colores = [
 	'granate',
 	'granate-oscuro',
