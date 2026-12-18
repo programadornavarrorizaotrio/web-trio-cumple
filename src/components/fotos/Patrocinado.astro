@@ -1,0 +1,62 @@
+---
+import estanco from '../../data/estanco.json';
+
+// «Patrocinado», como los eventos patrocinados de las redes de 2008: un producto real del estanco (precio de
+// estanco.json) o, de vez en cuando, el anuncio del 67. Se elige uno al azar en el navegador cada vez.
+
+interface Props {
+	caja: string;
+	cabecera: string;
+}
+const { caja, cabecera } = Astro.props;
+
+const euros = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n);
+---
+
+<section data-patrocinado class={caja} aria-labelledby="fotos-patrocinado">
+	<div class={cabecera}>
+		<h2 id="fotos-patrocinado" class="text-[13px] font-bold text-granate-oscuro">Patrocinado</h2>
+	</div>
+	<ul class="p-3 text-[12px]">
+		{
+			estanco.map((p) => (
+				<li data-anuncio hidden>
+					<a href="/estanco" class="group flex gap-2.5">
+						<span
+							class="grid h-16 w-12 shrink-0 place-items-center rounded-[2px] border border-black/15 px-0.5 text-center text-[9px] font-bold uppercase leading-tight shadow-[inset_0_-10px_0_rgb(0_0_0/0.12)]"
+							style={`background:${p.fondo};color:${p.texto}`}
+						>
+							{p.marca}
+						</span>
+						<span class="min-w-0">
+							<span class="block font-bold text-[#2b5a8c] group-hover:underline">
+								{p.marca} {p.nombre}
+							</span>
+							<span class="block text-tinta">Por solo {euros(p.precio)}. Resérvalo en el estanco y lo recoges en la fiesta.</span>
+							<span class="mt-0.5 block text-[10px] uppercase text-tinta-suave">{p.advertencia}</span>
+						</span>
+					</a>
+				</li>
+			))
+		}
+		<li data-anuncio data-raro hidden>
+			<a href="/juegos" class="group flex gap-2.5">
+				<span class="grid h-16 w-12 shrink-0 place-items-center rounded-[2px] border border-black/15 bg-[#111] text-[22px] font-black leading-none text-[#ffd400]">67</span>
+				<span class="min-w-0">
+					<span class="block font-bold text-[#2b5a8c] group-hover:underline">¿Te sientes six seven?</span>
+					<span class="block text-tinta">En la ruleta del casino, si sale el 67 la banca se lo lleva todo. Salvo que hayas apostado al 67.</span>
+					<span class="mt-0.5 block text-[10px] uppercase text-tinta-suave">Juega con cabeza 🫴🫴</span>
+				</span>
+			</a>
+		</li>
+	</ul>
+</section>
+
+<script>
+	const anuncios = [...document.querySelectorAll<HTMLElement>('[data-patrocinado] [data-anuncio]')];
+	const raro = anuncios.find((a) => 'raro' in a.dataset)!;
+	const normales = anuncios.filter((a) => a !== raro);
+	// Uno de cada 6,7 veces (más o menos), el del 67
+	const elegido = Math.random() < 1 / 6.7 ? raro : normales[Math.floor(Math.random() * normales.length)];
+	elegido.hidden = false;
+</script>
