@@ -1,0 +1,26 @@
+---
+// "Propuestas" del admin: las canciones de quien no usa Spotify (para meterlas en la lista) y los juegos para
+// la fiesta (para ocultar alguno). Cuelga de Inicio, como «Mi ficha». La lógica, en propuestas.ts.
+import fiesta from '../../data/fiesta.json';
+
+const lista = `https://open.spotify.com/playlist/${fiesta.spotify.playlist}`;
+---
+
+<section data-vista="propuestas" hidden class="space-y-6">
+	<button type="button" data-ir="inicio" class="py-1 text-sm font-bold text-granate">‹ Inicio</button>
+
+	<div>
+		<div class="flex items-baseline justify-between gap-3">
+			<h3 class="text-lg text-granate">Canciones <span data-cuenta-canciones class="text-sm text-tinta-suave"></span></h3>
+			<a href={lista} target="_blank" rel="noopener" class="shrink-0 text-sm font-bold text-granate underline">Abrir la lista ↗</a>
+		</div>
+		<p class="mt-1 text-sm text-tinta-suave">De quien no usa Spotify. Métela en la lista y márcala: al invitado le sale «En la lista».</p>
+		<ul data-lista-canciones class="mt-2 space-y-2"></ul>
+	</div>
+
+	<div>
+		<h3 class="text-lg text-granate">Juegos <span data-cuenta-juegos class="text-sm text-tinta-suave"></span></h3>
+		<p class="mt-1 text-sm text-tinta-suave">Los ven todos en Juegos. Si alguno no procede, ocúltalo (no le devuelve el hueco).</p>
+		<ul data-lista-juegos class="mt-2 space-y-2"></ul>
+	</div>
+</section>

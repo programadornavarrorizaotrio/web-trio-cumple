@@ -4,17 +4,20 @@ import type { ImageMetadata } from 'astro';
 import fiesta from '../../data/fiesta.json';
 import trio from '../../data/trio.json';
 import FotosDemo from '../cromos/FotosDemo.astro';
+import Eventos from './Eventos.astro';
+import Patrocinado from './Patrocinado.astro';
 import huerto1 from '../../assets/demo/huerto1.jpeg';
 import huerto2 from '../../assets/demo/huerto2.jpeg';
 import fiestaEnrique from '../../assets/demo/enrique_fiesta.png';
 import fotoTrio from '../../assets/foto_trio.jpg';
-import { MAX_DESCRIPCION } from './datos';
+import { MAX_DESCRIPCION, MAX_ESTADO, MAX_COMENTARIO } from './datos';
 
-// Fotos de la fiesta al estilo de una red social de 2008: cada invitado publica desde su perfil
-// (foto y nombre de su cromo) con un pie de foto, y el muro enseña lo que va subiendo la gente.
+// Fotos de la fiesta al estilo de una red social de 2008: perfil con contadores a la izquierda, «Actualiza tu
+// estado» y Novedades (fotos y estados, con comentarios y etiquetas) en el centro, y la gente a la derecha.
+// En el móvil va todo en una columna: perfil, publicar, novedades, calendario y gente.
 // El estado depende de la hora, así que se calcula en el navegador.
 
-// TODO(B7): quitar el muro de ejemplo cuando exista `listar_fotos`. La primera es la que "llega" en directo.
+// Muro de ejemplo para cuando no hay sesión de verdad (datos.ts). La primera es la que "llega" en directo.
 const lema = (slug: string) => trio.find((p) => p.slug === slug)?.lema ?? slug;
 const muroDemo = await Promise.all(
 	(
@@ -33,107 +36,231 @@ const muroDemo = await Promise.all(
 	})),
 );
 
-const formato = (iso: string) =>
+// Avatares cuadrados del trío (campo `avatar` de trio.json) para cuando su foto no queda bien recortada
+const fotosTrio = import.meta.glob<{ default: ImageMetadata }>('../../assets/trio/*.jpg', { eager: true });
+const avataresTrio = Object.fromEntries(
+	await Promise.all(
+		trio
+			.flatMap((p) => ('avatar' in p && p.avatar ? [[p.slug, p.avatar] as const] : []))
+			.map(async ([slug, archivo]) => [slug, (await getImage({ src: fotosTrio[`../../assets/trio/${archivo}`].default, width: 192, format: 'webp' })).src]),
+	),
+);
+
+// Solo el día (las fechas de fotos en fiesta.json son AAAA-MM-DD)
+const formato = (dia: string) =>
 	new Intl.DateTimeFormat('es-ES', {
 		weekday: 'long',
 		day: 'numeric',
 		month: 'long',
-		hour: '2-digit',
-		minute: '2-digit',
 		timeZone: fiesta.zonaHoraria,
-	}).format(new Date(iso));
+	}).format(new Date(`${dia}T12:00:00+01:00`));
 
-// Piezas de estilo de la época: cajas con cabecera celeste y botones con degradado
+// Piezas de estilo de la época: cajas con cabecera celeste, enlaces azules y botones con degradado
 const caja = 'overflow-hidden rounded-[3px] border border-[#c5d3e2] bg-white';
 const cabecera = 'flex items-center justify-between gap-2 border-b border-[#c5d3e2] bg-gradient-to-b from-[#f4f7fb] to-[#e2eaf4] px-3 py-2';
 const botonAzul =
 	'inline-flex h-10 items-center justify-center gap-1.5 rounded-[3px] border border-[#2a5482] bg-gradient-to-b from-[#5b8cc1] to-[#3b6ea5] px-4 text-[13px] font-bold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] active:from-[#3b6ea5] active:to-[#3b6ea5] disabled:opacity-50';
+const botonGris =
+	'inline-flex h-10 shrink-0 items-center justify-center rounded-[3px] border border-[#b7c2cf] bg-gradient-to-b from-white to-[#e4e9ef] px-3 text-[13px] font-bold text-[#4a5a6c] active:to-white disabled:opacity-50';
+const campo =
+	'block w-full rounded-[2px] border border-[#b7c6d8] bg-white px-2 text-[13px] text-tinta shadow-[inset_0_1px_2px_rgb(0_0_0/0.08)] placeholder:text-[#999] focus:border-[#3b6ea5] focus:outline-none';
+const enlace = 'text-[#2b5a8c] hover:underline';
+const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d3e2] bg-white p-px';
 ---
 
 <FotosDemo />
 <script type="application/json" id="fotos-galeria-demo" set:html={JSON.stringify(muroDemo)} />
+<script type="application/json" id="fotos-avatares" set:html={JSON.stringify(avataresTrio)} />
 
-<div data-carrete data-desde={fiesta.fotos.abiertasDesde} data-hasta={fiesta.fotos.abiertasHasta} class="space-y-3 text-[13px] leading-snug">
-	<!-- Subir fotos -->
-	<section class={caja} aria-labelledby="fotos-subir">
-		<div class={cabecera}>
-			<h2 id="fotos-subir" class="text-[13px] font-bold text-granate-oscuro">Subir fotos</h2>
-			<span class="text-[11px] text-tinta-suave">a «Fiesta Trio Feliz»</span>
-		</div>
-
-		<div class="flex items-center gap-3 p-3">
-			<span data-avatar="yo" class="size-12 shrink-0 block overflow-hidden rounded-[2px] border border-[#c5d3e2] bg-white p-px"></span>
+<div
+	data-carrete
+	data-desde={fiesta.fotos.abiertasDesde}
+	data-hasta={fiesta.fotos.abiertasHasta}
+	class="flex flex-col gap-3 text-[13px] leading-snug lg:grid lg:grid-cols-[200px_minmax(0,1fr)_200px] lg:grid-rows-[auto_1fr] lg:items-start"
+>
+	<!-- Perfil: tu cromo y tus contadores -->
+	<section data-perfil data-social hidden class:list={[caja, 'lg:col-start-1 lg:row-start-1']} aria-label="Tu perfil">
+		<div class="flex items-center gap-3 p-3 lg:flex-col lg:items-start lg:gap-2">
+			<span data-avatar="yo" class:list={[avatar, 'size-14 lg:size-24']}></span>
 			<p class="min-w-0">
-				<span data-mi-nombre class="block truncate font-bold text-granate">…</span>
-				<span class="text-[11px] text-tinta-suave">Publicas con la foto y el nombre de tu cromo</span>
+				<a href="/participantes" data-mi-nombre class:list={[enlace, 'block truncate text-[15px] font-bold']}>…</a>
+				<span class="block text-[11px] text-tinta-suave">👀 <span data-visitas>…</span> visitas a tu perfil</span>
 			</p>
 		</div>
-
-		<div data-estado="proximamente" hidden class="border-t border-dashed border-[#d6dee8] px-3 py-4 text-center">
-			<p class="font-bold text-tinta">📷 El álbum aún está cerrado</p>
-			<p class="mt-1 text-tinta-suave">
-				Se abre el <strong class="first-letter:uppercase">{formato(fiesta.fotos.abiertasDesde)}</strong>.
-			</p>
-		</div>
-
-		<div data-estado="cerrado" hidden class="border-t border-dashed border-[#d6dee8] px-3 py-4 text-center text-tinta-suave">
-			El álbum ya está cerrado. ¡Gracias por las fotos!
-		</div>
-
-		<div data-estado="abierto" hidden class="border-t border-dashed border-[#d6dee8] p-3">
-			<!-- Borradores: cada foto con su pie antes de publicar -->
-			<ul data-borradores class="space-y-3"></ul>
-
-			<div class="grid grid-cols-2 gap-2">
-				<label data-elegir class:list={[botonAzul, 'cursor-pointer']}>
-					<span aria-hidden="true">📷</span> Hacer foto
-					<!-- capture: abre la cámara directamente (una foto cada vez) -->
-					<input data-subir type="file" accept="image/*" capture="environment" class="sr-only" />
-				</label>
-				<label data-elegir class:list={[botonAzul, 'cursor-pointer']}>
-					<span aria-hidden="true">🖼️</span> De la galería
-					<input data-subir type="file" accept="image/*" multiple class="sr-only" />
-				</label>
-			</div>
-			<div data-publicar-fila hidden class="mt-3 flex items-center gap-2 border-t border-dashed border-[#d6dee8] pt-3">
-				<button type="button" data-publicar class:list={[botonAzul, 'flex-1']}>Publicar</button>
-				<button type="button" data-cancelar class="h-10 px-2 text-[13px] text-granate underline underline-offset-2">Cancelar</button>
-			</div>
-			<p data-aviso role="status" class="mt-2 min-h-4 text-[12px] font-bold text-extra"></p>
-			<p class="text-[11px] text-tinta-suave">
-				Abierto hasta el <span class="first-letter:lowercase">{formato(fiesta.fotos.abiertasHasta)}</span>
-			</p>
-		</div>
+		<ul class="grid grid-cols-3 border-t border-[#e3e9f0] text-center text-[11px] lg:grid-cols-1 lg:divide-y lg:divide-[#e3e9f0] lg:text-left">
+			<li>
+				<button type="button" data-ir="mias" class="w-full px-1 py-2 hover:bg-[#f4f7fb] lg:px-3 lg:py-1.5 lg:text-left">
+					<span aria-hidden="true" class="hidden lg:inline">📷 </span><b data-n="subidas" class="block text-[15px] text-tinta lg:inline lg:text-[12px]">0</b>{' '}
+					<span data-texto-n="subidas" class="text-[#2b5a8c]">fotos subidas</span>
+				</button>
+			</li>
+			<li class="border-x border-[#e3e9f0] lg:border-x-0">
+				<button type="button" data-ir="sales" class="w-full px-1 py-2 hover:bg-[#f4f7fb] lg:px-3 lg:py-1.5 lg:text-left">
+					<span aria-hidden="true" class="hidden lg:inline">🏷️ </span><b data-n="sales" class="block text-[15px] text-tinta lg:inline lg:text-[12px]">0</b>{' '}
+					<span data-texto-n="sales" class="text-[#2b5a8c]">fotos en las que sales</span>
+				</button>
+			</li>
+			<li class="px-1 py-2 lg:px-3 lg:py-1.5">
+				<span aria-hidden="true" class="hidden lg:inline">💬 </span><b data-n="comentarios" class="block text-[15px] text-tinta lg:inline lg:text-[12px]">0</b>{' '}
+				<span data-texto-n="comentarios" class="text-tinta-suave">comentarios en lo tuyo</span>
+			</li>
+		</ul>
+		<!-- Contador de 67: cuántas veces se ha dicho en estados, comentarios y pies de foto -->
+		<p class="flex flex-wrap items-center justify-between gap-x-2 border-t-2 border-[#111] bg-[#ffd400] px-3 py-2 text-[12px] font-bold text-[#111]">
+			<span class="whitespace-nowrap"><span aria-hidden="true">🫴</span> Contador de 67</span>
+			<span class="whitespace-nowrap"><b data-contador-67 class="text-[16px] font-black tabular-nums">0</b> <span data-texto-67>six sevens</span></span>
+		</p>
 	</section>
 
-	<!-- Muro -->
-	<section data-muro-caja hidden class={caja} aria-labelledby="fotos-muro">
-		<div class={cabecera}>
-			<h2 id="fotos-muro" class="text-[13px] font-bold text-granate-oscuro">
-				Novedades de la fiesta <span class="font-normal text-tinta-suave">(<span data-cuenta>0</span> fotos)</span>
-			</h2>
-			<div class="flex shrink-0 text-[12px]" role="group" aria-label="Vista">
-				<button type="button" data-vista="muro" aria-pressed="true" class="px-1.5 py-1 text-granate aria-pressed:font-bold aria-pressed:text-tinta">Muro</button>
-				<span class="py-1 text-tinta-suave" aria-hidden="true">·</span>
-				<button type="button" data-vista="album" aria-pressed="false" class="px-1.5 py-1 text-granate aria-pressed:font-bold aria-pressed:text-tinta">Álbum</button>
+	<!-- Centro: publicar y novedades -->
+	<div class="flex flex-col gap-3 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+		<section class={caja} aria-labelledby="fotos-publicar">
+			<h2 id="fotos-publicar" class="sr-only">Publicar</h2>
+			<!-- Hay base de datos pero no ha entrado con su invitado: sin sesión no se puede publicar ni ver nada -->
+			<div data-estado="sin-sesion" hidden class="px-3 py-5 text-center">
+				<p class="font-bold text-tinta">🔒 Entra para ver y subir fotos</p>
+				<p class="mt-1 text-tinta-suave">Las fotos se publican con tu nombre y tu foto de cromo.</p>
+				<a href="/registro" class:list={[botonAzul, 'mt-3']}>Entrar con mi invitado</a>
 			</div>
+
+			<!-- Actualiza tu estado -->
+			<div data-social hidden class="p-3">
+				<form data-form-estado class="flex gap-2">
+					<label for="fotos-estado" class="sr-only">Actualiza tu estado</label>
+					<input
+						id="fotos-estado"
+						data-texto-estado
+						maxlength={MAX_ESTADO}
+						autocomplete="off"
+						placeholder="✏️ Actualiza tu estado"
+						class:list={[campo, 'h-10 min-w-0 flex-1']}
+					/>
+					<button data-enviar-estado disabled class={botonGris}>Publicar</button>
+				</form>
+				<p data-error-estado hidden role="status" class="mt-1.5 text-[11px] font-bold text-[#c0504d]"></p>
+				<p data-ultimo hidden class="mt-1.5 truncate text-[11px] text-tinta-suave">
+					Última actualización: <span data-ultimo-texto class="text-tinta"></span> <span data-ultimo-hace></span>
+				</p>
+			</div>
+
+			<!-- Subir fotos: solo con el álbum abierto -->
+			<div data-estado="proximamente" hidden class="border-t border-dashed border-[#d6dee8] px-3 py-4 text-center">
+				<p class="font-bold text-tinta">📷 El álbum aún está cerrado</p>
+				<p class="mt-1 text-tinta-suave">
+					Se abre el <strong class="first-letter:uppercase">{formato(fiesta.fotos.abiertasDesde)}</strong>.
+				</p>
+			</div>
+			<div data-estado="cerrado" hidden class="border-t border-dashed border-[#d6dee8] px-3 py-4 text-center text-tinta-suave">
+				El álbum ya está cerrado. ¡Gracias por las fotos!
+			</div>
+			<div data-estado="abierto" hidden class="border-t border-dashed border-[#d6dee8] p-3">
+				<!-- Borradores: cada foto con su pie y su gente antes de publicar -->
+				<ul data-borradores class="space-y-3"></ul>
+				<div class="grid grid-cols-2 gap-2">
+					<label data-elegir class:list={[botonAzul, 'cursor-pointer']}>
+						<span aria-hidden="true">📷</span> Hacer foto
+						<!-- capture: abre la cámara directamente (una foto cada vez) -->
+						<input data-subir type="file" accept="image/*" capture="environment" class="sr-only" />
+					</label>
+					<label data-elegir class:list={[botonAzul, 'cursor-pointer']}>
+						<span aria-hidden="true">🖼️</span> De la galería
+						<input data-subir type="file" accept="image/*" multiple class="sr-only" />
+					</label>
+				</div>
+				<div data-publicar-fila hidden class="mt-3 flex items-center gap-2 border-t border-dashed border-[#d6dee8] pt-3">
+					<button type="button" data-publicar class:list={[botonAzul, 'flex-1']}>Publicar</button>
+					<button type="button" data-cancelar class="h-10 px-2 text-[13px] text-granate underline underline-offset-2">Cancelar</button>
+				</div>
+				<p data-aviso role="status" class="mt-2 min-h-4 text-[12px] font-bold text-extra"></p>
+				<p class="text-[11px] text-tinta-suave">
+					Abierto hasta el <span class="first-letter:lowercase">{formato(fiesta.fotos.abiertasHasta)}</span>
+				</p>
+			</div>
+		</section>
+
+		<!-- Novedades -->
+		<section data-muro-caja hidden class={caja} aria-labelledby="fotos-muro">
+			<div class={cabecera}>
+				<h2 id="fotos-muro" class="text-[13px] font-bold text-granate-oscuro">Novedades de la fiesta</h2>
+			</div>
+			<div class="flex border-b border-[#c5d3e2] bg-[#f4f7fb] px-1 text-[12px]" role="group" aria-label="Qué ver">
+				<button type="button" data-pestana="novedades" aria-pressed="true" class="-mb-px rounded-t-[3px] border border-transparent px-2.5 py-2 text-[#2b5a8c] aria-pressed:border-[#c5d3e2] aria-pressed:border-b-white aria-pressed:bg-white aria-pressed:font-bold aria-pressed:text-tinta">
+					Novedades
+				</button>
+				<button type="button" data-pestana="album" aria-pressed="false" class="-mb-px rounded-t-[3px] border border-transparent px-2.5 py-2 text-[#2b5a8c] aria-pressed:border-[#c5d3e2] aria-pressed:border-b-white aria-pressed:bg-white aria-pressed:font-bold aria-pressed:text-tinta">
+					Álbum (<span data-cuenta>0</span>)
+				</button>
+				<button type="button" data-pestana="sales" aria-pressed="false" class="-mb-px rounded-t-[3px] border border-transparent px-2.5 py-2 text-[#2b5a8c] aria-pressed:border-[#c5d3e2] aria-pressed:border-b-white aria-pressed:bg-white aria-pressed:font-bold aria-pressed:text-tinta">
+					Sales tú (<span data-cuenta-sales>0</span>)
+				</button>
+			</div>
+			<!-- Filtro por persona (al tocar un nombre) -->
+			<p data-filtro hidden class="flex items-center justify-between gap-2 border-b border-[#e6d58a] bg-[#fff8cc] px-3 py-2 text-[12px] text-[#6b5a00]">
+				<span class="min-w-0 truncate">Solo lo de <strong data-filtro-nombre></strong></span>
+				<button type="button" data-quitar-filtro class="shrink-0 py-1 font-bold underline">Ver todo</button>
+			</p>
+			<!-- Aviso de fotos nuevas en directo -->
+			<button
+				type="button"
+				data-nuevas
+				hidden
+				class="flex w-full items-center justify-center gap-2 border-b border-[#e6d58a] bg-[#fff8cc] px-3 py-2.5 font-bold text-[#6b5a00]"
+			>
+				<span aria-hidden="true">🔔</span> <span data-nuevas-texto></span>
+			</button>
+			<ul data-muro class="divide-y divide-[#e3e9f0]"></ul>
+			<ul data-album hidden class="grid grid-cols-3 gap-1 p-1 sm:grid-cols-4"></ul>
+			<p data-vacio hidden class="px-3 py-6 text-center text-tinta-suave"></p>
+			<div data-mas-fila hidden class="border-t border-[#e3e9f0] p-2 text-right">
+				<button type="button" data-ver-mas class={botonGris}>Ver más</button>
+			</div>
+		</section>
+	</div>
+
+	<div data-social hidden class="flex flex-col gap-3 lg:col-start-1 lg:row-start-2">
+		<Eventos caja={caja} cabecera={cabecera} />
+		<Patrocinado caja={caja} cabecera={cabecera} />
+	</div>
+
+	<!-- Gente: todos los registrados (listar_cromos), como la lista del chat: primero los conectados, con el punto verde -->
+	<section data-social hidden class:list={[caja, 'lg:col-start-3 lg:row-span-2 lg:row-start-1']} aria-labelledby="fotos-gente">
+		<div class={cabecera}>
+			<h2 id="fotos-gente" class="whitespace-nowrap text-[13px] font-bold text-granate-oscuro">Registrados <span class="font-normal text-tinta-suave">(<span data-gente-total>0</span>)</span></h2>
+			<span class="flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] text-tinta-suave">
+				<span class="size-2 rounded-full bg-[#5fbf3b]" aria-hidden="true"></span><span data-conectados>0</span> en línea
+			</span>
 		</div>
-
-		<!-- Aviso de fotos nuevas en directo -->
-		<button
-			type="button"
-			data-nuevas
-			hidden
-			class="flex w-full items-center justify-center gap-2 border-b border-[#e6d58a] bg-[#fff8cc] px-3 py-2.5 font-bold text-[#6b5a00]"
-		>
-			<span aria-hidden="true">🔔</span> <span data-nuevas-texto></span>
-		</button>
-
-		<ul data-muro class="divide-y divide-[#e3e9f0]"></ul>
-		<ul data-album hidden class="grid grid-cols-3 gap-1 p-1 sm:grid-cols-4"></ul>
-		<p data-vacio hidden class="px-3 py-6 text-center text-tinta-suave">Aún no ha subido nadie nada. ¡Estrena el álbum!</p>
+		<div class="p-2">
+			<label for="fotos-buscar-gente" class="sr-only">Buscar gente</label>
+			<input id="fotos-buscar-gente" data-buscar-gente type="search" placeholder="Buscar gente" class:list={[campo, 'h-9']} />
+		</div>
+		<ul data-gente class="pb-1"></ul>
+		<button type="button" data-gente-mas hidden class:list={[enlace, 'block w-full border-t border-[#e3e9f0] px-3 py-2.5 text-left text-[12px]']}>Ver a todos</button>
 	</section>
 </div>
+
+<!-- Pie de página de la época -->
+<footer class="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-[#c5d3e2] px-0.5 pt-3 text-[11px] text-tinta-suave">
+	<span>© Trio Feliz 2027 · Castellano ▾</span>
+	<span class="flex flex-wrap gap-x-3">
+		<a href="/" class="hover:underline">Acerca de</a>
+		<a href="/participantes" class="hover:underline">Gente</a>
+		<span title="La justa">Privacidad</span>
+		<a href="/juegos" class="hover:underline" title="🫴🫴">67</a>
+	</span>
+</footer>
+
+<!-- Aviso de six seven al publicar uno -->
+<div data-six-seven-aviso hidden aria-hidden="true" class="pointer-events-none fixed inset-0 z-50 grid place-items-center">
+	<div class="six-seven-aviso rounded-[4px] border-2 border-[#111] bg-[#ffd400] px-5 py-3 text-center font-black text-[#111] shadow-[4px_4px_0_#111]">
+		<span class="block text-[28px] leading-none">
+			<span class="mano">🫴</span> 6 7 <span class="mano mano-b">🫴</span>
+		</span>
+		<span class="mt-1 block text-[12px] tracking-widest">SIX SEVEN</span>
+	</div>
+</div>
+
+<!-- ─────────── Plantillas ─────────── -->
 
 <template data-plantilla-borrador>
 	<li class="flex gap-3">
@@ -146,20 +273,25 @@ const botonAzul =
 				placeholder="Escribe algo sobre esta foto…"
 				class="block w-full resize-none rounded-[2px] border border-[#b7c6d8] bg-white px-2 py-1.5 text-[13px] text-tinta shadow-[inset_0_1px_2px_rgb(0_0_0/0.08)] placeholder:text-[#aaa] focus:border-granate focus:outline-none"
 			></textarea>
-			<div class="mt-1 flex items-center justify-between text-[11px]">
+			<p data-borrador-gente hidden class="mt-1 truncate text-[11px] text-tinta-suave"></p>
+			<div class="mt-1 flex items-center justify-between gap-2 text-[11px]">
 				<span data-estado-subida class="font-bold text-tinta-suave"><span data-quedan>{MAX_DESCRIPCION}</span> caracteres</span>
-				<button type="button" data-quitar class="px-1 py-1 text-granate hover:underline">Quitar</button>
+				<span class="flex gap-2">
+					<button type="button" data-borrador-etiquetar class:list={[enlace, 'py-1']}>🏷️ Etiquetar</button>
+					<button type="button" data-quitar class="py-1 text-granate hover:underline">Quitar</button>
+				</span>
 			</div>
 		</div>
 	</li>
 </template>
 
+<!-- Foto en Novedades -->
 <template data-plantilla-publicacion>
 	<li class="p-3">
 		<div class="flex items-start gap-2.5">
-			<span data-avatar class="size-10 shrink-0 block overflow-hidden rounded-[2px] border border-[#c5d3e2] bg-white p-px"></span>
+			<span data-avatar class:list={[avatar, 'size-10']}></span>
 			<div class="min-w-0 flex-1">
-				<p><span data-autor class="font-bold text-granate"></span> <span class="text-tinta">ha subido una foto.</span></p>
+				<p><button type="button" data-autor class:list={[enlace, 'font-bold']}></button> <span class="text-tinta">ha subido una foto.</span></p>
 				<p class="text-[11px] text-tinta-suave"><span data-hace></span> · Fiesta Trio Feliz</p>
 			</div>
 		</div>
@@ -167,19 +299,108 @@ const botonAzul =
 		<button type="button" data-ver class="mt-2 block w-full overflow-hidden rounded-[2px] border border-[#dde4ec] bg-[#f6f6f6] p-1 active:opacity-80">
 			<img data-foto alt="" loading="lazy" class="mx-auto max-h-[70dvh] min-h-40 w-full object-contain" />
 		</button>
-		<p class="mt-1.5 flex gap-3 text-[11px]">
-			<button type="button" data-ver-grande class="py-1 text-granate hover:underline">Ver en grande</button>
-			<button type="button" data-bajar class="py-1 text-granate hover:underline">Descargar</button>
+		<p data-etiquetas hidden class="mt-1.5 text-[12px] text-tinta-suave">🏷️ En esta foto: <span data-nombres></span></p>
+		<p class="mt-1 flex flex-wrap gap-x-3 text-[11px]">
+			<button type="button" data-comentar class:list={[enlace, 'py-1']}>💬 Comentar</button>
+			<button type="button" data-etiquetar class:list={[enlace, 'py-1']}>🏷️ Etiquetar</button>
+			<button type="button" data-bajar class:list={[enlace, 'py-1']}>Descargar</button>
 			<button type="button" data-borrar hidden class="ml-auto py-1 text-[#c0504d] hover:underline">Borrar</button>
+		</p>
+		<div data-hilo></div>
+	</li>
+</template>
+
+<!-- Estado en Novedades -->
+<template data-plantilla-estado>
+	<li class="p-3">
+		<div class="flex items-start gap-2.5">
+			<span data-avatar class:list={[avatar, 'size-10']}></span>
+			<div class="min-w-0 flex-1">
+				<p class="break-words"><button type="button" data-autor class:list={[enlace, 'font-bold']}></button> <span data-texto class="text-tinta"></span></p>
+				<p class="text-[11px] text-tinta-suave">
+					<span data-hace></span> · <button type="button" data-comentar class:list={[enlace, 'py-1']}>💬 Comentar</button>
+					<button type="button" data-borrar hidden class="ml-2 py-1 text-[#c0504d] hover:underline">Borrar</button>
+				</p>
+			</div>
+		</div>
+		<div data-hilo class="pl-[50px]"></div>
+	</li>
+</template>
+
+<!-- Comentarios de una foto o un estado -->
+<template data-plantilla-hilo>
+	<div class="mt-2 rounded-[2px] bg-[#eef3f8] text-[12px]">
+		<ul data-comentarios class="divide-y divide-white"></ul>
+		<form data-form-comentario hidden class="flex gap-2 border-t border-white p-2">
+			<input data-texto-comentario maxlength={MAX_COMENTARIO} autocomplete="off" placeholder="Escribe un comentario…" aria-label="Comentario" class:list={[campo, 'h-9 min-w-0 flex-1']} />
+			<button class:list={[botonGris, 'h-9']}>Enviar</button>
+		</form>
+		<p data-error-comentario hidden role="status" class="px-2 pb-2 text-[11px] font-bold text-[#c0504d]"></p>
+	</div>
+</template>
+
+<template data-plantilla-comentario>
+	<li class="flex gap-2 px-2 py-1.5">
+		<span data-avatar class:list={[avatar, 'size-7']}></span>
+		<p class="min-w-0 break-words">
+			<button type="button" data-autor class:list={[enlace, 'font-bold']}></button>{' '}
+			<span data-texto class="text-tinta"></span>
+			<span class="block text-[10px] text-tinta-suave">
+				<span data-hace></span>
+				<button type="button" data-borrar hidden class="ml-1.5 text-[#c0504d] hover:underline">Borrar</button>
+			</span>
 		</p>
 	</li>
 </template>
 
 <template data-plantilla-miniatura>
-	<li>
+	<li class="relative">
 		<button type="button" class="block aspect-square w-full overflow-hidden rounded-[2px] border border-[#dde4ec] bg-[#f3f3f3] p-0.5 active:opacity-80">
 			<img alt="" loading="lazy" class="size-full object-cover" />
 		</button>
+		<span data-comentarios-n hidden class="pointer-events-none absolute bottom-1 right-1 rounded-[2px] bg-black/60 px-1 text-[10px] font-bold text-white"></span>
+	</li>
+</template>
+
+<template data-plantilla-persona>
+	<li>
+		<button type="button" class="flex w-full items-center gap-2 px-2 py-1.5 text-left hover:bg-[#f4f7fb]">
+			<span data-avatar class:list={[avatar, 'size-7']}></span>
+			<span data-nombre class="min-w-0 flex-1 truncate text-[12px] text-[#2b5a8c]"></span>
+			<span data-punto class="size-2 shrink-0 rounded-full"></span>
+		</button>
+	</li>
+</template>
+
+<!-- Elegir quién sale en una foto: hoja desde abajo en el móvil, ventana centrada desde tablet -->
+<dialog
+	data-etiquetador
+	aria-labelledby="fotos-etiquetador-titulo"
+	class="mb-0 mt-auto w-full max-w-none rounded-t-[6px] border-0 bg-white p-0 text-[13px] text-tinta backdrop:bg-black/50 sm:m-auto sm:max-w-sm sm:rounded-[4px]"
+>
+	<form method="dialog">
+		<div class={cabecera}>
+			<h2 id="fotos-etiquetador-titulo" class="text-[13px] font-bold text-granate-oscuro">¿Quién sale en esta foto?</h2>
+			<button value="cancelar" class="flex size-9 items-center justify-center text-lg text-tinta-suave" aria-label="Cerrar">✕</button>
+		</div>
+		<div class="p-2">
+			<input data-etiquetador-buscar type="search" placeholder="Buscar gente" aria-label="Buscar gente" class:list={[campo, 'h-9']} />
+		</div>
+		<ul data-etiquetador-lista class="max-h-[50dvh] overflow-y-auto border-y border-[#e3e9f0]"></ul>
+		<div class="flex items-center justify-between gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+			<span data-etiquetador-cuenta class="text-[12px] text-tinta-suave"></span>
+			<button value="ok" class={botonAzul}>Listo</button>
+		</div>
+	</form>
+</dialog>
+
+<template data-plantilla-opcion>
+	<li>
+		<label class="flex cursor-pointer items-center gap-2.5 px-3 py-2 hover:bg-[#f4f7fb]">
+			<input type="checkbox" class="size-4 accent-[#3b6ea5]" />
+			<span data-avatar class:list={[avatar, 'size-7']}></span>
+			<span data-nombre class="min-w-0 flex-1 truncate"></span>
+		</label>
 	</li>
 </template>
 
@@ -205,10 +426,12 @@ const botonAzul =
 	<li class="relative grid h-full w-screen shrink-0 snap-center place-items-center">
 		<img data-foto alt="" class="max-h-[80dvh] max-w-full object-contain" />
 		<div class="absolute inset-x-0 bottom-0 flex items-start gap-2.5 bg-gradient-to-t from-black/85 to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-10 text-[13px]">
-			<span data-avatar class="size-9 shrink-0 block overflow-hidden rounded-[2px] border border-[#c5d3e2] bg-white p-px"></span>
+			<span data-avatar class:list={[avatar, 'size-9']}></span>
 			<p class="min-w-0">
 				<span data-autor class="font-bold"></span>
 				<span data-pie class="block text-white/85"></span>
+				<span data-etiquetas class="block text-[12px] text-white/70"></span>
+				<span data-comentarios-n class="block text-[12px] text-white/70"></span>
 			</p>
 		</div>
 	</li>
@@ -216,20 +439,51 @@ const botonAzul =
 
 <script>
 	import { estadoFotos } from './ventana';
-	import { listarFotos, subirFoto, borrarFoto, escucharFotos, perfilActual, MAX_DESCRIPCION, type Foto, type Perfil } from './datos';
+	import {
+		listarFotos,
+		subirFoto,
+		borrarFoto,
+		escucharFotos,
+		perfilActual,
+		listarGente,
+		listarEstados,
+		publicarEstado,
+		comentar,
+		etiquetar,
+		borrarEstado,
+		borrarComentario,
+		adornarEjemplo,
+		MAX_DESCRIPCION,
+		type Foto,
+		type Estado,
+		type Comentario,
+		type Perfil,
+		type Persona,
+	} from './datos';
 	import { reducirImagen } from './imagen';
 	import { EXIGIR_REGISTRO } from '../registro/sesion';
+	import { hayBD, usaBD } from '../../lib/rpc';
 
 	const raiz = document.querySelector<HTMLElement>('[data-carrete]')!;
 	const $ = <T extends HTMLElement = HTMLElement>(sel: string, el: ParentNode = raiz) => el.querySelector<T>(sel)!;
 	const plantilla = (nombre: string) =>
 		document.querySelector<HTMLTemplateElement>(`[data-plantilla-${nombre}]`)!.content.firstElementChild!.cloneNode(true) as HTMLElement;
 
+	/** Los errores de las RPC, en cristiano */
+	const MENSAJES: Record<string, string> = {
+		sesion: 'Vuelve a entrar en la web para publicar',
+		demasiados: 'Vas muy rápido: espera un poco',
+		'no-existe': 'Eso ya no existe (lo habrán borrado)',
+		datos: 'Revisa el texto',
+	};
+	const mensaje = (e: unknown) => MENSAJES[(e as Error).message] ?? 'No se ha podido: prueba otra vez';
+
 	// --- Avatar: foto del cromo o, si no tiene, sus iniciales sobre un color fijo por persona ---
 	const COLORES = ['#3b6ea5', '#5fa83b', '#c0504d', '#8064a2', '#e08a1e', '#2c9c9c'];
 	function pintarAvatar(hueco: HTMLElement, perfil: Perfil) {
 		if (perfil.foto) {
 			const img = Object.assign(document.createElement('img'), { src: perfil.foto, alt: '', className: 'size-full object-cover' });
+			img.style.objectPosition = perfil.encuadre ?? 'center 30%';
 			hueco.replaceChildren(img);
 		} else {
 			const iniciales = perfil.nombre
@@ -239,7 +493,7 @@ const botonAzul =
 				.join('')
 				.toUpperCase();
 			const color = COLORES[[...perfil.id].reduce((s, c) => s + c.charCodeAt(0), 0) % COLORES.length];
-			const span = Object.assign(document.createElement('span'), { textContent: iniciales, className: 'grid size-full place-items-center text-[0.8rem] font-bold text-white' });
+			const span = Object.assign(document.createElement('span'), { textContent: iniciales, className: 'grid size-full place-items-center text-[0.7rem] font-bold text-white' });
 			span.style.background = color;
 			hueco.replaceChildren(span);
 		}
@@ -250,118 +504,464 @@ const botonAzul =
 	function hace(iso: string) {
 		const s = (Date.now() - new Date(iso).getTime()) / 1000;
 		if (s < 45) return 'hace un momento';
+		if (Math.round(s / 60) === 67) return 'hace six seven minutos';
 		if (s < 3600) return relativo.format(-Math.round(s / 60), 'minute');
 		if (s < 86400) return relativo.format(-Math.round(s / 3600), 'hour');
 		return relativo.format(-Math.round(s / 86400), 'day');
 	}
-	const refrescarTiempos = () => raiz.querySelectorAll<HTMLElement>('[data-hace]').forEach((el) => (el.textContent = hace(el.dataset.iso!)));
-	setInterval(refrescarTiempos, 60_000);
+	function marcarHace(el: HTMLElement, iso: string) {
+		el.dataset.hace = '';
+		el.dataset.iso = iso;
+		el.textContent = hace(iso);
+	}
+	// --- Six seven: el 67 se resalta con las manitas allá donde se escriba ---
+	const SIX_SEVEN = /(\b6\s*[-–y]?\s*7\b|six[\s-]*seve+n|seis[\s-]*siete)/gi;
+	const tieneSixSeven = (texto: string) => new RegExp(SIX_SEVEN.source, 'i').test(texto);
+	/** Pone el texto (siempre como texto, nunca HTML) con cada 67 marcado */
+	function ponerTexto(el: HTMLElement, texto: string) {
+		el.replaceChildren(
+			...texto.split(SIX_SEVEN).map((trozo, i) => {
+				if (i % 2 === 0) return document.createTextNode(trozo);
+				const marca = Object.assign(document.createElement('mark'), { className: 'six-seven', textContent: trozo, title: 'six seven 🫴🫴' });
+				return marca;
+			}),
+		);
+	}
+	const avisoSixSeven = document.querySelector<HTMLElement>('[data-six-seven-aviso]')!;
+	let avisoTimer = 0;
+	function celebrar(texto: string) {
+		if (!tieneSixSeven(texto)) return;
+		clearTimeout(avisoTimer);
+		avisoSixSeven.hidden = false;
+		avisoTimer = window.setTimeout(() => (avisoSixSeven.hidden = true), 1700);
+	}
+
+	setInterval(() => document.querySelectorAll<HTMLElement>('[data-iso]').forEach((el) => (el.textContent = hace(el.dataset.iso!))), 60_000);
 
 	// --- Estado según fechas (en pruebas se puede forzar con ?carrete=abierto|cerrado|proximamente) ---
-	// TODO: de momento el álbum se enseña siempre abierto. Para respetar las fechas de fiesta.json, poner a false.
+	// TODO: de momento el álbum se enseña siempre abierto, mientras se prueba. Para respetar las fechas de fiesta.json, poner a false.
 	const SIEMPRE_ABIERTO = true;
 	const forzado = new URLSearchParams(location.search).get('carrete');
-	const estado =
-		(import.meta.env.DEV || !EXIGIR_REGISTRO) && forzado
+	// Con Supabase configurado no se simula nada: sin sesión de verdad, a entrar. El muro de ejemplo es solo sin BD.
+	const sinSesion = hayBD && !usaBD();
+	const estado = sinSesion
+		? 'sin-sesion'
+		: (import.meta.env.DEV || !EXIGIR_REGISTRO) && forzado
 			? forzado
 			: SIEMPRE_ABIERTO
 				? 'abierto'
 				: estadoFotos({ abiertasDesde: raiz.dataset.desde, abiertasHasta: raiz.dataset.hasta });
 	raiz.querySelectorAll<HTMLElement>('[data-estado]').forEach((el) => (el.hidden = el.dataset.estado !== estado));
+	raiz.querySelectorAll<HTMLElement>('[data-social]').forEach((el) => (el.hidden = sinSesion));
 
-	const yo = await perfilActual();
+	const yo: Perfil = sinSesion ? { id: '', nombre: '', foto: null } : await perfilActual();
 	$('[data-mi-nombre]').textContent = yo.nombre;
 	pintarAvatar($('[data-avatar="yo"]'), yo);
+	// Visitas a tu perfil: inventadas (no se cuentan), pero siempre acaban en 67. Fijas para cada persona.
+	const semilla = [...yo.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
+	$('[data-visitas]').textContent = new Intl.NumberFormat('es-ES').format((semilla % 13) * 100 + 67);
+	// De vez en cuando, la caja de estado también va de six seven
+	if (Math.random() < 0.15) $<HTMLInputElement>('[data-texto-estado]').placeholder = '✏️ Actualiza tu estado (six seven 🫴🫴)';
 
-	// --- Muro y álbum ---
+	// ─────────── Datos ───────────
+	let fotos: Foto[] = [];
+	let estados: Estado[] = [];
+	let gente: Persona[] = [];
+
+	type Novedad = { tipo: 'foto'; foto: Foto } | { tipo: 'estado'; estado: Estado };
+	const cuandoDe = (n: Novedad) => (n.tipo === 'foto' ? n.foto.creada : n.estado.creada);
+	const autorDe = (n: Novedad) => (n.tipo === 'foto' ? n.foto.autor : n.estado.autor);
+	const sale = (f: Foto, id: string) => f.etiquetados.some((p) => p.id === id);
+
+	// ─────────── Qué se ve: pestaña, filtro por persona y "Ver más" ───────────
+	type Pestana = 'novedades' | 'album' | 'sales';
+	let pestana: Pestana = 'novedades';
+	let persona: Perfil | null = null;
+	const POR_PAGINA = 10;
+	let limite = POR_PAGINA;
+	/** Hilos de comentarios abiertos, para que no se cierren al repintar */
+	const abiertos = new Set<string>();
+
 	const muro = $<HTMLUListElement>('[data-muro]');
 	const album = $<HTMLUListElement>('[data-album]');
-	let fotos: Foto[] = [];
 
-	function publicacion(f: Foto, nueva = false) {
+	function novedadesVisibles(): Novedad[] {
+		const todas: Novedad[] = [...fotos.map((foto) => ({ tipo: 'foto' as const, foto })), ...estados.map((estado) => ({ tipo: 'estado' as const, estado }))];
+		return todas
+			.filter((n) => !persona || autorDe(n).id === persona.id || (n.tipo === 'foto' && sale(n.foto, persona.id)))
+			.sort((a, b) => cuandoDe(b).localeCompare(cuandoDe(a)));
+	}
+
+	function fotosVisibles(): Foto[] {
+		if (pestana === 'sales') return fotos.filter((f) => sale(f, yo.id));
+		return persona ? fotos.filter((f) => f.autor.id === persona!.id || sale(f, persona!.id)) : fotos;
+	}
+
+	function pintarTodo() {
+		const enMuro = pestana === 'novedades';
+		muro.hidden = !enMuro;
+		album.hidden = enMuro;
+		let total: number;
+		if (enMuro) {
+			const lista = novedadesVisibles();
+			total = lista.length;
+			muro.replaceChildren(...lista.slice(0, limite).map((n) => (n.tipo === 'foto' ? publicacion(n.foto) : entradaEstado(n.estado))));
+		} else {
+			const lista = fotosVisibles();
+			total = lista.length;
+			album.replaceChildren(...lista.slice(0, limite * 3).map((f) => miniatura(f, lista)));
+		}
+		$('[data-mas-fila]').hidden = total <= (enMuro ? limite : limite * 3);
+		const vacio = $('[data-vacio]');
+		vacio.hidden = total > 0;
+		vacio.textContent =
+			pestana === 'sales'
+				? 'Aún no te han etiquetado en ninguna foto.'
+				: persona
+					? `${persona.nombre} todavía no ha publicado nada.`
+					: 'Aún no ha publicado nadie nada. ¡Estrena el álbum!';
+		$('[data-filtro]').hidden = !persona || pestana === 'sales';
+		if (persona) $('[data-filtro-nombre]').textContent = persona.nombre;
+		contar();
+	}
+
+	function contar() {
+		const mias = fotos.filter((f) => f.autor.id === yo.id);
+		const enLasQueSalgo = fotos.filter((f) => sale(f, yo.id));
+		const comentariosAjenos = [...mias, ...estados.filter((e) => e.autor.id === yo.id)].reduce(
+			(n, x) => n + x.comentarios.filter((c) => c.autor.id !== yo.id).length,
+			0,
+		);
+		$('[data-cuenta]').textContent = String(fotos.length);
+		$('[data-cuenta-sales]').textContent = String(enLasQueSalgo.length);
+		const cifra = (clave: string, n: number, uno: string, varios: string) => {
+			$(`[data-n="${clave}"]`).textContent = String(n);
+			$(`[data-texto-n="${clave}"]`).textContent = n === 1 ? uno : varios;
+		};
+		cifra('subidas', mias.length, 'foto subida', 'fotos subidas');
+		cifra('sales', enLasQueSalgo.length, 'foto en la que sales', 'fotos en las que sales');
+		cifra('comentarios', comentariosAjenos, 'comentario en lo tuyo', 'comentarios en lo tuyo');
+		// Contador de 67: todas las veces que sale en lo publicado
+		const textos = [
+			...fotos.flatMap((f) => [f.descripcion, ...f.comentarios.map((c) => c.texto)]),
+			...estados.flatMap((e) => [e.texto, ...e.comentarios.map((c) => c.texto)]),
+		];
+		const sixSevens = textos.reduce((n, t) => n + (t.match(SIX_SEVEN)?.length ?? 0), 0);
+		const marcador = $('[data-contador-67]');
+		if (marcador.textContent !== String(sixSevens) && marcador.textContent !== '0') {
+			marcador.classList.remove('six-seven-salta');
+			void marcador.offsetWidth; // para que la animación vuelva a empezar
+			marcador.classList.add('six-seven-salta');
+		}
+		marcador.textContent = String(sixSevens);
+		$('[data-texto-67]').textContent = sixSevens === 1 ? 'six seven' : 'six sevens';
+
+		const ultimo = estados.find((e) => e.autor.id === yo.id);
+		$('[data-ultimo]').hidden = !ultimo;
+		if (ultimo) {
+			$('[data-ultimo-texto]').textContent = ultimo.texto;
+			marcarHace($('[data-ultimo-hace]'), ultimo.creada);
+		}
+	}
+
+	function irA(nueva: Pestana, quien: Perfil | null = persona) {
+		pestana = nueva;
+		persona = quien;
+		limite = POR_PAGINA;
+		raiz.querySelectorAll<HTMLButtonElement>('[data-pestana]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pestana === nueva)));
+		pintarTodo();
+	}
+
+	/** Al tocar el nombre de alguien: sus fotos, sus estados y donde sale */
+	function verPersona(p: Perfil) {
+		irA(pestana === 'sales' ? 'novedades' : pestana, p);
+		$('[data-muro-caja]').scrollIntoView({ behavior: 'smooth', block: 'start' });
+	}
+
+	raiz.querySelectorAll<HTMLButtonElement>('[data-pestana]').forEach((b) => b.addEventListener('click', () => irA(b.dataset.pestana as Pestana)));
+	$('[data-quitar-filtro]').addEventListener('click', () => irA(pestana, null));
+	$('[data-ver-mas]').addEventListener('click', () => {
+		limite += POR_PAGINA;
+		pintarTodo();
+	});
+	$('[data-ir="mias"]').addEventListener('click', () => verPersona(yo));
+	$('[data-ir="sales"]').addEventListener('click', () => {
+		irA('sales', null);
+		$('[data-muro-caja]').scrollIntoView({ behavior: 'smooth', block: 'start' });
+	});
+
+	// ─────────── Piezas del muro ───────────
+	function nombreDe(boton: HTMLElement, p: Perfil) {
+		boton.textContent = p.nombre;
+		boton.addEventListener('click', () => verPersona(p));
+	}
+
+	function publicacion(f: Foto) {
 		const li = plantilla('publicacion');
 		pintarAvatar($('[data-avatar]', li), f.autor);
-		$('[data-autor]', li).textContent = f.autor.nombre;
-		const cuando = $('[data-hace]', li);
-		cuando.dataset.iso = f.creada;
-		cuando.textContent = hace(f.creada);
+		nombreDe($('[data-autor]', li), f.autor);
+		marcarHace($('[data-hace]', li), f.creada);
 		const pie = $('[data-pie]', li);
-		pie.textContent = f.descripcion;
+		ponerTexto(pie, f.descripcion);
 		pie.hidden = !f.descripcion;
 		const img = $<HTMLImageElement>('[data-foto]', li);
 		img.src = f.url;
 		img.alt = f.descripcion || `Foto de ${f.autor.nombre}`;
-		const abrir = () => abrirVisor(fotos.indexOf(f));
-		$('[data-ver]', li).addEventListener('click', abrir);
-		$('[data-ver-grande]', li).addEventListener('click', abrir);
+		$('[data-ver]', li).addEventListener('click', () => {
+			const lista = novedadesVisibles().flatMap((n) => (n.tipo === 'foto' ? [n.foto] : []));
+			abrirVisor(lista, lista.indexOf(f));
+		});
+		pintarEtiquetas(li, f);
+		$('[data-etiquetar]', li).addEventListener('click', async () => {
+			const elegidos = await elegirGente(f.etiquetados);
+			if (!elegidos) return;
+			try {
+				await etiquetar(f, elegidos);
+			} catch (e) {
+				alert(mensaje(e));
+			}
+			pintarEtiquetas(li, f);
+			contar();
+		});
 		$('[data-bajar]', li).addEventListener('click', () => descargar(f));
 		const borrar = $<HTMLButtonElement>('[data-borrar]', li);
 		borrar.hidden = f.autor.id !== yo.id;
-		borrar.addEventListener('click', () => quitarFoto(f, li, borrar));
-		nodos.set(f.id, { muro: li });
-		if (nueva) {
-			li.style.background = '#fff8cc';
-			li.style.transition = 'background 2s';
-			setTimeout(() => (li.style.background = ''), 1200);
-		}
+		borrar.addEventListener('click', () => quitarFoto(f, borrar));
+		montarHilo(li, `f-${f.id}`, f);
 		return li;
 	}
 
-	function miniatura(f: Foto) {
+	function pintarEtiquetas(li: HTMLElement, f: Foto) {
+		const linea = $('[data-etiquetas]', li);
+		linea.hidden = f.etiquetados.length === 0;
+		const nombres = $('[data-nombres]', li);
+		nombres.replaceChildren(
+			...f.etiquetados.flatMap((p, i) => {
+				const b = Object.assign(document.createElement('button'), { type: 'button', className: 'text-[#2b5a8c] hover:underline' });
+				nombreDe(b, p);
+				return i ? [document.createTextNode(', '), b] : [b];
+			}),
+		);
+	}
+
+	function entradaEstado(e: Estado) {
+		const li = plantilla('estado');
+		pintarAvatar($('[data-avatar]', li), e.autor);
+		nombreDe($('[data-autor]', li), e.autor);
+		ponerTexto($('[data-texto]', li), e.texto);
+		marcarHace($('[data-hace]', li), e.creada);
+		const borrar = $<HTMLButtonElement>('[data-borrar]', li);
+		borrar.hidden = e.autor.id !== yo.id;
+		borrar.addEventListener('click', async () => {
+			if (!confirm('¿Borrar este estado?')) return;
+			borrar.disabled = true;
+			try {
+				await borrarEstado(e);
+				estados = estados.filter((x) => x !== e);
+				pintarTodo();
+			} catch {
+				borrar.disabled = false;
+				borrar.textContent = 'No se ha podido borrar';
+			}
+		});
+		montarHilo(li, `e-${e.id}`, e);
+		return li;
+	}
+
+	/** Comentarios bajo una foto o un estado. El formulario sale al tocar «Comentar». */
+	function montarHilo(li: HTMLElement, clave: string, en: Foto | Estado) {
+		const hilo = plantilla('hilo');
+		const lista = $<HTMLUListElement>('[data-comentarios]', hilo);
+		const form = $<HTMLFormElement>('[data-form-comentario]', hilo);
+		const input = $<HTMLInputElement>('[data-texto-comentario]', hilo);
+		async function quitarComentario(c: Comentario, boton: HTMLButtonElement) {
+			if (!confirm('¿Borrar este comentario?')) return;
+			boton.disabled = true;
+			try {
+				await borrarComentario(en, c);
+				pintar();
+				contar();
+			} catch {
+				boton.disabled = false;
+				boton.textContent = 'No se ha podido borrar';
+			}
+		}
+		const pintar = () => {
+			lista.replaceChildren(
+				...en.comentarios.map((c) => {
+					const item = plantilla('comentario');
+					pintarAvatar($('[data-avatar]', item), c.autor);
+					nombreDe($('[data-autor]', item), c.autor);
+					ponerTexto($('[data-texto]', item), c.texto);
+					marcarHace($('[data-hace]', item), c.creada);
+					const borrar = $<HTMLButtonElement>('[data-borrar]', item);
+					borrar.hidden = c.autor.id !== yo.id;
+					borrar.addEventListener('click', () => quitarComentario(c, borrar));
+					return item;
+				}),
+			);
+			hilo.hidden = en.comentarios.length === 0 && !abiertos.has(clave);
+			const boton = $('[data-comentar]', li);
+			boton.textContent = en.comentarios.length ? `💬 ${en.comentarios.length} ${en.comentarios.length === 1 ? 'comentario' : 'comentarios'}` : '💬 Comentar';
+		};
+		form.hidden = !abiertos.has(clave);
+		$('[data-comentar]', li).addEventListener('click', () => {
+			abiertos.add(clave);
+			form.hidden = false;
+			pintar();
+			input.focus();
+		});
+		form.addEventListener('submit', async (ev) => {
+			ev.preventDefault();
+			if (!input.value.trim()) return;
+			input.disabled = true;
+			const error = $('[data-error-comentario]', hilo);
+			error.hidden = true;
+			try {
+				const texto = input.value;
+				await comentar(en, texto, yo);
+				celebrar(texto);
+				input.value = '';
+				pintar();
+				contar();
+			} catch (e) {
+				error.textContent = mensaje(e);
+				error.hidden = false;
+			} finally {
+				input.disabled = false;
+				input.focus();
+			}
+		});
+		pintar();
+		$('[data-hilo]', li).append(hilo);
+	}
+
+	function miniatura(f: Foto, lista: Foto[]) {
 		const li = plantilla('miniatura');
 		const img = $<HTMLImageElement>('img', li);
 		img.src = f.url;
 		img.alt = f.descripcion || `Foto de ${f.autor.nombre}`;
-		$('button', li).addEventListener('click', () => abrirVisor(fotos.indexOf(f)));
-		nodos.set(f.id, { ...nodos.get(f.id)!, album: li });
+		const n = $('[data-comentarios-n]', li);
+		n.hidden = f.comentarios.length === 0;
+		n.textContent = `💬 ${f.comentarios.length}`;
+		$('button', li).addEventListener('click', () => abrirVisor(lista, lista.indexOf(f)));
 		return li;
 	}
 
 	// Solo quien la subió ve "Borrar"; la BD vuelve a comprobarlo
-	const nodos = new Map<string, { muro: HTMLElement; album?: HTMLElement }>();
-	async function quitarFoto(f: Foto, li: HTMLElement, boton: HTMLButtonElement) {
+	async function quitarFoto(f: Foto, boton: HTMLButtonElement) {
 		if (!confirm('¿Borrar esta foto? Desaparecerá para todos.')) return;
 		boton.disabled = true;
 		boton.textContent = 'Borrando…';
 		try {
 			await borrarFoto(f.id);
 			fotos = fotos.filter((x) => x !== f);
-			li.remove();
-			nodos.get(f.id)?.album?.remove();
-			nodos.delete(f.id);
-			contar();
+			pintarTodo();
 		} catch {
 			boton.disabled = false;
 			boton.textContent = 'No se ha podido borrar';
 		}
 	}
 
-	function contar() {
-		$('[data-cuenta]').textContent = String(fotos.length);
-		$('[data-vacio]').hidden = fotos.length > 0;
-	}
-
-	function pintarTodo() {
-		muro.replaceChildren(...fotos.map((f) => publicacion(f)));
-		album.replaceChildren(...fotos.map(miniatura));
-		contar();
-	}
-
-	// Añade arriba sin repintar el resto (no se pierde la posición de lectura)
-	function anadirArriba(nuevas: Foto[]) {
+	// Añade fotos nuevas (sin duplicar: la tuya llega por la subida y por la consulta automática)
+	function anadirArriba(todas: Foto[]) {
+		const nuevas = todas.filter((f) => !fotos.some((x) => x.id === f.id));
+		if (!nuevas.length) return;
 		fotos = [...nuevas, ...fotos];
-		muro.prepend(...nuevas.map((f) => publicacion(f, true)));
-		album.prepend(...nuevas.map(miniatura));
-		contar();
+		pintarTodo();
 	}
 
-	raiz.querySelectorAll<HTMLButtonElement>('[data-vista]').forEach((boton, _, todos) =>
-		boton.addEventListener('click', () => {
-			todos.forEach((b) => b.setAttribute('aria-pressed', String(b === boton)));
-			muro.hidden = boton.dataset.vista !== 'muro';
-			album.hidden = boton.dataset.vista !== 'album';
-		}),
-	);
+	// ─────────── Gente ───────────
+	const listaGente = $<HTMLUListElement>('[data-gente]');
+	const buscarGente = $<HTMLInputElement>('[data-buscar-gente]');
+	const MAX_GENTE = 12;
+	let genteEntera = false;
+	const normal = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
+	function pintarGente() {
+		const q = normal(buscarGente.value.trim());
+		const lista = gente.filter((p) => !q || normal(p.nombre).includes(q));
+		const recortar = !genteEntera && !q && lista.length > MAX_GENTE;
+		listaGente.replaceChildren(
+			...(recortar ? lista.slice(0, MAX_GENTE) : lista).map((p) => {
+				const li = plantilla('persona');
+				pintarAvatar($('[data-avatar]', li), p);
+				$('[data-nombre]', li).textContent = p.id === yo.id ? `${p.nombre} (tú)` : p.nombre;
+				const punto = $('[data-punto]', li);
+				punto.className += p.conectado ? ' bg-[#5fbf3b]' : ' border border-[#c5cdd6]';
+				punto.title = p.conectado ? 'Conectado' : 'No conectado';
+				$('button', li).addEventListener('click', () => verPersona(p));
+				return li;
+			}),
+		);
+		const mas = $<HTMLButtonElement>('[data-gente-mas]');
+		mas.hidden = !recortar;
+		mas.textContent = `Ver a todos (${lista.length})`;
+	}
+	buscarGente.addEventListener('input', pintarGente);
+	$('[data-gente-mas]').addEventListener('click', () => {
+		genteEntera = true;
+		pintarGente();
+	});
+
+	// ─────────── Etiquetar: elegir gente ───────────
+	const etiquetador = document.querySelector<HTMLDialogElement>('[data-etiquetador]')!;
+	const opciones = $<HTMLUListElement>('[data-etiquetador-lista]', etiquetador);
+	const buscarOpcion = $<HTMLInputElement>('[data-etiquetador-buscar]', etiquetador);
+
+	/** Abre la lista de gente con `ya` marcados. Devuelve la nueva selección, o null si se cierra sin «Listo». */
+	function elegirGente(ya: Perfil[]): Promise<Perfil[] | null> {
+		const marcados = new Set(ya.map((p) => p.id));
+		const cuenta = () => {
+			const n = marcados.size;
+			$('[data-etiquetador-cuenta]', etiquetador).textContent = n ? `${n} ${n === 1 ? 'persona' : 'personas'}` : 'Nadie todavía';
+		};
+		const pintar = () => {
+			const q = normal(buscarOpcion.value.trim());
+			opciones.replaceChildren(
+				...gente
+					.filter((p) => !q || normal(p.nombre).includes(q))
+					.map((p) => {
+						const li = plantilla('opcion');
+						const caja = $<HTMLInputElement>('input', li);
+						caja.checked = marcados.has(p.id);
+						caja.addEventListener('change', () => {
+							if (caja.checked) marcados.add(p.id);
+							else marcados.delete(p.id);
+							cuenta();
+						});
+						pintarAvatar($('[data-avatar]', li), p);
+						$('[data-nombre]', li).textContent = p.id === yo.id ? `${p.nombre} (tú)` : p.nombre;
+						return li;
+					}),
+			);
+		};
+		buscarOpcion.value = '';
+		buscarOpcion.oninput = pintar;
+		pintar();
+		cuenta();
+		etiquetador.returnValue = '';
+		etiquetador.showModal();
+		return new Promise((resolver) =>
+			etiquetador.addEventListener(
+				'close',
+				() => resolver(etiquetador.returnValue === 'ok' ? gente.filter((p) => marcados.has(p.id)).map(({ conectado: _, ...p }) => p) : null),
+				{ once: true },
+			),
+		);
+	}
+
+	// ─────────── Carga ───────────
+	if (!sinSesion) {
+		$('[data-muro-caja]').hidden = false;
+		[fotos, gente] = await Promise.all([estado === 'abierto' || estado === 'cerrado' ? listarFotos() : Promise.resolve([]), listarGente()]);
+		adornarEjemplo(fotos, gente, yo);
+		estados = await listarEstados();
+		$('[data-gente-total]').textContent = String(gente.length);
+		$('[data-conectados]').textContent = String(gente.filter((p) => p.conectado).length);
+		pintarGente();
+		pintarTodo();
+	}
 
 	// --- Fotos nuevas en directo: se avisa arriba y se añaden al tocar, para no mover lo que estás viendo ---
 	const avisoNuevas = $<HTMLButtonElement>('[data-nuevas]');
@@ -371,27 +971,48 @@ const botonAzul =
 		pendientes = [];
 		avisoNuevas.hidden = true;
 	});
+	if (estado === 'abierto')
+		escucharFotos((f) => {
+			if (fotos.some((x) => x.id === f.id) || pendientes.some((x) => x.id === f.id)) return;
+			pendientes = [f, ...pendientes];
+			const n = pendientes.length;
+			$('[data-nuevas-texto]').textContent = n === 1 ? `${f.autor.nombre} acaba de subir una foto · Ver` : `${n} fotos nuevas · Ver`;
+			avisoNuevas.hidden = false;
+		});
 
-	if (estado === 'abierto' || estado === 'cerrado') {
-		$('[data-muro-caja]').hidden = false;
-		fotos = await listarFotos();
-		pintarTodo();
-		if (estado === 'abierto')
-			escucharFotos((f) => {
-				if (fotos.some((x) => x.id === f.id) || pendientes.some((x) => x.id === f.id)) return;
-				pendientes = [f, ...pendientes];
-				const n = pendientes.length;
-				$('[data-nuevas-texto]').textContent = n === 1 ? `${f.autor.nombre} acaba de subir una foto · Ver` : `${n} fotos nuevas · Ver`;
-				avisoNuevas.hidden = false;
-			});
-	}
+	// ─────────── Actualiza tu estado ───────────
+	const formEstado = $<HTMLFormElement>('[data-form-estado]');
+	const textoEstado = $<HTMLInputElement>('[data-texto-estado]');
+	const enviarEstado = $<HTMLButtonElement>('[data-enviar-estado]');
+	textoEstado.addEventListener('input', () => (enviarEstado.disabled = !textoEstado.value.trim()));
+	formEstado.addEventListener('submit', async (ev) => {
+		ev.preventDefault();
+		if (!textoEstado.value.trim()) return;
+		enviarEstado.disabled = textoEstado.disabled = true;
+		const error = $('[data-error-estado]');
+		error.hidden = true;
+		try {
+			const nuevo = await publicarEstado(textoEstado.value, yo);
+			celebrar(nuevo.texto);
+			estados = [nuevo, ...estados];
+			textoEstado.value = '';
+			if (pestana !== 'novedades' || (persona && persona.id !== yo.id)) irA('novedades', null);
+			else pintarTodo();
+		} catch (e) {
+			error.textContent = mensaje(e);
+			error.hidden = false;
+		} finally {
+			textoEstado.disabled = false;
+			enviarEstado.disabled = !textoEstado.value.trim();
+		}
+	});
 
-	// --- Subida: elegir, escribir el pie de cada una y publicar ---
+	// ─────────── Subida: elegir, escribir el pie de cada una, etiquetar y publicar ───────────
 	const borradores = $<HTMLUListElement>('[data-borradores]');
 	const publicar = $<HTMLButtonElement>('[data-publicar]');
 	const cancelar = $<HTMLButtonElement>('[data-cancelar]');
 	const aviso = $('[data-aviso]');
-	let cola: { archivo: File; li: HTMLElement }[] = [];
+	let cola: { archivo: File; li: HTMLElement; etiquetados: Perfil[] }[] = [];
 	let publicando = false;
 
 	function actualizarAcciones() {
@@ -411,7 +1032,15 @@ const botonAzul =
 			$<HTMLImageElement>('img', li).src = URL.createObjectURL(archivo);
 			const texto = $<HTMLTextAreaElement>('textarea', li);
 			texto.addEventListener('input', () => ($('[data-quedan]', li).textContent = String(MAX_DESCRIPCION - texto.value.length)));
-			const item = { archivo, li };
+			const item = { archivo, li, etiquetados: [] as Perfil[] };
+			$('[data-borrador-etiquetar]', li).addEventListener('click', async () => {
+				const elegidos = await elegirGente(item.etiquetados);
+				if (!elegidos) return;
+				item.etiquetados = elegidos;
+				const linea = $('[data-borrador-gente]', li);
+				linea.hidden = elegidos.length === 0;
+				linea.textContent = `🏷️ Con ${elegidos.map((p) => p.nombre).join(', ')}`;
+			});
 			$('[data-quitar]', li).addEventListener('click', () => {
 				cola = cola.filter((x) => x !== item);
 				li.remove();
@@ -445,13 +1074,29 @@ const botonAzul =
 				marca.textContent = 'Preparando…';
 				const imagen = await reducirImagen(item.archivo);
 				marca.textContent = 'Subiendo…';
-				const foto = await subirFoto(imagen, $<HTMLTextAreaElement>('textarea', item.li).value, yo);
+				const foto = await subirFoto(imagen, $<HTMLTextAreaElement>('textarea', item.li).value, yo, item.etiquetados);
+				celebrar(foto.descripcion);
+				if (pestana !== 'novedades' || (persona && persona.id !== yo.id)) {
+					pestana = 'novedades';
+					persona = null;
+					raiz.querySelectorAll<HTMLButtonElement>('[data-pestana]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pestana === 'novedades')));
+				}
 				anadirArriba([foto]);
+				pendientes = pendientes.filter((x) => x.id !== foto.id);
+				avisoNuevas.hidden = pendientes.length === 0;
 				cola = cola.filter((x) => x !== item);
 				item.li.remove();
 				bien++;
-			} catch {
-				marca.textContent = 'No se ha podido subir';
+			} catch (e) {
+				const motivo = (e as Error).message;
+				marca.textContent =
+					motivo === 'cerrado'
+						? 'El álbum está cerrado'
+						: motivo === 'demasiados'
+							? 'Demasiadas fotos seguidas: espera un poco'
+							: motivo === 'sesion'
+								? 'Vuelve a entrar en la web para subir fotos'
+								: 'No se ha podido subir';
 				marca.className = 'font-bold text-[#c0504d]';
 				$<HTMLTextAreaElement>('textarea', item.li).readOnly = false;
 				$('[data-quitar]', item.li).hidden = false;
@@ -466,15 +1111,17 @@ const botonAzul =
 		}
 	});
 
-	// --- Visor ---
+	// ─────────── Visor ───────────
 	const visor = document.querySelector<HTMLDialogElement>('[data-visor]')!;
 	const pista = $<HTMLUListElement>('[data-pista]', visor);
 	const contador = $('[data-contador]', visor);
 	const actual = () => Math.round(pista.scrollLeft / pista.clientWidth);
+	let enVisor: Foto[] = [];
 
-	function abrirVisor(indice: number) {
+	function abrirVisor(lista: Foto[], indice: number) {
+		enVisor = lista;
 		pista.replaceChildren(
-			...fotos.map((f) => {
+			...lista.map((f) => {
 				const li = plantilla('diapositiva');
 				const img = $<HTMLImageElement>('[data-foto]', li);
 				img.src = f.url;
@@ -482,15 +1129,18 @@ const botonAzul =
 				pintarAvatar($('[data-avatar]', li), f.autor);
 				$('[data-autor]', li).textContent = f.autor.nombre;
 				$('[data-pie]', li).textContent = f.descripcion;
+				$('[data-etiquetas]', li).textContent = f.etiquetados.length ? `🏷️ ${f.etiquetados.map((p) => p.nombre).join(', ')}` : '';
+				const n = f.comentarios.length;
+				$('[data-comentarios-n]', li).textContent = n ? `💬 ${n} ${n === 1 ? 'comentario' : 'comentarios'}` : '';
 				return li;
 			}),
 		);
 		visor.showModal();
-		pista.scrollTo({ left: indice * pista.clientWidth, behavior: 'instant' });
-		contador.textContent = `${indice + 1} / ${fotos.length}`;
+		pista.scrollTo({ left: Math.max(indice, 0) * pista.clientWidth, behavior: 'instant' });
+		contador.textContent = `${Math.max(indice, 0) + 1} / ${lista.length}`;
 	}
 
-	pista.addEventListener('scroll', () => (contador.textContent = `${actual() + 1} / ${fotos.length}`), { passive: true });
+	pista.addEventListener('scroll', () => (contador.textContent = `${actual() + 1} / ${enVisor.length}`), { passive: true });
 
 	// Descarga como archivo (un <a download> no funciona con imágenes de otro dominio)
 	async function descargar(foto: Foto | undefined) {
@@ -503,5 +1153,69 @@ const botonAzul =
 		enlace.click();
 		URL.revokeObjectURL(enlace.href);
 	}
-	$('[data-descargar]', visor).addEventListener('click', () => descargar(fotos[actual()]));
+	$('[data-descargar]', visor).addEventListener('click', () => descargar(enVisor[actual()]));
 </script>
+
+<style is:global>
+	/* El 67 marcado: amarillo, y las manitas cuando se pasa por encima o se toca */
+	mark.six-seven {
+		border-radius: 2px;
+		background: #ffd400;
+		padding: 0 2px;
+		font-weight: 700;
+		color: #111;
+	}
+	mark.six-seven::after {
+		content: ' 🫴🫴';
+		font-size: 0.85em;
+	}
+	.six-seven-aviso {
+		animation: six-seven-entra 1.7s ease-out both;
+	}
+	.six-seven-aviso .mano {
+		display: inline-block;
+		animation: six-seven-mano 0.35s ease-in-out infinite alternate;
+	}
+	.six-seven-aviso .mano-b {
+		animation-delay: -0.35s;
+	}
+	@keyframes six-seven-mano {
+		from {
+			transform: translateY(-6px);
+		}
+		to {
+			transform: translateY(6px);
+		}
+	}
+	@keyframes six-seven-entra {
+		0% {
+			opacity: 0;
+			transform: scale(0.6) rotate(-6deg);
+		}
+		15%,
+		80% {
+			opacity: 1;
+			transform: scale(1) rotate(-3deg);
+		}
+		100% {
+			opacity: 0;
+			transform: scale(1.1) rotate(-3deg);
+		}
+	}
+	.six-seven-salta {
+		display: inline-block;
+		animation: six-seven-salta 0.6s ease-out;
+	}
+	@keyframes six-seven-salta {
+		40% {
+			transform: scale(1.6) rotate(-8deg);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.six-seven-salta,
+		.six-seven-aviso,
+		.six-seven-aviso .mano {
+			animation: none;
+		}
+	}
+</style>
