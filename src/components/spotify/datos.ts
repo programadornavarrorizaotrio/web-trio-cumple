@@ -1,14 +1,16 @@
 import { obtenerAlbum } from '../cromos/datos';
 import { rpcConClave, usaBD } from '../../lib/rpc';
 
-// Propuestas de canciones para quien no usa Spotify.
-// Contrato con la base de datos (tarea B7): RPC `proponer_cancion(clave, titulo, artista)`
-// y `mis_canciones(clave)`. El límite lo tiene que comprobar también la RPC.
+// Propuestas de canciones para quien no usa Spotify (supabase/migrations/…_propuestas.sql): RPC
+// `mis_canciones(clave)` y `proponer_cancion(clave, titulo, artista)`. El límite lo comprueba también el servidor
+// (privado.max_canciones). Sin registro en la base de datos, se guardan en este navegador.
 export const MAX_CANCIONES = 4;
 
 export interface Cancion {
 	titulo: string;
 	artista: string;
+	/** Un organizador ya la ha metido en la lista de Spotify */
+	anadida?: boolean;
 }
 
 const CLAVE_DEMO = 'trio-demo-canciones';
@@ -21,13 +23,14 @@ function leerDemo(): Cancion[] {
 	}
 }
 
-// TODO(B7): RPC `mis_canciones(clave)`.
 export async function misCanciones(): Promise<Cancion[]> {
+	if (usaBD()) return rpcConClave<Cancion[]>('mis_canciones');
 	return leerDemo();
 }
 
-// TODO(B7): RPC `proponer_cancion(clave, titulo, artista)`. Debe fallar al pasar de MAX_CANCIONES.
+/** Devuelve todas sus canciones. Errores: 'limite', 'datos', 'sesion'. */
 export async function proponerCancion(cancion: Cancion): Promise<Cancion[]> {
+	if (usaBD()) return rpcConClave<Cancion[]>('proponer_cancion', { titulo: cancion.titulo, artista: cancion.artista });
 	const lista = leerDemo();
 	if (lista.length >= MAX_CANCIONES) throw new Error('limite');
 	const nueva = [...lista, cancion];
