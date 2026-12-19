@@ -30,8 +30,9 @@ Estética general: **rótulo de estanco** (granate `#742434` y amarillo `#f0bc44
 - Pasos (ambientado como una oficina del SEPE): coges número (**A-067**) y esperas turno → en la ventanilla 3 la rana pide la **cita previa (el PIN)** → te buscas en el sistema → rellenas el **Modelo 067** (apodo, frase y foto opcional, con vista previa del cromo) → sello de APROBADO, **te entrega tu cromo** y abres el sobre del álbum (una oferta de empleo certificada). **La asistencia no se pregunta aquí**: se confirma después en la portada.
 - El PIN va en el mensaje de WhatsApp. Si el enlace es `/registro?pin=XXXX`, se rellena solo. Sirve para que un desconocido que vea la URL no pueda registrarse.
 - Cada nombre solo se puede registrar una vez. El registro devuelve una **clave de sesión** que se guarda en el móvil.
-- **Otro dispositivo** (el portátil, un móvil nuevo): desde donde ya está dentro pulsa "Entrar en otro dispositivo" (pie de página) y le sale un código de un solo uso (10 min). En el nuevo, en `/registro`, mete el PIN, se busca y escribe el código. Los dos siguen conectados (`crear_codigo_acceso` / `entrar_con_codigo`).
-- Si alguien perdió el móvil o se registró otro por él: lo reseteamos desde `/admin` ("Nuevo móvil") y vuelve a registrarse.
+- **Contraseña**: cada invitado elige una al registrarse (quien ya estaba registrado, la próxima vez que entra). En otro dispositivo (el portátil, un móvil nuevo, o Chrome si se registró desde el navegador de WhatsApp) se busca en `/registro` y la escribe: abre sesión ahí sin cerrar las otras (`poner_contrasena` / `entrar_con_contrasena`). Solo se guarda su hash bcrypt; 5 fallos en 15 min bloquean ese nombre un rato.
+- **Otro dispositivo sin contraseña**: desde donde ya está dentro pulsa "Entrar en otro dispositivo" (pie de página) y le sale un código de un solo uso (10 min). En el nuevo, en `/registro`, mete el PIN, se busca y escribe el código. Los dos siguen conectados (`crear_codigo_acceso` / `entrar_con_codigo`).
+- Si alguien perdió el móvil, olvidó la contraseña o se registró otro por él: lo reseteamos desde `/admin` ("Nuevo móvil") y vuelve a registrarse.
 
 **Cada sección tiene su propia página.** La home reúne portada, el trío, las "ventanas" a cada sección y la asistencia.
 
@@ -117,6 +118,8 @@ liga_movimientos      invitado_id, dia, tipo ('partida' | 'diablo' | 'casino' | 
 casino_manos          invitado_id, apuesta, jugador, banca, doblada, estado, neto   ← blackjack en el servidor
 premios_codigos       (invitado_id, premio_id) PK, codigo, entregado_en
 codigos_acceso        hash PK, invitado_id, caduca_en, usado_en   ← entrar en otro dispositivo
+contrasenas           invitado_id PK, hash (bcrypt), actualizada_en   ← 1:1 con invitados
+contrasena_fallos     id, invitado_id, en   ← límite de intentos
 fotos_subidas         ruta PK, invitado_id, caduca_en, usada_en   ← reservas para subir la foto del cromo (bucket `cromos`)
 
 wordle_palabras       id, palabra (MAYÚSCULAS, 4–8 letras), dia (cuando sale), orden
@@ -150,7 +153,7 @@ Reglas de la base de datos:
 - **Wordle**: `wordle_estado` y `wordle_probar` corrigen en el servidor (el navegador no ve la palabra hasta el final) y apuntan los puntos: 30, 25, 20, 15, 10 o 5 según el intento, 0 si no se acierta. Si no quedan palabras en `wordle_palabras`, el 10 de los dados vuelve a tirar.
 - Los puntos de la liga son la suma de `liga_movimientos`: para corregir a alguien se mete un movimiento `ajuste`, nunca se edita el histórico. Lo que va al azar (dados, ruleta, cartas) lo calcula el servidor.
 - **PIN**: solo se guarda su hash. Se cambia desde `/admin` (o a mano: `insert into ajustes … privado.hash('<pin>')`). El de `seed.sql` (1234) es solo de desarrollo.
-- **Resetear a un invitado** (cambió de móvil): "Nuevo móvil" en `/admin` (`admin_nuevo_movil`): cierra sus sesiones y conserva asistencia, equipo y puntos.
+- **Resetear a un invitado** (cambió de móvil): "Nuevo móvil" en `/admin` (`admin_nuevo_movil`): cierra sus sesiones, borra su contraseña y conserva asistencia, equipo y puntos.
 
 ### Admin — `/admin`
 

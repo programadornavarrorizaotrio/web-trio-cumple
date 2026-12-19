@@ -1,6 +1,6 @@
 import type { Cromo } from '../cromos/tipos';
 import { demoBuscar, demoRegistrar } from '../cromos/demo';
-import { hayBD, rpc, rpcConClave } from '../../lib/rpc';
+import { hayBD, rpc, rpcConClave, usaBD } from '../../lib/rpc';
 
 // Contrato con la base de datos (tareas de B). Si cambia algo aquí, avisar a quien lleve `supabase/`.
 
@@ -81,6 +81,36 @@ export const crearCodigoAcceso = () => rpcConClave<{ codigo: string; caducaEn: s
 export async function entrarConCodigo(pin: string, codigo: string): Promise<Entrada> {
 	if (!hayBD) throw new Error('codigo');
 	return rpc<Entrada>('entrar_con_codigo', { pin: pin.trim(), codigo });
+}
+
+// ───────────── Contraseña ─────────────
+
+/** Lo mismo que comprueba `privado.contrasena_valida`: de 4 caracteres a 72 bytes */
+export const MIN_CONTRASENA = 4;
+export const contrasenaValida = (c: string) => c.length >= MIN_CONTRASENA && new TextEncoder().encode(c).length <= 72;
+
+/**
+ * RPC `entrar_con_contrasena(pin, invitado_id, contrasena)`: abre sesión en este dispositivo sin cerrar las otras.
+ * Errores: 'pin', 'no-existe', 'contrasena' (equivocada), 'demasiados' (5 fallos en 15 min), 'sin-contrasena'.
+ */
+export async function entrarConContrasena(pin: string, id: string, contrasena: string): Promise<Entrada> {
+	if (!hayBD) throw new Error('sin-contrasena');
+	// La equivocada llega como {error} y no como excepción: así el servidor puede apuntar el fallo
+	const r = await rpc<Entrada | { error: string }>('entrar_con_contrasena', { pin: pin.trim(), invitado_id: id, contrasena });
+	if ('error' in r) throw new Error(r.error);
+	return r;
+}
+
+/** RPC `poner_contrasena(clave, contrasena)`: la elige o la cambia el invitado de la sesión. Errores: 'sesion', 'datos'. */
+export async function ponerContrasena(contrasena: string): Promise<void> {
+	if (!usaBD()) return;
+	await rpcConClave<void>('poner_contrasena', { contrasena });
+}
+
+/** RPC `tengo_contrasena(clave)`. Sin base de datos dice que sí, para no pedir nada en los datos de ejemplo. */
+export async function tengoContrasena(): Promise<boolean> {
+	if (!usaBD()) return true;
+	return rpcConClave<boolean>('tengo_contrasena');
 }
 
 // ───────────── Foto del cromo ─────────────

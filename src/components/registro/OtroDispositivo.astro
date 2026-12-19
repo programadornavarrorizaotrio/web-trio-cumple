@@ -28,12 +28,53 @@
 		</div>
 
 		<p data-codigo-error hidden role="alert" class="rounded border-2 border-granate bg-granate/10 px-3 py-2 text-sm font-bold text-granate"></p>
+
+		<p class="border-t-2 border-granate/15 pt-3 text-sm">
+			Más fácil: con tu contraseña entras desde cualquier sitio sin código.
+			<button type="button" data-abrir-contrasena class="font-bold text-granate underline underline-offset-4">Cambiar mi contraseña</button>
+		</p>
 	</div>
+</dialog>
+
+<!-- Elegir o cambiar la contraseña. Se abre sola a quien aún no tiene (una vez por pestaña) -->
+<dialog data-hoja-contrasena class="m-auto w-[min(100%-2rem,24rem)] rounded-lg bg-crema p-0 text-left text-tinta backdrop:bg-tinta/60">
+	<form data-form-contrasena class="space-y-4 p-5">
+		<div class="flex items-start justify-between gap-3">
+			<h2 data-titulo-contrasena class="text-xl text-granate">Elige tu contraseña</h2>
+			<button type="button" data-cerrar-contrasena class="text-2xl leading-none text-tinta-suave" aria-label="Cerrar">×</button>
+		</div>
+		<p data-explica-contrasena class="text-sm">
+			Con ella entras desde otro móvil o navegador (también si abriste el enlace desde WhatsApp y ahora usas Chrome) sin pedir
+			códigos. Solo tienes que buscarte en el registro y escribirla.
+		</p>
+		<label class="block space-y-1 text-sm font-bold">
+			<span>Contraseña</span>
+			<input
+				data-campo-contrasena
+				type="password"
+				required
+				minlength="4"
+				maxlength="72"
+				autocomplete="new-password"
+				placeholder="Mínimo 4 caracteres"
+				class="w-full rounded border-2 border-tinta/30 bg-white px-3 py-2 font-normal"
+			/>
+		</label>
+		<p class="text-xs text-tinta-suave">Invéntate una: no uses la de tu correo.</p>
+		<p data-contrasena-error hidden role="alert" class="rounded border-2 border-granate bg-granate/10 px-3 py-2 text-sm font-bold text-granate"></p>
+		<p data-contrasena-ok hidden role="status" class="rounded border-2 border-amarillo-oscuro bg-amarillo-claro px-3 py-2 text-sm font-bold text-tinta">
+			Guardada. Ya puedes entrar con ella desde cualquier dispositivo.
+		</p>
+		<div class="flex items-center justify-end gap-3">
+			<button type="button" data-luego-contrasena class="mr-auto text-sm font-bold text-tinta-suave underline underline-offset-4">Ahora no</button>
+			<button type="submit" class="rounded bg-granate px-4 py-2 font-bold text-crema">Guardar</button>
+		</div>
+	</form>
 </dialog>
 
 <script>
 	import { usaBD } from '../../lib/rpc';
-	import { crearCodigoAcceso } from './datos';
+	import { contrasenaValida, crearCodigoAcceso, ponerContrasena, tengoContrasena } from './datos';
 
 	const boton = document.querySelector<HTMLButtonElement>('[data-otro-dispositivo]');
 	const hoja = document.querySelector<HTMLDialogElement>('[data-hoja-codigo]');
@@ -89,5 +130,79 @@
 		$('[data-otro-codigo]').addEventListener('click', () => void sacar());
 		$('[data-cerrar-codigo]').addEventListener('click', () => hoja.close());
 		hoja.addEventListener('close', () => clearInterval(reloj));
+	}
+
+	// ───── Contraseña: elegirla (quien se registró antes de que existiera) o cambiarla ─────
+	const hojaContrasena = document.querySelector<HTMLDialogElement>('[data-hoja-contrasena]');
+	if (hojaContrasena && usaBD()) {
+		const $ = <T extends HTMLElement = HTMLElement>(sel: string) => hojaContrasena.querySelector<T>(sel)!;
+		const form = $<HTMLFormElement>('[data-form-contrasena]');
+		const campo = $<HTMLInputElement>('[data-campo-contrasena]');
+		const error = $('[data-contrasena-error]');
+		const ok = $('[data-contrasena-ok]');
+		const AVISADO = 'trio-contrasena-avisado';
+
+		function abrir(cambiar: boolean) {
+			$('[data-titulo-contrasena]').textContent = cambiar ? 'Cambiar mi contraseña' : 'Elige tu contraseña';
+			$('[data-explica-contrasena]').hidden = cambiar;
+			$('[data-luego-contrasena]').hidden = cambiar;
+			form.reset();
+			error.hidden = true;
+			ok.hidden = true;
+			hojaContrasena!.showModal();
+		}
+		const luego = () => {
+			try {
+				sessionStorage.setItem(AVISADO, '1');
+			} catch {
+				// sin almacenamiento: se volverá a pedir en la próxima página
+			}
+			hojaContrasena.close();
+		};
+
+		form.addEventListener('submit', async (ev) => {
+			ev.preventDefault();
+			const boton = (ev as SubmitEvent).submitter as HTMLButtonElement | null;
+			error.hidden = true;
+			if (!contrasenaValida(campo.value)) {
+				error.textContent = 'Tiene que tener al menos 4 caracteres.';
+				error.hidden = false;
+				return;
+			}
+			if (boton) boton.disabled = true;
+			try {
+				await ponerContrasena(campo.value);
+				ok.hidden = false;
+				form.reset();
+				window.setTimeout(() => hojaContrasena.close(), 1500);
+			} catch {
+				error.textContent = 'No se ha podido guardar. Comprueba la conexión e inténtalo otra vez.';
+				error.hidden = false;
+			} finally {
+				if (boton) boton.disabled = false;
+			}
+		});
+		$('[data-cerrar-contrasena]').addEventListener('click', luego);
+		$('[data-luego-contrasena]').addEventListener('click', luego);
+		hojaContrasena.addEventListener('cancel', luego);
+		document.querySelector('[data-abrir-contrasena]')?.addEventListener('click', () => {
+			hoja?.close();
+			abrir(true);
+		});
+
+		// Quien aún no tiene, que la elija: una vez por pestaña («Ahora no» lo deja para la siguiente), y nunca en el registro
+		let avisado = false;
+		try {
+			avisado = sessionStorage.getItem(AVISADO) === '1';
+		} catch {
+			// sin almacenamiento: se pregunta
+		}
+		if (!avisado && !location.pathname.startsWith('/registro')) {
+			tengoContrasena()
+				.then((tiene) => {
+					if (!tiene) abrir(false);
+				})
+				.catch(() => {});
+		}
 	}
 </script>

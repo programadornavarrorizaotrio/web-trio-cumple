@@ -10,7 +10,7 @@ import EscudoTrio from './EscudoTrio.astro';
 import Sobre from '../cromos/Sobre.astro';
 import FotosDemo from '../cromos/FotosDemo.astro';
 import { EXIGIR_REGISTRO } from './sesion';
-import { PIN_DEMO } from './datos';
+import { MIN_CONTRASENA, PIN_DEMO } from './datos';
 // Detrás de la ventanilla, con gafas y sin ganas de trabajar (el resto de poses son las de la mascota)
 import aburrida from '../../assets/mascota/sepe.png';
 import papeles from '../../assets/mascota/rsvp.png';
@@ -185,7 +185,20 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 			<p class="seccion">3. Motivo de la solicitud <small>(opcional)</small></p>
 			<input name="frase" maxlength="60" placeholder="Vengo por el estanco" autocomplete="off" class="campo" />
 
-			<p class="seccion">4. Fotografía de carnet <small>(opcional)</small></p>
+			<p class="seccion">4. Contraseña <small>(para entrar desde otro móvil)</small></p>
+			<input
+				name="contrasena"
+				type="password"
+				required
+				minlength={MIN_CONTRASENA}
+				maxlength="72"
+				autocomplete="new-password"
+				placeholder="Mínimo 4 caracteres"
+				class="campo"
+			/>
+			<p class="nota">Invéntese una: no use la de su correo. Con ella entrará desde cualquier dispositivo.</p>
+
+			<p class="seccion">5. Fotografía de carnet <small>(opcional)</small></p>
 			<div class="fotomaton">
 				<label class="fotomaton-boton">
 					<input data-foto type="file" accept="image/*" class="sr-only" />
@@ -213,25 +226,43 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 			<button type="button" data-atras-codigo class="volver">← No soy yo</button>
 			<p class="papel-cab">Modelo 067-D</p>
 			<p class="papel-titulo">Solicitud de duplicado</p>
-			<p class="nota">
-				<strong data-nombre-codigo></strong> ya tiene expediente abierto. Donde ya está dentro, baje del todo y pulse{' '}
-				<strong>Entrar en otro dispositivo</strong>: le darán un código.
-			</p>
-			<label class="etiqueta" for="codigo-duplicado">Código</label>
-			<input
-				id="codigo-duplicado"
-				data-codigo
-				required
-				autocomplete="one-time-code"
-				autocapitalize="characters"
-				spellcheck="false"
-				maxlength="9"
-				placeholder="K7P-4QX"
-				class="campo campo-pin"
-			/>
+			<p class="nota"><strong data-nombre-codigo></strong> ya tiene expediente abierto.</p>
+
+			<div data-con-contrasena>
+				<p class="nota">Identifíquese con su contraseña.</p>
+				<label class="etiqueta" for="contrasena-duplicado">Contraseña</label>
+				<input
+					id="contrasena-duplicado"
+					data-contrasena
+					type="password"
+					autocomplete="current-password"
+					maxlength="72"
+					class="campo"
+				/>
+				<button type="button" data-usar-codigo class="volver">¿No tiene contraseña? Use un código</button>
+			</div>
+
+			<div data-con-codigo hidden>
+				<p class="nota">
+					Donde ya está dentro, baje del todo y pulse <strong>Entrar en otro dispositivo</strong>: le darán un código.
+				</p>
+				<label class="etiqueta" for="codigo-duplicado">Código</label>
+				<input
+					id="codigo-duplicado"
+					data-codigo
+					autocomplete="one-time-code"
+					autocapitalize="characters"
+					spellcheck="false"
+					maxlength="9"
+					placeholder="K7P-4QX"
+					class="campo campo-pin"
+				/>
+				<button type="button" data-usar-contrasena class="volver">← Con contraseña</button>
+			</div>
+
 			<p data-error-codigo hidden role="alert" class="error"></p>
 			<button type="submit" class="boton">Pedir duplicado</button>
-			<p class="nota">¿Perdió el otro móvil? Escriba a los organizadores y le dejan registrarse de nuevo.</p>
+			<p class="nota">¿La olvidó o perdió el móvil? Escriba a los organizadores y le dejan registrarse de nuevo.</p>
 			<span data-sello class="sello" hidden></span>
 		</form>
 
@@ -1062,7 +1093,18 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 </style>
 
 <script>
-	import { buscarInvitados, comprobarPin, entrarConCodigo, prepararFoto, registrar, subirFoto, type Coincidencia } from './datos';
+	import {
+		buscarInvitados,
+		comprobarPin,
+		contrasenaValida,
+		entrarConCodigo,
+		entrarConContrasena,
+		ponerContrasena,
+		prepararFoto,
+		registrar,
+		subirFoto,
+		type Coincidencia,
+	} from './datos';
 	import { usaBD } from '../../lib/rpc';
 	import { guardarSesion, leerSesion } from './sesion';
 	import { obtenerAlbum, conFoto } from '../cromos/datos';
@@ -1301,8 +1343,10 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 		if (inv.registrado) {
 			$('[data-nombre-codigo]').textContent = inv.nombre;
 			$('[data-error-codigo]').hidden = true;
+			formDuplicado.reset();
+			modoDuplicado('contrasena');
 			tramite('duplicado');
-			void habla('papeles', `¿${nombre} otra vez? Ya tiene expediente. Para un duplicado necesito el código de su otro dispositivo.`);
+			void habla('papeles', `¿${nombre} otra vez? Ya tiene expediente. Dígame su contraseña y le hago un duplicado.`);
 			return;
 		}
 		$('[data-nombre-impreso]').textContent = inv.nombre;
@@ -1390,6 +1434,13 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 		const boton = (ev as SubmitEvent).submitter as HTMLButtonElement | null;
 		const error = $('[data-error]');
 		error.hidden = true;
+		// `minlength` solo salta con lo tecleado a mano (no con el autocompletar): se comprueba aquí también
+		if (!contrasenaValida(campoImpreso('contrasena').value)) {
+			error.textContent = 'La contraseña tiene que tener al menos 4 caracteres.';
+			error.hidden = false;
+			void habla('denegado', 'Esa contraseña es muy corta. Así no se lo puedo tramitar.');
+			return;
+		}
 		if (boton) boton.disabled = true;
 		void habla('aburrida', 'Un momento, que esto va al sistema…');
 		try {
@@ -1398,6 +1449,9 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 				frase: campoImpreso('frase').value.trim() || null,
 			});
 			guardarSesion({ clave, id: elegido.id, nombre: elegido.nombre });
+
+			// Ya está dado de alta: si la contraseña no se guarda, la web se la volverá a pedir al entrar
+			await ponerContrasena(campoImpreso('contrasena').value).catch(() => {});
 
 			// Ya está dado de alta: si la foto falla, no se le deniega nada, se le avisa
 			let final = cromo;
@@ -1437,14 +1491,36 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 		tramite('buscar');
 		void habla('papeles', 'Ande, búsquese bien.');
 	});
+	// Con contraseña (lo normal) o con el código de un solo uso del otro dispositivo (quien aún no tiene contraseña)
+	const campoContrasena = $<HTMLInputElement>('[data-contrasena]');
+	const campoCodigo = $<HTMLInputElement>('[data-codigo]');
+	let conCodigo = false;
+	function modoDuplicado(modo: 'contrasena' | 'codigo') {
+		conCodigo = modo === 'codigo';
+		$('[data-con-contrasena]').hidden = conCodigo;
+		$('[data-con-codigo]').hidden = !conCodigo;
+		campoContrasena.required = !conCodigo;
+		campoCodigo.required = conCodigo;
+		$('[data-error-codigo]').hidden = true;
+		if (matchMedia('(pointer: fine)').matches) (conCodigo ? campoCodigo : campoContrasena).focus();
+	}
+	$('[data-usar-codigo]').addEventListener('click', () => {
+		modoDuplicado('codigo');
+		void habla('papeles', 'Sin contraseña… Pues tráigame el código de su otro dispositivo.');
+	});
+	$('[data-usar-contrasena]').addEventListener('click', () => modoDuplicado('contrasena'));
+
 	formDuplicado.addEventListener('submit', async (ev) => {
 		ev.preventDefault();
+		if (!elegido) return;
 		const error = $('[data-error-codigo]');
 		const boton = (ev as SubmitEvent).submitter as HTMLButtonElement | null;
 		error.hidden = true;
 		if (boton) boton.disabled = true;
 		try {
-			const entrada = await entrarConCodigo(pin, $<HTMLInputElement>('[data-codigo]').value);
+			const entrada = conCodigo
+				? await entrarConCodigo(pin, campoCodigo.value)
+				: await entrarConContrasena(pin, elegido.id, campoContrasena.value);
 			guardarSesion({ clave: entrada.clave, id: entrada.id, nombre: entrada.nombre });
 			void habla('aprobado', 'Duplicado expedido. Pase, pase.');
 			await sellar(formDuplicado, true);
@@ -1454,11 +1530,19 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 			error.textContent =
 				codigo === 'codigo'
 					? 'Código no válido: caduca a los 10 minutos y solo sirve una vez. Pida otro.'
-					: codigo === 'pin'
-						? 'Su cita previa ha caducado. Vuelva a empezar.'
-						: 'Se ha caído el sistema. Compruebe la conexión e inténtelo otra vez.';
+					: codigo === 'contrasena'
+						? 'Contraseña incorrecta.'
+						: codigo === 'demasiados'
+							? 'Demasiados intentos fallidos. Espere 15 minutos o hable con los organizadores.'
+							: codigo === 'sin-contrasena'
+								? 'Este expediente aún no tiene contraseña. Use un código de su otro dispositivo.'
+								: codigo === 'pin'
+									? 'Su cita previa ha caducado. Vuelva a empezar.'
+									: 'Se ha caído el sistema. Compruebe la conexión e inténtelo otra vez.';
+			void habla('denegado', conCodigo ? 'Ese código no me consta.' : 'Esa contraseña no me consta.');
+			// Antes de enseñar el error: cambiar de modo lo borra
+			if (codigo === 'sin-contrasena') modoDuplicado('codigo');
 			error.hidden = false;
-			void habla('denegado', 'Ese código no me consta.');
 			await sellar(formDuplicado, false);
 			if (boton) boton.disabled = false;
 		}
