@@ -539,8 +539,8 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 	setInterval(() => document.querySelectorAll<HTMLElement>('[data-iso]').forEach((el) => (el.textContent = hace(el.dataset.iso!))), 60_000);
 
 	// --- Estado según fechas (en pruebas se puede forzar con ?carrete=abierto|cerrado|proximamente) ---
-	// TODO: de momento el álbum se enseña siempre abierto, mientras se prueba. Para respetar las fechas de fiesta.json, poner a false.
-	const SIEMPRE_ABIERTO = true;
+	// Las fotos se abren y cierran según las fechas de fiesta.json (fotos.abiertasDesde / abiertasHasta).
+	const SIEMPRE_ABIERTO = false;
 	const forzado = new URLSearchParams(location.search).get('carrete');
 	// Con Supabase configurado no se simula nada: sin sesión de verdad, a entrar. El muro de ejemplo es solo sin BD.
 	const sinSesion = hayBD && !usaBD();
