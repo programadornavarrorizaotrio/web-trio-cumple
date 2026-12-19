@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import fiesta from '../../data/fiesta.json';
+import { mapaLugar, nombreLugar } from '../../lib/lugar';
 import saluda from '../../assets/mascota/saluda.png';
 import reloj from '../../assets/mascota/reloj.png';
 import mapa from '../../assets/mascota/mapa.png';
@@ -115,13 +116,19 @@ const luciernagas = [
 				<div class="fila">
 					<dt>Dónde</dt>
 					<dd>
-						<a href={fiesta.lugar.mapa} target="_blank" rel="noopener" class="subrayado">{fiesta.lugar.nombre}</a>
+						{mapaLugar ? <a href={mapaLugar} target="_blank" rel="noopener" class="subrayado">{nombreLugar}</a> : nombreLugar}
 					</dd>
 				</div>
 			</dl>
 			<div class="dos">
 				<a href="/fiesta.ics" class="boton-borde"><span aria-hidden="true">📅</span> Al calendario</a>
-				<a href={fiesta.lugar.mapa} target="_blank" rel="noopener" class="boton-borde"><span aria-hidden="true">📍</span> Cómo llegar</a>
+				{
+					mapaLugar ? (
+						<a href={mapaLugar} target="_blank" rel="noopener" class="boton-borde"><span aria-hidden="true">📍</span> Cómo llegar</a>
+					) : (
+						<span class="boton-borde pronto"><span aria-hidden="true">🤫</span> Sitio secreto</span>
+					)
+				}
 			</div>
 		</div>
 
@@ -659,6 +666,17 @@ const luciernagas = [
 	.boton-borde:hover,
 	.boton-borde:active {
 		background: rgb(255 244 214 / 0.18);
+	}
+	/* Mientras el sitio sea secreto: parece un botón, pero no lleva a ningún sitio */
+	.boton-borde.pronto {
+		border-style: dashed;
+		opacity: 0.75;
+		cursor: default;
+	}
+	.boton-borde.pronto:hover,
+	.boton-borde.pronto:active {
+		background: rgb(8 30 22 / 0.35);
+		transform: none;
 	}
 
 	/* ===== Pantallas más grandes ===== */
