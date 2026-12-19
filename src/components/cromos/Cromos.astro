@@ -114,9 +114,20 @@ const simbolo = imagenTema('cartas', 'simbolo');
 				</div>
 			</div>
 
-			<!-- Rejilla de la colección -->
-			<ul data-carpeta class="carpeta" aria-label="Cartas de la colección"></ul>
-			<p data-vacio hidden class="mt-6 text-center text-sm text-tinta-suave">No hay cartas con ese filtro.</p>
+			<!-- El álbum: hojas de 9 fundas (3×3) como un archivador de cromos; en pantallas anchas, abierto a doble
+			     página. Se pasa deslizando, con las flechas o con los puntos. Las hojas las pinta el script. -->
+			<section data-libro class="libro" aria-label="Cartas de la colección" aria-roledescription="álbum">
+				<div data-carpeta class="carpeta"></div>
+				<p data-vacio hidden class="mt-6 text-center text-sm text-tinta-suave">No hay cartas con ese filtro.</p>
+				<nav data-pasar class="pasar" aria-label="Páginas del álbum">
+					<button type="button" data-pasar-a="-1" class="pasar-flecha" aria-label="Página anterior">‹</button>
+					<div class="pasar-centro">
+						<p data-pagina class="pasar-pagina" aria-live="polite"></p>
+						<div data-puntos class="pasar-puntos"></div>
+					</div>
+					<button type="button" data-pasar-a="1" class="pasar-flecha" aria-label="Página siguiente">›</button>
+				</nav>
+			</section>
 		</div>
 	</div>
 </div>
@@ -429,29 +440,161 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		color: #e3350d;
 	}
 
-	/* --- Rejilla de la colección --- */
+	/* --- El álbum: hojas de fundas --- */
 	.carpeta {
+		position: relative;
 		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: 0.6rem;
 		margin-top: 1rem;
+		border-radius: 0.9rem;
+		background: #fbfaf6;
+		box-shadow:
+			0 0 0 3px #1d1d1f,
+			0 6px 18px rgb(0 0 0 / 0.12);
+		perspective: 1800px;
+		/* El dedo en horizontal pasa página; en vertical, la página hace scroll como siempre */
+		touch-action: pan-y;
 	}
+	/* Pantallas anchas: el álbum abierto, dos hojas con el lomo en medio */
 	@media (min-width: 40rem) {
 		.carpeta {
-			grid-template-columns: repeat(4, 1fr);
+			grid-template-columns: 1fr 1fr;
 		}
 	}
-	@media (min-width: 80rem) {
-		.carpeta {
-			grid-template-columns: repeat(5, 1fr);
+	.carpeta[hidden] {
+		display: none;
+	}
+	.carpeta :global(.pagina) {
+		position: relative;
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		align-content: start;
+		gap: 0.6rem;
+		padding: 0.85rem 0.85rem 2rem;
+		border-radius: 0.9rem;
+		background: #fbfaf6;
+	}
+	@media (min-width: 40rem) {
+		/* Sombra del lomo: cada hoja se oscurece un poco hacia el centro */
+		.carpeta :global(.pagina-izq) {
+			border-radius: 0.9rem 0 0 0.9rem;
+			background: linear-gradient(to left, rgb(0 0 0 / 0.09), transparent 1.4rem), #fbfaf6;
 		}
+		.carpeta :global(.pagina-der) {
+			border-radius: 0 0.9rem 0.9rem 0;
+			background: linear-gradient(to right, rgb(0 0 0 / 0.09), transparent 1.4rem), #fbfaf6;
+		}
+	}
+	/* La hoja que se está pasando: una copia de la de antes que gira sobre el lomo y desaparece */
+	.carpeta :global(.pagina.volando) {
+		position: absolute;
+		z-index: 2;
+		backface-visibility: hidden;
+		pointer-events: none;
+		box-shadow: 0 0 22px rgb(0 0 0 / 0.22);
+	}
+	.carpeta :global(.pagina-numero) {
+		position: absolute;
+		bottom: 0.6rem;
+		left: 0;
+		right: 0;
+		text-align: center;
+		font-size: 0.7rem;
+		font-weight: 700;
+		font-style: italic;
+		color: #a3a3a3;
 	}
 	.carpeta :global(.funda) {
 		position: relative;
 		aspect-ratio: 63 / 88;
 	}
-	.carpeta :global(.funda[hidden]) {
+	/* El plástico de la funda: un brillo en diagonal por encima de la carta, sin tapar los toques */
+	.carpeta :global(.funda)::after {
+		content: '';
+		position: absolute;
+		inset: -3px;
+		border-radius: 0.6rem;
+		background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 0.32) 46%, transparent 55%);
+		box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.07);
+		pointer-events: none;
+	}
+	/* Funda sin carta: el final de la última hoja */
+	.carpeta :global(.funda-libre) {
+		border-radius: 0.45rem;
+		box-shadow: inset 0 0 0 1.5px rgb(0 0 0 / 0.06);
+	}
+
+	/* Pasar página */
+	.pasar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		margin-top: 1rem;
+	}
+	.pasar[hidden] {
 		display: none;
+	}
+	.pasar-flecha {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		flex-shrink: 0;
+		border-radius: 9999px;
+		background: #e3350d;
+		color: #fff;
+		font-size: 1.6rem;
+		font-weight: 900;
+		line-height: 1;
+		box-shadow: 0 0 0 3px #1d1d1f;
+		transition: transform 0.15s;
+	}
+	.pasar-flecha:active {
+		transform: scale(0.92);
+	}
+	.pasar-flecha:disabled {
+		background: #d4d4d4;
+		color: #fff;
+		box-shadow: 0 0 0 3px #b5b5b5;
+	}
+	.pasar-centro {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.4rem;
+	}
+	.pasar-pagina {
+		font-size: 0.8rem;
+		font-weight: 700;
+		color: #1d1d1f;
+	}
+	.pasar-puntos {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.15rem;
+	}
+	/* Cada punto es una diana de 24px para el dedo, aunque se vea pequeño */
+	.pasar-puntos :global(button) {
+		display: grid;
+		place-items: center;
+		width: 1.5rem;
+		height: 1.5rem;
+	}
+	.pasar-puntos :global(button)::before {
+		content: '';
+		width: 0.55rem;
+		height: 0.55rem;
+		border-radius: 9999px;
+		background: #d0d0d0;
+		transition:
+			width 0.2s,
+			background-color 0.2s;
+	}
+	.pasar-puntos :global(button[aria-current='true'])::before {
+		width: 1.1rem;
+		background: #e3350d;
 	}
 
 	/* Carta conseguida, en pequeño */
@@ -670,12 +813,14 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		actual = c;
 		pintarCromo(tarjeta, c, total);
 		voltear();
-		carpeta.querySelectorAll<HTMLButtonElement>('.mini').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+		// Todas las fundas, también las de hojas que no se ven
+		minis.forEach((b, cid) => b.setAttribute('aria-pressed', String(cid === id)));
 		// En móvil la carta destacada puede quedar fuera de pantalla al tocar abajo en la carpeta
 		if (desplazar && foco.getBoundingClientRect().top < 0) foco.scrollIntoView({ behavior: 'smooth', block: 'start' });
 	}
 
 	// Una carta por número del álbum
+	const minis = new Map<string, HTMLButtonElement>();
 	const fundas = Array.from({ length: total }, (_, i) => {
 		const numero = i + 1;
 		const c = porNumero.get(numero);
@@ -699,32 +844,193 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		li.querySelector('[data-c-tipo]')!.replaceChildren(energia(carta.tipo));
 		pintarFoto(li.querySelector('img')!, li.querySelector<HTMLElement>('[data-c-inicial]')!, c);
 		boton.addEventListener('click', () => seleccionar(c.id, true));
+		minis.set(c.id, boton);
 		return li;
 	});
-
-	carpeta.replaceChildren(...fundas);
-
-	// Nombres de las miniaturas: más pequeños si no caben (ya están en la página)
-	carpeta.querySelectorAll<HTMLElement>('.mini-nombre').forEach((el) => ajustarTexto(el, 9.5, 5.5));
 
 	album.querySelectorAll('[data-total]').forEach((el) => (el.textContent = String(total)));
 	album.querySelector('[data-conseguidos]')!.textContent = String(cromos.length);
 	album.querySelector<HTMLElement>('[data-progreso]')!.style.width = `${total ? (cromos.length / total) * 100 : 0}%`;
 
+	// ── El álbum por hojas ──
+	// Hojas de 9 fundas (3×3) en el orden del álbum; con un filtro, solo las que coinciden. En pantallas anchas se
+	// ven dos hojas a la vez. Al pasar, una copia de la hoja de antes gira sobre el lomo mientras debajo ya está la nueva.
+	const POR_HOJA = 9;
+	const libro = album.querySelector<HTMLElement>('[data-libro]')!;
+	const nav = libro.querySelector<HTMLElement>('[data-pasar]')!;
+	const textoPagina = libro.querySelector<HTMLElement>('[data-pagina]')!;
+	const puntos = libro.querySelector<HTMLElement>('[data-puntos]')!;
+	const [atras, adelante] = libro.querySelectorAll<HTMLButtonElement>('[data-pasar-a]');
+	const vacio = album.querySelector<HTMLElement>('[data-vacio]')!;
+	const doble = matchMedia('(min-width: 40rem)');
+	const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
+	const ajustados = new WeakSet<HTMLElement>();
+
+	let visibles: HTMLLIElement[] = fundas;
+	/** Primera hoja que se ve (desde 0; a doble página, siempre par) */
+	let pagina = 0;
+
+	const porVista = () => (doble.matches ? 2 : 1);
+	const numPaginas = () => Math.max(1, Math.ceil(visibles.length / POR_HOJA));
+
+	function crearHoja(n: number, lado: string) {
+		const ul = document.createElement('ul');
+		ul.className = `pagina ${lado}`;
+		const trozo = visibles.slice(n * POR_HOJA, (n + 1) * POR_HOJA);
+		ul.setAttribute('aria-label', trozo.length ? `Página ${n + 1}` : 'Página en blanco');
+		// Las fundas que sobran al final se quedan vacías, para que la hoja no cambie de forma
+		const libres = Array.from({ length: POR_HOJA - trozo.length }, () => {
+			const li = document.createElement('li');
+			li.className = 'funda funda-libre';
+			li.setAttribute('aria-hidden', 'true');
+			return li;
+		});
+		ul.append(...trozo, ...libres);
+		if (trozo.length) {
+			const numero = document.createElement('li');
+			numero.className = 'pagina-numero';
+			numero.setAttribute('aria-hidden', 'true');
+			numero.textContent = String(n + 1);
+			ul.append(numero);
+		}
+		return ul;
+	}
+
+	/** Pinta las hojas de `pagina`. `direccion`: 1 si se ha pasado hacia delante, -1 hacia atrás (para la animación) */
+	function pintarHojas(direccion: -1 | 0 | 1 = 0) {
+		const vista = porVista();
+		const n = numPaginas();
+		pagina = Math.min(pagina - (pagina % vista), Math.floor((n - 1) / vista) * vista);
+
+		const hay = visibles.length > 0;
+		vacio.hidden = hay;
+		carpeta.hidden = !hay;
+		nav.hidden = !hay || n <= vista;
+		if (!hay) return carpeta.replaceChildren();
+
+		// La hoja que gira: hacia delante, la de la derecha; hacia atrás, la de la izquierda (a doble página).
+		// Se copia antes de montar las nuevas, que se llevan las cartas de verdad.
+		const antes = carpeta.querySelectorAll<HTMLElement>(':scope > .pagina:not(.volando)');
+		const gira = !direccion || sinMovimiento.matches ? null : direccion > 0 ? antes[antes.length - 1] : vista > 1 ? antes[0] : null;
+		let capa: HTMLElement | null = null;
+		if (gira) {
+			capa = gira.cloneNode(true) as HTMLElement;
+			capa.classList.add('volando');
+			capa.inert = true;
+			capa.setAttribute('aria-hidden', 'true');
+			Object.assign(capa.style, {
+				left: `${gira.offsetLeft}px`,
+				top: `${gira.offsetTop}px`,
+				width: `${gira.offsetWidth}px`,
+				height: `${gira.offsetHeight}px`,
+				transformOrigin: direccion > 0 ? 'left center' : 'right center',
+			});
+		}
+
+		const lados = vista > 1 ? ['pagina-izq', 'pagina-der'] : [''];
+		const nuevas = lados.map((lado, i) => crearHoja(pagina + i, lado));
+		carpeta.replaceChildren(...nuevas, ...(capa ? [capa] : []));
+
+		const curva = 'cubic-bezier(0.45, 0.05, 0.35, 1)';
+		if (capa) {
+			const c = capa;
+			c.animate([{ transform: 'rotateY(0deg)' }, { transform: `rotateY(${direccion > 0 ? -100 : 100}deg)`, opacity: 0.5 }], {
+				duration: 480,
+				easing: curva,
+			}).finished.then(() => c.remove(), () => c.remove());
+		} else if (direccion < 0 && !sinMovimiento.matches) {
+			// Una sola hoja hacia atrás: la anterior vuelve girando sobre el lomo
+			nuevas[0].animate(
+				[
+					{ transform: 'rotateY(-100deg)', opacity: 0.5, transformOrigin: 'left center' },
+					{ transform: 'rotateY(0deg)', opacity: 1, transformOrigin: 'left center' },
+				],
+				{ duration: 480, easing: curva },
+			);
+		}
+
+		// Nombres de las miniaturas: más pequeños si no caben (hay que medirlos ya en la página, y basta una vez)
+		nuevas.forEach((hoja) =>
+			hoja.querySelectorAll<HTMLElement>('.mini-nombre').forEach((el) => {
+				if (ajustados.has(el)) return;
+				ajustarTexto(el, 9.5, 5.5);
+				if (el.clientWidth) ajustados.add(el);
+			}),
+		);
+
+		const ultima = Math.min(pagina + vista, n);
+		textoPagina.textContent = ultima > pagina + 1 ? `Páginas ${pagina + 1}–${ultima} de ${n}` : `Página ${pagina + 1} de ${n}`;
+		atras.disabled = pagina === 0;
+		adelante.disabled = pagina + vista >= n;
+
+		const vistas = Math.ceil(n / vista);
+		if (puntos.childElementCount !== vistas) {
+			puntos.replaceChildren(
+				...Array.from({ length: vistas }, (_, i) => {
+					const b = document.createElement('button');
+					b.type = 'button';
+					b.setAttribute('aria-label', `Ir a la página ${i * vista + 1}`);
+					b.addEventListener('click', () => irA(i * porVista()));
+					return b;
+				}),
+			);
+		}
+		puntos.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-current', String(i === pagina / vista)));
+	}
+
+	function irA(destino: number) {
+		if (destino === pagina || destino < 0 || destino >= numPaginas()) return;
+		const direccion = destino > pagina ? 1 : -1;
+		pagina = destino;
+		pintarHojas(direccion);
+	}
+	const pasar = (sentido: number) => irA(pagina + sentido * porVista());
+
+	atras.addEventListener('click', () => pasar(-1));
+	adelante.addEventListener('click', () => pasar(1));
+	libro.addEventListener('keydown', (ev) => {
+		if (ev.key === 'ArrowLeft') pasar(-1);
+		else if (ev.key === 'ArrowRight') pasar(1);
+	});
+	doble.addEventListener('change', () => pintarHojas());
+
+	// Deslizar en horizontal pasa página. Si el dedo empezó sobre una carta, ese toque no la elige.
+	let toque: { x: number; y: number } | null = null;
+	let sinClicHasta = 0;
+	carpeta.addEventListener('pointerdown', (ev) => (toque = { x: ev.clientX, y: ev.clientY }));
+	carpeta.addEventListener('pointercancel', () => (toque = null));
+	// En la ventana: con el ratón, soltar fuera del álbum también cuenta
+	window.addEventListener('pointerup', (ev) => {
+		if (!toque) return;
+		const dx = ev.clientX - toque.x;
+		const dy = ev.clientY - toque.y;
+		toque = null;
+		if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+		sinClicHasta = performance.now() + 400;
+		pasar(dx < 0 ? 1 : -1);
+	});
+	carpeta.addEventListener(
+		'click',
+		(ev) => {
+			if (performance.now() > sinClicHasta) return;
+			ev.stopPropagation();
+			ev.preventDefault();
+		},
+		true,
+	);
+
 	// Filtros: conseguidas / faltan y tipo (las que faltan no tienen tipo: solo salen con "Todos")
 	let estado = '';
 	let tipo = '';
-	const vacio = album.querySelector<HTMLElement>('[data-vacio]')!;
 	function filtrar() {
-		let visibles = 0;
-		fundas.forEach((li) => {
+		visibles = fundas.filter((li) => {
 			const tiene = !!li.dataset.tipo;
-			const ver = (!estado || (estado === 'si') === tiene) && (!tipo || li.dataset.tipo === tipo);
-			li.hidden = !ver;
-			if (ver) visibles++;
+			return (!estado || (estado === 'si') === tiene) && (!tipo || li.dataset.tipo === tipo);
 		});
-		vacio.hidden = visibles > 0;
+		pagina = 0;
+		pintarHojas();
 	}
+	pintarHojas();
 	const grupo = (sel: string, alPulsar: (b: HTMLButtonElement) => void) => {
 		const botones = album.querySelectorAll<HTMLButtonElement>(sel);
 		botones.forEach((b) =>
@@ -851,7 +1157,8 @@ const simbolo = imagenTema('cartas', 'simbolo');
 			},
 			puesto: (acabado) => {
 				yo.acabado = acabado;
-				const mini = carpeta.querySelector<HTMLElement>(`.mini[data-id="${yo.id}"]`);
+				// Aunque su carta esté en una hoja que no se ve
+				const mini = minis.get(yo.id);
 				if (mini) {
 					if (acabado) mini.dataset.acabado = acabado;
 					else delete mini.dataset.acabado;
