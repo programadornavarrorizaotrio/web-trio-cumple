@@ -5,6 +5,7 @@
 import fiesta from '../../data/fiesta.json';
 import trio from '../../data/trio.json';
 import estanco from '../../data/estanco.json';
+import { mapaLugar, nombreLugar } from '../../lib/lugar';
 
 export interface Tema {
 	id: string;
@@ -64,7 +65,10 @@ export const TEMAS: Tema[] = [
 	{
 		id: 'lugar',
 		claves: ['donde', 'lugar', 'sitio', 'direccion', 'ubicacion', 'como llego', 'como llegar', 'mapa', 'maps', 'charca'],
-		respuesta: () => `Es en ${fiesta.lugar.nombre}. Aquí tienes [cómo llegar](${fiesta.lugar.mapa}). Yo voy saltando, pero tú haz lo que veas.`,
+		respuesta: () =>
+			mapaLugar
+				? `Es en ${nombreLugar}. Aquí tienes [cómo llegar](${mapaLugar}). Yo voy saltando, pero tú haz lo que veas.`
+				: 'El sitio es secreto de momento: se revelará más adelante. Lo sé, pero no puedo decirlo. Croac.',
 		luego: ['¿A qué hora?', '¿Hay que confirmar asistencia?'],
 	},
 	{

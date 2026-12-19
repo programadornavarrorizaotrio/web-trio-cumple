@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import fiesta from '../data/fiesta.json';
+import { lugarRevelado, nombreLugar } from '../lib/lugar';
 
 // Evento para "Añadir al calendario": empieza a la hora de llegada y avisa el día antes.
 
@@ -23,7 +24,7 @@ export const GET: APIRoute = ({ site, url: peticion }) => {
 		`DTSTART:${utc(llegada)}`,
 		`DTEND:${utc(fiesta.fin)}`,
 		`SUMMARY:${escapar(`Trio Feliz · ${fiesta.edicion}ª edición`)}`,
-		`LOCATION:${escapar(fiesta.lugar.nombre)}`,
+		...(lugarRevelado ? [`LOCATION:${escapar(nombreLugar)}`] : []),
 		`DESCRIPTION:${escapar(`Llegada desde las ${fiesta.llegada}. Toda la info en ${url}`)}`,
 		`URL:${url}`,
 		'BEGIN:VALARM',
