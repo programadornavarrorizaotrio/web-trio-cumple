@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import fiesta from '../../data/fiesta.json';
 import trio from '../../data/trio.json';
+import { lugarRevelado, nombreLugar } from '../../lib/lugar';
 import './riverland.css';
 
 // Cartel de festival en negro y rosa: título vertical en letra de píxel a todo lo alto y line-up de la A a la Z
@@ -73,7 +74,7 @@ const grupos = [ventanas.slice(0, 2), ventanas.slice(2)];
 
 	<div class="contenido">
 		<div class="etiquetas">
-			<p class="tag">{fiesta.lugar.nombre}</p>
+			<p class="tag">{lugarRevelado ? nombreLugar : 'Lugar secreto'}</p>
 			<p class="tag">{fecha({ year: 'numeric' })}</p>
 		</div>
 		<p class="tag tag-hueco">LINE UP A-Z</p>

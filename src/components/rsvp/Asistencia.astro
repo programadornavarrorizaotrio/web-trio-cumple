@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import fiesta from '../../data/fiesta.json';
+import { nombreLugar } from '../../lib/lugar';
 import espera from '../../assets/mascota/rsvp.png';
 import si from '../../assets/mascota/si_rsvp.png';
 import no from '../../assets/mascota/no_rsvp.png';
@@ -15,7 +16,7 @@ const fecha = new Intl.DateTimeFormat('es-ES', { dateStyle: 'full', timeZone: fi
 const luciernagas = [[8, 14, 0], [24, 8, 1.2], [78, 12, 0.6], [92, 26, 1.8], [14, 36, 0.9], [64, 6, 2.2], [48, 20, 0.3], [88, 42, 0.4]];
 ---
 
-<section id="asistencia" class="fase selva" aria-labelledby="asistencia-titulo" data-asistencia data-estado="ninguna" data-fecha={fecha.charAt(0).toUpperCase() + fecha.slice(1)} data-llegada={fiesta.llegada} data-lugar={fiesta.lugar.nombre} data-edicion={fiesta.edicion} data-rana={si.src}>
+<section id="asistencia" class="fase selva" aria-labelledby="asistencia-titulo" data-asistencia data-estado="ninguna" data-fecha={fecha.charAt(0).toUpperCase() + fecha.slice(1)} data-llegada={fiesta.llegada} data-lugar={nombreLugar} data-edicion={fiesta.edicion} data-rana={si.src}>
 	<svg class="ola" viewBox="0 0 400 24" preserveAspectRatio="none" aria-hidden="true">
 		<path d="M0 0H400V10C350 24 300 0 250 10C200 20 150 0 100 10C50 20 25 14 0 10Z"></path>
 	</svg>
@@ -160,7 +161,7 @@ const luciernagas = [[8, 14, 0], [24, 8, 1.2], [78, 12, 0.6], [92, 26, 1.8], [14
 						<dl class="entrada-datos">
 							<div><dt>Cuándo</dt><dd class="primera-may">{fecha}</dd></div>
 							<div><dt>Llegada</dt><dd>Desde las {fiesta.llegada}</dd></div>
-							<div><dt>Dónde</dt><dd>{fiesta.lugar.nombre}</dd></div>
+							<div><dt>Dónde</dt><dd>{nombreLugar}</dd></div>
 							<div><dt>Contigo</dt><dd data-e-acomp></dd></div>
 							<div><dt>Alergias</dt><dd data-e-alergias></dd></div>
 						</dl>

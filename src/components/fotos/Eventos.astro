@@ -1,5 +1,6 @@
 ---
 import fiesta from '../../data/fiesta.json';
+import { lugarRevelado, nombreLugar } from '../../lib/lugar';
 
 // Calendario de la columna izquierda, como el de las redes sociales de 2008: «Hoy», «Mañana», «Próximos 7 días»
 // y «Más adelante». Los grupos vacíos no salen; si no queda nada, se oculta la caja.
@@ -19,7 +20,7 @@ const hora = (iso: string) =>
 const eventos = [
 	{ dia: fiesta.fotos.abiertasDesde, icono: '📷', texto: 'Se abre el álbum de fotos', enlace: null },
 	{ dia: dia(fiesta.estanco.cierreReservas), icono: '🚬', texto: 'Último día para reservar en el estanco', enlace: '/estanco' },
-	{ dia: dia(fiesta.inicio), icono: '🎂', texto: `¡La fiesta! ${hora(fiesta.inicio)} · ${fiesta.lugar.nombre}`, enlace: '/' },
+	{ dia: dia(fiesta.inicio), icono: '🎂', texto: `¡La fiesta! ${hora(fiesta.inicio)}${lugarRevelado ? ` · ${nombreLugar}` : ''}`, enlace: '/' },
 	{ dia: fiesta.fotos.abiertasHasta, icono: '🔒', texto: 'Se cierra el álbum de fotos', enlace: null },
 ].sort((a, b) => a.dia.localeCompare(b.dia));
 ---
