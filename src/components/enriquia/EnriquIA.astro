@@ -4,15 +4,18 @@
 // palabra a palabra, se equivoca con gracia). Lo pone el Layout en todas las páginas salvo el registro y el admin.
 import { getImage } from 'astro:assets';
 import cara from '../../assets/enriquia/avatar.png';
-// La del modo six seven: la misma rana, hecha polvo y con un 67 tatuado en el pecho
-import cara67 from '../../assets/enriquia/avatar-67.png';
+// La del modo six seven: la cara de la rana perjudicada (recortada de mascota/perjudicado.png)
+import cara67 from '../../assets/enriquia/avatar-perjudicado.png';
+// La rana entera y perjudicada: sale en el chat al entrar en el modo six seven
+import cuerpo67 from '../../assets/mascota/perjudicado.png';
 import './enriquia.css';
 
 const avatar = (await getImage({ src: cara, width: 128, height: 128, format: 'webp' })).src;
 const avatar67 = (await getImage({ src: cara67, width: 128, height: 128, format: 'webp' })).src;
+const perjudicado = (await getImage({ src: cuerpo67, width: 440, format: 'webp' })).src;
 ---
 
-<div class="eq" data-enriquia data-avatar={avatar} data-avatar-malo={avatar67}>
+<div class="eq" data-enriquia data-avatar={avatar} data-avatar-malo={avatar67} data-perjudicado={perjudicado}>
 	<p class="eq-gancho" data-eq-gancho hidden>
 		<span>¿Dudas sobre la fiesta? Pregúntame ✨</span>
 		<button type="button" class="eq-gancho-x" data-eq-gancho-x aria-label="Cerrar aviso">✕</button>
@@ -85,6 +88,7 @@ const avatar67 = (await getImage({ src: cara67, width: 128, height: 128, format:
 		const $ = <T extends HTMLElement = HTMLElement>(sel: string) => raiz.querySelector<T>(sel)!;
 		const AVATAR = raiz.dataset.avatar!;
 		const AVATAR_67 = raiz.dataset.avatarMalo!;
+		const PERJUDICADO = raiz.dataset.perjudicado!;
 		let avatar = AVATAR;
 		const boton = $<HTMLButtonElement>('[data-eq-abrir]');
 		const panel = $('[data-eq-panel]');
@@ -287,9 +291,11 @@ const avatar67 = (await getImage({ src: cara67, width: 128, height: 128, format:
 				panel.classList.remove('eq-colapso');
 				// Del colapso sale ya en modo six seven
 				ponerModo67();
+				aparecePerjudicado();
 				return;
 			}
 			ponerModo67();
+			aparecePerjudicado();
 			panel.classList.add('eq-temblor');
 			const lluvia = document.createElement('div');
 			lluvia.className = 'eq-lluvia-67';
@@ -321,6 +327,23 @@ const avatar67 = (await getImage({ src: cara67, width: 128, height: 128, format:
 			estado.textContent = ESTADO_MALO;
 			cambiarCara(AVATAR_67);
 		}
+		/** La rana entera, hecha polvo: sube desde abajo, se tambalea y se cae de lado. No tapa los toques */
+		function aparecePerjudicado() {
+			panel.querySelector('.eq-perjudicado')?.remove();
+			const capa = document.createElement('div');
+			capa.className = 'eq-perjudicado';
+			capa.setAttribute('aria-hidden', 'true');
+			const img = document.createElement('img');
+			img.src = PERJUDICADO;
+			img.alt = '';
+			capa.append(img);
+			panel.append(capa);
+			// Sin animación (movimiento reducido) se queda quieta un momento y se va
+			const quitar = () => capa.remove();
+			img.addEventListener('animationend', quitar, { once: true });
+			setTimeout(quitar, reducido ? 1800 : 4000);
+		}
+
 		/** La cara de la rana en el botón, la cabecera y los mensajes */
 		function cambiarCara(src: string) {
 			avatar = src;
@@ -406,6 +429,8 @@ const avatar67 = (await getImage({ src: cara67, width: 128, height: 128, format:
 			boton.setAttribute('aria-expanded', 'true');
 			if (!empezado) {
 				empezado = true;
+				// La rana perjudicada, ya descargada por si llega el modo six seven
+				new Image().src = PERJUDICADO;
 				if (historial.length) {
 					historial.forEach((m, i) => pintar(m, i));
 					ponerSugerencias(modo67 ? SUGERENCIAS_MALAS : SUGERENCIAS);
