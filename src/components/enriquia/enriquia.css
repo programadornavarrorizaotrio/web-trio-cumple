@@ -480,6 +480,69 @@ body:has(.rana-habla:not([hidden])) .eq:not(.abierto) {
 	color: #111;
 	animation: eq-cae-67 1.6s ease-in both;
 }
+/* Al entrar en el modo: la rana entera y perjudicada sube, se tambalea y se cae de lado */
+.eq-perjudicado {
+	position: absolute;
+	inset: 0;
+	z-index: 6;
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	overflow: hidden;
+	pointer-events: none;
+	background: radial-gradient(circle at 50% 70%, transparent 35%, rgb(0 0 0 / 0.55));
+	animation: eq-perj-fondo 3.6s ease both;
+}
+.eq-perjudicado img {
+	width: min(68%, 15rem);
+	height: auto;
+	margin-bottom: -0.5rem;
+	transform-origin: 50% 100%;
+	filter: drop-shadow(0 0.75rem 1.5rem rgb(0 0 0 / 0.5));
+	animation: eq-perj-tambalea 3.6s ease-in-out both;
+}
+@keyframes eq-perj-fondo {
+	0%,
+	100% {
+		opacity: 0;
+	}
+	12%,
+	82% {
+		opacity: 1;
+	}
+}
+@keyframes eq-perj-tambalea {
+	0% {
+		translate: 0 105%;
+		rotate: 0deg;
+	}
+	16% {
+		translate: 0 0;
+		rotate: -3deg;
+	}
+	28% {
+		rotate: 6deg;
+	}
+	40% {
+		rotate: -7deg;
+	}
+	52% {
+		rotate: 5deg;
+	}
+	64% {
+		rotate: -4deg;
+	}
+	74% {
+		translate: 0 0;
+		rotate: 3deg;
+		opacity: 1;
+	}
+	100% {
+		translate: 35% 30%;
+		rotate: 85deg;
+		opacity: 0;
+	}
+}
 /* Colapso: se «cuelga», parpadea en gris y se reinicia */
 .eq-panel.eq-colapso .eq-mensajes,
 .eq-panel.eq-colapso .eq-sugerencias {
