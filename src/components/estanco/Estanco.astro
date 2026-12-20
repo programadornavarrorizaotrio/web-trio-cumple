@@ -26,6 +26,9 @@ const catalogo = productos.flatMap((p) => {
 	const foto = fotoDe(p.slug);
 	return foto ? [{ ...p, foto }] : [];
 });
+// Solo los filtros de las categorías que hay a la venta; con una sola, sin filtros
+const filtros = categorias.filter(([valor]) => valor === 'todo' || catalogo.some((p) => p.categoria === valor));
+const conFiltros = filtros.length > 2;
 
 // Estanco real de Purias (expendeduría 300311 en la lista de Hacienda)
 const MAPA = 'Estanco, Purias, Lorca, Murcia';
@@ -48,12 +51,12 @@ const precio = (n: number) => (n === 0 ? 'Gratis' : euros(n));
 	</p>
 
 	<!-- Filtros -->
-	<div
+	{conFiltros && (<div
 		data-filtros
 		class="-mx-4 flex snap-x scroll-px-4 gap-1.5 overflow-x-auto py-1 pl-4 pr-8 [mask-image:linear-gradient(to_right,transparent,#000_1rem,#000_calc(100%-2rem),transparent)] [scrollbar-width:none] sm:mx-0 sm:px-0 sm:[mask-image:none] [&::-webkit-scrollbar]:hidden"
 		role="group" aria-label="Filtrar productos">
 		{
-			categorias.map(([valor, texto], i) => (
+			filtros.map(([valor, texto], i) => (
 				<button
 					type="button"
 					data-filtro={valor}
@@ -64,7 +67,7 @@ const precio = (n: number) => (n === 0 ? 'Gratis' : euros(n));
 				</button>
 			))
 		}
-	</div>
+	</div>)}
 
 	<!-- Productos -->
 	<ul class="mt-5 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-5">
@@ -74,8 +77,8 @@ const precio = (n: number) => (n === 0 ? 'Gratis' : euros(n));
 				return (
 					<li data-producto={p.slug} data-categoria={p.categoria} data-precio={p.precio} data-nombre={nombre} class="flex flex-col">
 						<article class="rounded-lg border-2 border-amarillo bg-granate-oscuro p-1.5 shadow-chapa">
-							<div class="relative aspect-[4/5] overflow-hidden rounded-sm bg-white">
-								<Image src={p.foto} alt={nombre} widths={[240, 480]} sizes="(min-width: 1024px) 18vw, (min-width: 640px) 30vw, 45vw" class="size-full object-contain p-3" />
+							<div class="relative aspect-[4/5] overflow-hidden rounded-sm bg-granate">
+								<Image src={p.foto} alt={nombre} widths={[240, 480]} sizes="(min-width: 1024px) 18vw, (min-width: 640px) 30vw, 45vw" class="size-full object-cover" />
 								<span
 									data-en-carrito
 									hidden
