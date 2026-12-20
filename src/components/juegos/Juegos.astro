@@ -3,6 +3,7 @@ import Button from '../common/Button.astro';
 import Campo from '../common/Campo.astro';
 import Hoja from '../common/Hoja.astro';
 import { MAX_JUEGOS } from './datos';
+import Apertura from './Apertura.astro';
 import Tablero from './Tablero.astro';
 
 // Juegos para la fiesta: lista de propuestas y formulario en una hoja inferior.
@@ -13,7 +14,9 @@ const lugares = [
 ];
 ---
 
-<Tablero />
+<Apertura>
+	<Tablero />
+</Apertura>
 
 <div data-juegos id="fiesta-lista" class="mt-14 scroll-mt-20 sm:mt-20">
 	<h3 class="text-2xl text-granate sm:text-3xl">Juegos para la fiesta</h3>
