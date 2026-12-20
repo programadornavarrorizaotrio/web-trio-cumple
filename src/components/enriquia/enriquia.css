@@ -446,7 +446,7 @@ body:has(.rana-habla:not([hidden])) .eq:not(.abierto) {
 .eq-temblor .eq-mensajes {
 	animation: eq-tiembla-67 0.12s linear 8;
 }
-/* Burbujas de la rana en negro y amarillo (la cara la cambia el script: avatar-67.png) */
+/* Burbujas de la rana en negro y amarillo (la cara la cambia el script: avatar-perjudicado.png) */
 .eq-modo-67 .eq-ia .eq-texto {
 	border-color: #111;
 	background: #111;
