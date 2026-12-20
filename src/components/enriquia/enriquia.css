@@ -437,9 +437,90 @@ body:has(.rana-habla:not([hidden])) .eq:not(.abierto) {
 		opacity: 0.45;
 	}
 }
+/* ===== Six seven seguidos ===== */
+/* Modo six seven: el chat se pone amarillo, tiembla y llueven sixsevens */
+.eq-panel.eq-modo-67 {
+	border-color: #111;
+	background: #ffd400;
+}
+.eq-temblor .eq-mensajes {
+	animation: eq-tiembla-67 0.12s linear 8;
+}
+/* Burbujas de la rana en negro y amarillo (la cara la cambia el script: avatar-67.png) */
+.eq-modo-67 .eq-ia .eq-texto {
+	border-color: #111;
+	background: #111;
+	color: #ffd400;
+}
+.eq-modo-67 .eq-ia .eq-texto a {
+	color: #fff;
+}
+.eq-malo .eq-chapa {
+	background: #ffd400;
+	color: #111;
+}
+.eq-modo-67 .eq-cabecera {
+	background: #111;
+}
+.eq-modo-67 .eq-estado {
+	color: #ffd400;
+	font-weight: 800;
+}
+.eq-lluvia-67 {
+	position: absolute;
+	inset: 0;
+	z-index: 5;
+	overflow: hidden;
+	pointer-events: none;
+}
+.eq-lluvia-67 span {
+	position: absolute;
+	top: -2.5rem;
+	font-weight: 900;
+	color: #111;
+	animation: eq-cae-67 1.6s ease-in both;
+}
+/* Colapso: se «cuelga», parpadea en gris y se reinicia */
+.eq-panel.eq-colapso .eq-mensajes,
+.eq-panel.eq-colapso .eq-sugerencias {
+	animation: eq-cuelga 0.25s steps(2) infinite;
+	filter: grayscale(1) blur(1px);
+}
+.eq-colapso .eq-estado {
+	color: #c0392b;
+	font-weight: 800;
+}
+@keyframes eq-tiembla-67 {
+	25% {
+		translate: -4px 2px;
+		rotate: -0.6deg;
+	}
+	75% {
+		translate: 4px -2px;
+		rotate: 0.6deg;
+	}
+}
+@keyframes eq-cae-67 {
+	to {
+		translate: 0 calc(38rem + 3rem);
+		rotate: 200deg;
+	}
+}
+@keyframes eq-cuelga {
+	50% {
+		opacity: 0.35;
+		translate: 3px 0;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.eq *,
 	.eq-boton {
+		animation: none !important;
+	}
+	.eq-temblor .eq-mensajes,
+	.eq-panel.eq-colapso .eq-mensajes,
+	.eq-panel.eq-colapso .eq-sugerencias {
 		animation: none !important;
 	}
 }
