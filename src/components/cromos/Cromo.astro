@@ -40,8 +40,6 @@ const estiloEnergias = energias
 			<span data-c-tipo-icono class="tipo-icono"></span>
 		</div>
 
-		<p class="subtitulo-ex">Cumpleañero · 4ª edición</p>
-
 		<!-- Ilustración -->
 		<div class="ilustracion">
 			<img data-c-foto alt="" hidden />
@@ -436,15 +434,6 @@ const estiloEnergias = energias
 		paint-order: stroke fill;
 		text-shadow: 0 0.4cqw 0 rgb(0 0 0 / 0.35);
 	}
-	.subtitulo-ex {
-		display: none;
-		top: 7.3cqw;
-		left: 17cqw;
-		font-size: 1.9cqw;
-		font-style: italic;
-		font-weight: 600;
-		color: rgb(0 0 0 / 0.65);
-	}
 	.regla-ex {
 		display: none;
 		max-width: 40cqw;
@@ -459,9 +448,6 @@ const estiloEnergias = energias
 	.regla-ex b {
 		display: block;
 		font-size: 1.75cqw;
-	}
-	.cromo.es-especial .subtitulo-ex {
-		display: block;
 	}
 	.cromo.es-especial .regla-ex {
 		display: block;
@@ -527,9 +513,16 @@ const estiloEnergias = energias
 		color: #fff;
 		text-shadow: 0 0.25cqw 0.6cqw rgb(0 0 0 / 0.85);
 	}
-	.cromo.es-especial .subtitulo-ex {
-		color: rgb(255 255 255 / 0.85);
-		text-shadow: 0 0.25cqw 0.6cqw rgb(0 0 0 / 0.85);
+	/* Nombre de los cumpleañeros: dorado con borde negro */
+	.cromo.es-especial .nombre {
+		color: #f7c948;
+		-webkit-text-stroke: 0.55cqw #1d1d1f;
+		paint-order: stroke fill;
+	}
+	/* Y el «ex» al revés: negro con borde dorado */
+	.cromo.es-especial .marca-ex {
+		color: #1d1d1f;
+		-webkit-text-stroke: 0.55cqw #f7c948;
 	}
 	.cromo.es-especial .habilidad-nombre {
 		color: #ff6b6b;

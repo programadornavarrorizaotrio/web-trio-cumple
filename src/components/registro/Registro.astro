@@ -9,6 +9,7 @@ import Cromo from '../cromos/Cromo.astro';
 import EscudoTrio from './EscudoTrio.astro';
 import Sobre from '../cromos/Sobre.astro';
 import FotosDemo from '../cromos/FotosDemo.astro';
+import Encuadre from '../cromos/Encuadre.astro';
 import { EXIGIR_REGISTRO } from './sesion';
 import { MIN_CONTRASENA, PIN_DEMO } from './datos';
 // Detrás de la ventanilla, con gafas y sin ganas de trabajar (el resto de poses son las de la mascota)
@@ -36,6 +37,7 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 
 <FotosDemo />
 <Sobre />
+<Encuadre />
 
 <div data-registro data-ranas={JSON.stringify(ranas)} class="sepe mx-auto w-full max-w-md">
 	{
@@ -206,7 +208,7 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 				</label>
 				<button type="button" data-quitar-foto hidden class="volver">Quitar</button>
 			</div>
-			<p class="nota">Saldrá en su cromo. Se recorta sola: mire cómo queda en la vista previa.</p>
+			<p class="nota">Saldrá en su cromo. Al elegirla podrá encuadrarla a su gusto.</p>
 
 			<label class="jura">
 				<input type="checkbox" required />
@@ -1100,7 +1102,6 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 		entrarConCodigo,
 		entrarConContrasena,
 		ponerContrasena,
-		prepararFoto,
 		registrar,
 		subirFoto,
 		type Coincidencia,
@@ -1110,6 +1111,7 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 	import { obtenerAlbum, conFoto } from '../cromos/datos';
 	import { abrirSobre } from '../cromos/sobre';
 	import { pintarCromo } from '../cromos/pintar';
+	import { encuadrar } from '../cromos/encuadre';
 	import type { Cromo } from '../cromos/tipos';
 
 	// Ya registrado en este dispositivo: directo a la fiesta
@@ -1363,16 +1365,20 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 	const campoImpreso = (n: string) => formImpreso.elements.namedItem(n) as HTMLInputElement;
 
 	/** `animar` solo al abrir el impreso: al escribir se repinta sin relanzar la entrada (si no, parpadea) */
-	function pintarPrevia(animar = false) {
-		if (!elegido) return;
-		pintarCromo(previa, {
+	function cromoPrevia(): Cromo | null {
+		if (!elegido) return null;
+		return {
 			id: elegido.id,
 			numero: 67,
 			nombre: elegido.nombre,
 			apodo: campoImpreso('apodo').value.trim() || 'Tu alias',
 			frase: campoImpreso('frase').value.trim() || null,
 			foto: fotoUrl,
-		}, undefined, { animar });
+		};
+	}
+	function pintarPrevia(animar = false) {
+		const cromo = cromoPrevia();
+		if (cromo) pintarCromo(previa, cromo, undefined, { animar });
 	}
 
 	// ── Fotografía de carnet ──
@@ -1395,9 +1401,13 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 	campoFoto.addEventListener('change', async () => {
 		const archivo = campoFoto.files?.[0];
 		if (!archivo) return;
-		$('[data-foto-texto]').textContent = 'Revelando…';
+		const cromo = cromoPrevia();
+		if (!cromo) return;
 		try {
-			const blob = await prepararFoto(archivo);
+			const blob = await encuadrar(archivo, cromo);
+			// Vacío, para poder volver a elegir el mismo archivo. Si cancela el encuadre, se queda la foto que tuviera
+			campoFoto.value = '';
+			if (!blob) return;
 			if (fotoUrl) URL.revokeObjectURL(fotoUrl);
 			fotoBlob = blob;
 			fotoUrl = URL.createObjectURL(blob);
