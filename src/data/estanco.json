@@ -1,14 +1,13 @@
 [
-	{ "slug": "marlboro-red", "categoria": "cigarrillos", "marca": "Marlboro", "nombre": "Red · 20 uds", "precio": 6.25, "fondo": "#c8102e", "texto": "#ffffff", "advertencia": "Fumar mata" },
-	{ "slug": "marlboro-gold", "categoria": "cigarrillos", "marca": "Marlboro", "nombre": "Gold · 20 uds", "precio": 6.25, "fondo": "#f3efe6", "texto": "#9a7b2f", "advertencia": "Fumar mata" },
-	{ "slug": "camel-blue", "categoria": "cigarrillos", "marca": "Camel", "nombre": "Blue · 20 uds", "precio": 6.1, "fondo": "#d9b36c", "texto": "#1d3b6f", "advertencia": "Fumar obstruye las arterias" },
-	{ "slug": "chesterfield", "categoria": "cigarrillos", "marca": "Chesterfield", "nombre": "Original · 20 uds", "precio": 6.1, "fondo": "#9e1b32", "texto": "#f3e2b0", "advertencia": "Fumar perjudica a quien te rodea" },
-	{ "slug": "lucky-strike", "categoria": "cigarrillos", "marca": "Lucky Strike", "nombre": "Red · 20 uds", "precio": 5.85, "fondo": "#ffffff", "texto": "#d71920", "advertencia": "Fumar mata" },
-	{ "slug": "lm", "categoria": "cigarrillos", "marca": "L&M", "nombre": "Red Label · 20 uds", "precio": 5.2, "fondo": "#ffffff", "texto": "#c8102e", "advertencia": "Fumar envejece la piel" },
-	{ "slug": "terea", "categoria": "calentado", "marca": "Terea", "nombre": "Amber · 20 uds (IQOS)", "precio": 5.0, "fondo": "#d98a2b", "texto": "#2a1116", "advertencia": "Este producto perjudica tu salud" },
-	{ "slug": "golden-virginia", "categoria": "liar", "marca": "Golden Virginia", "nombre": "Tabaco de liar · 30 g", "precio": 6.8, "fondo": "#14532d", "texto": "#e6c36a", "advertencia": "Fumar obstruye las arterias" },
-	{ "slug": "montecristo", "categoria": "puros", "marca": "Montecristo", "nombre": "Nº 4 · 1 puro", "precio": 12.7, "fondo": "#6b3e1f", "texto": "#f3e2b0", "advertencia": "Fumar puros no te convierte en Churchill" },
-	{ "slug": "smoking", "categoria": "accesorios", "marca": "Smoking", "nombre": "Blue King Size · 33 hojas", "precio": 0.75, "aprox": true, "fondo": "#1f2a44", "texto": "#ffffff", "advertencia": "Liar con prisa perjudica tu dignidad" },
-	{ "slug": "ocb-filtros", "categoria": "accesorios", "marca": "OCB", "nombre": "Filtros Slim · 120 uds", "precio": 1.2, "aprox": true, "fondo": "#111111", "texto": "#ffffff", "advertencia": "Sin filtros no hay paraíso" },
-	{ "slug": "clipper", "categoria": "accesorios", "marca": "Clipper", "nombre": "Mechero recargable", "precio": 1.5, "aprox": true, "fondo": "#f0bc44", "texto": "#561a26", "advertencia": "Prestar el mechero es perderlo" }
+	{ "slug": "marlboro-gold", "categoria": "cigarrillos", "marca": "Marlboro", "nombre": "Gold · 20 uds", "precio": 6.1, "aprox": true, "fondo": "#f3efe6", "texto": "#9a7b2f", "advertencia": "Fumar provoca infartos" },
+	{ "slug": "marlboro-crafted", "categoria": "cigarrillos", "marca": "Marlboro", "nombre": "Crafted Red · 20 uds", "precio": 5.6, "aprox": true, "fondo": "#c8102e", "texto": "#ffffff", "advertencia": "Fumar reduce la fertilidad" },
+	{ "slug": "camel-original", "categoria": "cigarrillos", "marca": "Camel", "nombre": "Original · 20 uds", "precio": 5.9, "aprox": true, "fondo": "#f2d64b", "texto": "#3b3b3b", "advertencia": "Fumar daña los dientes y las encías" },
+	{ "slug": "camel-blue", "categoria": "cigarrillos", "marca": "Camel", "nombre": "Blue · 20 uds", "precio": 5.9, "aprox": true, "fondo": "#9cc8e6", "texto": "#1d3b6f", "advertencia": "Fumar daña los dientes y las encías" },
+	{ "slug": "chesterfield", "categoria": "cigarrillos", "marca": "Chesterfield", "nombre": "Original · 20 uds", "precio": 5.7, "aprox": true, "fondo": "#ffffff", "texto": "#e2621b", "advertencia": "Fumar provoca infartos" },
+	{ "slug": "winston", "categoria": "cigarrillos", "marca": "Winston", "nombre": "Classic Red · 20 uds", "precio": 5.6, "aprox": true, "fondo": "#b3121f", "texto": "#e8e2d0", "advertencia": "Fumar provoca infartos" },
+	{ "slug": "lucky-strike", "categoria": "cigarrillos", "marca": "Lucky Strike", "nombre": "Original Red · 21 uds", "precio": 5.85, "aprox": true, "fondo": "#ffffff", "texto": "#d71920", "advertencia": "Deje de fumar: siga vivo para sus seres queridos" },
+	{ "slug": "lm", "categoria": "cigarrillos", "marca": "L&M", "nombre": "Blue Label · 20 uds", "precio": 5.2, "aprox": true, "fondo": "#ffffff", "texto": "#1f5fbf", "advertencia": "Su humo es malo para sus hijos, familia y amigos" },
+	{ "slug": "ducados", "categoria": "cigarrillos", "marca": "Ducados", "nombre": "Rubio Extra · 20 uds", "precio": 5.1, "aprox": true, "fondo": "#c8102e", "texto": "#ffffff", "advertencia": "Fumar provoca embolias e invalidez" },
+	{ "slug": "nobel", "categoria": "cigarrillos", "marca": "Nobel", "nombre": "Rojo · 20 uds", "precio": 4.95, "aprox": true, "fondo": "#efe8d2", "texto": "#c41e3a", "advertencia": "Fumar aumenta el riesgo de ceguera" },
+	{ "slug": "nobel-style", "categoria": "cigarrillos", "marca": "Nobel", "nombre": "Style · 20 uds", "precio": 4.95, "aprox": true, "fondo": "#1e63c6", "texto": "#ffffff", "advertencia": "Fumar provoca embolias e invalidez" }
 ]

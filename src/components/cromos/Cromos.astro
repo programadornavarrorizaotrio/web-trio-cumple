@@ -4,6 +4,7 @@ import Cromo from './Cromo.astro';
 import FotosDemo from './FotosDemo.astro';
 import Acabados from './Acabados.astro';
 import Sobre from './Sobre.astro';
+import Encuadre from './Encuadre.astro';
 import { imagenTema } from '../../layouts/temas';
 import { LISTA_TIPOS, TIPOS } from './tiposCarta';
 import './energias.css';
@@ -89,6 +90,12 @@ const simbolo = imagenTema('cartas', 'simbolo');
 				Descargar carta <span aria-hidden="true">↓</span>
 			</button>
 			<p data-descargar-error hidden role="alert" class="mt-2 text-center text-xs font-bold text-granate"></p>
+			<!-- Solo los cumpleañeros, con su propia carta delante -->
+			<label data-cambiar-foto hidden class="cambiar-foto">
+				<input data-cambiar-foto-archivo type="file" accept="image/*" class="sr-only" />
+				<span data-cambiar-foto-texto>📷 Cambiar mi foto</span>
+			</label>
+			<p data-cambiar-foto-aviso hidden role="status" class="mt-2 text-center text-xs font-bold text-granate"></p>
 		</div>
 
 		<div class="mt-8 lg:mt-0">
@@ -134,6 +141,9 @@ const simbolo = imagenTema('cartas', 'simbolo');
 
 <!-- Donde salen las versiones nuevas de la carta propia -->
 <Sobre />
+
+<!-- Encuadre de la foto nueva de la carta propia -->
+<Encuadre />
 
 <!-- Carta en grande al tocarla -->
 <dialog data-zoom class="zoom" aria-label="Carta en grande">
@@ -644,6 +654,15 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		inset: 0;
 		background: linear-gradient(180deg, rgb(0 0 0 / 0.55), transparent 22%, transparent 70%, rgb(0 0 0 / 0.6));
 	}
+	.carpeta :global(.mini.es-especial .mini-nombre) {
+		color: #f7c948;
+		-webkit-text-stroke: 0.8cqw #1d1d1f;
+		paint-order: stroke fill;
+	}
+	.carpeta :global(.mini.es-especial .mini-ex) {
+		color: #1d1d1f;
+		-webkit-text-stroke: 0.8cqw #f7c948;
+	}
 	.carpeta :global(.mini.es-especial .mini-cabecera),
 	.carpeta :global(.mini.es-especial .mini-numero) {
 		position: relative;
@@ -769,6 +788,33 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		font-style: italic;
 	}
 
+	.cambiar-foto {
+		display: flex;
+		width: fit-content;
+		min-height: 2.75rem;
+		align-items: center;
+		margin: 0.5rem auto 0;
+		padding: 0 1rem;
+		font-size: 0.875rem;
+		font-weight: 700;
+		color: #1d1d1f;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		cursor: pointer;
+	}
+	.cambiar-foto[hidden] {
+		display: none;
+	}
+	.cambiar-foto:has(input:focus-visible) {
+		outline: 3px solid #e3350d;
+		outline-offset: 2px;
+		border-radius: 9999px;
+	}
+	.cambiar-foto[aria-disabled='true'] {
+		pointer-events: none;
+		opacity: 0.5;
+	}
+
 	@media (prefers-reduced-motion: reduce) {
 		.inclinar {
 			transform: none !important;
@@ -780,11 +826,14 @@ const simbolo = imagenTema('cartas', 'simbolo');
 </style>
 
 <script>
-	import { obtenerAlbum } from './datos';
+	import { conFoto, obtenerAlbum } from './datos';
 	import { ajustarTexto, energia, pintarCromo, pintarFoto } from './pintar';
 	import { datosCarta } from './tiposCarta';
 	import { montarAcabados } from './acabadosPanel';
 	import { invitadoActual } from '../registro/sesion';
+	import { subirFoto } from '../registro/datos';
+	import { encuadrar } from './encuadre';
+	import { usaBD } from '../../lib/rpc';
 
 	const album = document.querySelector<HTMLElement>('[data-album]')!;
 	const carpeta = album.querySelector<HTMLElement>('[data-carpeta]')!;
@@ -795,6 +844,10 @@ const simbolo = imagenTema('cartas', 'simbolo');
 
 	const { cromos, total } = await obtenerAlbum();
 	const porNumero = new Map(cromos.map((c) => [c.numero, c]));
+	// La carta del propio invitado (si ya está en el álbum)
+	const sesion = invitadoActual();
+	const yo = cromos.find((c) => c.id === sesion?.id);
+	const cambiarFoto = foco.querySelector<HTMLElement>('[data-cambiar-foto]')!;
 	const tres = (n: number) => String(n).padStart(3, '0');
 
 	// Muestra el reverso y gira hasta la carta (se reinicia en cada carta nueva)
@@ -812,6 +865,8 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		if (!c) return;
 		actual = c;
 		pintarCromo(tarjeta, c, total);
+		// Cambiar la foto después del registro: solo los cumpleañeros
+		cambiarFoto.hidden = !yo?.especial || c !== yo;
 		voltear();
 		// Todas las fundas, también las de hojas que no se ven
 		minis.forEach((b, cid) => b.setAttribute('aria-pressed', String(cid === id)));
@@ -1030,6 +1085,10 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		pagina = 0;
 		pintarHojas();
 	}
+	// Se abre por la hoja de tu carta (pintarHojas la ajusta a la doble página)
+	const miLi = yo && minis.get(yo.id)?.closest('li');
+	const miFunda = miLi ? fundas.indexOf(miLi) : -1;
+	if (miFunda > 0) pagina = Math.floor(miFunda / POR_HOJA);
 	pintarHojas();
 	const grupo = (sel: string, alPulsar: (b: HTMLButtonElement) => void) => {
 		const botones = album.querySelectorAll<HTMLButtonElement>(sel);
@@ -1141,13 +1200,60 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		}
 	});
 
-	// Empieza siempre por la carta de número más bajo (la nº 1)
-	const inicial = cromos.reduce<(typeof cromos)[number] | undefined>((min, c) => (!min || c.numero < min.numero ? c : min), undefined);
+	// Empieza por tu carta; si no tienes (o no está en el álbum), por la de número más bajo
+	const inicial = yo ?? cromos.reduce<(typeof cromos)[number] | undefined>((min, c) => (!min || c.numero < min.numero ? c : min), undefined);
 	if (inicial) seleccionar(inicial.id);
 
+	// Cambiar la foto de su carta (solo cumpleañeros): se encuadra sobre la carta de verdad y se sube. Sin base de datos (pruebas),
+	// se queda solo en esta pantalla.
+	const archivoFoto = cambiarFoto.querySelector<HTMLInputElement>('[data-cambiar-foto-archivo]')!;
+	const textoFoto = cambiarFoto.querySelector<HTMLElement>('[data-cambiar-foto-texto]')!;
+	const avisoFoto = foco.querySelector<HTMLElement>('[data-cambiar-foto-aviso]')!;
+	archivoFoto.addEventListener('change', async () => {
+		const archivo = archivoFoto.files?.[0];
+		archivoFoto.value = '';
+		if (!archivo || !yo?.especial) return;
+		avisoFoto.hidden = true;
+		const avisar = (texto: string) => {
+			avisoFoto.textContent = texto;
+			avisoFoto.hidden = false;
+		};
+		let blob: Blob | null;
+		try {
+			blob = await encuadrar(archivo, yo);
+		} catch {
+			return avisar('Esa imagen no se puede leer. Prueba con otra foto.');
+		}
+		if (!blob) return;
+		const texto = textoFoto.textContent;
+		textoFoto.textContent = 'Subiendo…';
+		cambiarFoto.setAttribute('aria-disabled', 'true');
+		try {
+			const foto = usaBD() ? conFoto(await subirFoto(blob)).foto : URL.createObjectURL(blob);
+			yo.foto = foto;
+			const mini = minis.get(yo.id);
+			if (mini) {
+				const img = mini.querySelector('img')!;
+				img.loading = 'eager';
+				pintarFoto(img, mini.querySelector<HTMLElement>('[data-c-inicial]')!, yo);
+			}
+			if (actual === yo) pintarCromo(tarjeta, yo, total);
+			// Las muestras de «Tu carta» (las que ya tenían foto)
+			document.querySelectorAll<HTMLImageElement>('[data-acabados] img.muestra-foto').forEach((img) => foto && (img.src = foto));
+			avisar('¡Foto cambiada!');
+		} catch (e) {
+			avisar(
+				e instanceof Error && e.message === 'demasiados'
+					? 'Has cambiado la foto muchas veces. Espera un rato y vuelve a probar.'
+					: 'No se ha podido subir la foto. Comprueba la conexión y vuelve a probar.',
+			);
+		} finally {
+			textoFoto.textContent = texto;
+			cambiarFoto.removeAttribute('aria-disabled');
+		}
+	});
+
 	// "Tu carta": las versiones que ha conseguido y cuál luce
-	const sesion = invitadoActual();
-	const yo = cromos.find((c) => c.id === sesion?.id);
 	if (yo) {
 		void montarAcabados({
 			yo,
