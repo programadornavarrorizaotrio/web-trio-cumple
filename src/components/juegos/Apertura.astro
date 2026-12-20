@@ -1,0 +1,103 @@
+---
+import { ABREN } from './apertura';
+
+// La liga se abre el 1 de enero. Hasta entonces se puede entrar en /juegos, pero en lugar de la isla sale este
+// cartel con la cuenta atrás. Envuelve al tablero (slot) y lo enseña cuando llega la hora, sin recargar.
+// Los admins la ven abierta para poder probarla; el aviso de arriba les recuerda que los demás aún no.
+// El HTML sale ya cerrado: si el script no llega a ejecutarse, nadie ve la isla antes de tiempo.
+const unidades = [
+	{ clave: 'dias', texto: 'Días' },
+	{ clave: 'horas', texto: 'Horas' },
+	{ clave: 'minutos', texto: 'Min' },
+	{ clave: 'segundos', texto: 'Seg' },
+];
+const dia = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' }).format(new Date(ABREN));
+---
+
+<div data-apertura data-abren={ABREN}>
+	<section
+		data-apertura-cartel
+		aria-labelledby="apertura-titulo"
+		class="mx-auto max-w-md rounded-lg border-2 border-amarillo-oscuro bg-granate-oscuro p-5 text-center text-amarillo shadow-chapa sm:p-6"
+	>
+		<p class="text-4xl" aria-hidden="true">🔒🎲</p>
+		<h2 id="apertura-titulo" class="rotulo mt-2 text-2xl leading-tight sm:text-3xl">Disponible el {dia}</h2>
+		<p class="mt-1 text-sm font-bold opacity-80">La liga del Trío arranca con el año nuevo. Faltan…</p>
+
+		<div class="mt-4 grid grid-cols-4 gap-2" aria-live="off">
+			{
+				unidades.map((u) => (
+					<div class="rounded-md border-2 border-amarillo/40 bg-granate px-1 py-3">
+						<span data-unidad={u.clave} class="rotulo block text-3xl leading-none tabular-nums sm:text-4xl">
+							--
+						</span>
+						<span class="mt-1 block text-[0.65rem] font-black uppercase tracking-[0.18em] opacity-80">{u.texto}</span>
+					</div>
+				))
+			}
+		</div>
+		<p class="mt-4 text-xs font-bold opacity-80">Mientras tanto, ve pensando juegos para la fiesta 👇</p>
+	</section>
+
+	<p
+		data-apertura-admin
+		hidden
+		class="mx-auto mb-4 max-w-md rounded-lg border-2 border-dashed border-extra bg-white p-3 text-center text-xs font-bold text-tinta"
+	>
+		🛠️ Eres admin: ves la liga abierta, pero los invitados no la verán hasta el {dia}.
+	</p>
+
+	<div data-apertura-contenido hidden>
+		<slot />
+	</div>
+</div>
+
+<script>
+	import { claveBD, rpcConClave } from '../../lib/rpc';
+
+	const raiz = document.querySelector<HTMLElement>('[data-apertura]');
+	if (raiz) {
+		const abren = new Date(raiz.dataset.abren!).getTime();
+		const cartel = raiz.querySelector<HTMLElement>('[data-apertura-cartel]')!;
+		const contenido = raiz.querySelector<HTMLElement>('[data-apertura-contenido]')!;
+		const avisoAdmin = raiz.querySelector<HTMLElement>('[data-apertura-admin]')!;
+		const campo = (clave: string) => raiz.querySelector<HTMLElement>(`[data-unidad="${clave}"]`)!;
+		const campos = { dias: campo('dias'), horas: campo('horas'), minutos: campo('minutos'), segundos: campo('segundos') };
+		const dos = (n: number) => String(n).padStart(2, '0');
+
+		const abrir = () => {
+			cartel.hidden = true;
+			contenido.hidden = false;
+		};
+
+		let intervalo = 0;
+		function actualizar() {
+			const restante = abren - Date.now();
+			if (restante <= 0) {
+				clearInterval(intervalo);
+				avisoAdmin.hidden = true;
+				return abrir();
+			}
+			const s = Math.floor(restante / 1000);
+			campos.dias.textContent = String(Math.floor(s / 86_400));
+			campos.horas.textContent = dos(Math.floor((s % 86_400) / 3600));
+			campos.minutos.textContent = dos(Math.floor((s % 3600) / 60));
+			campos.segundos.textContent = dos(s % 60);
+		}
+		intervalo = window.setInterval(actualizar, 1000);
+		actualizar();
+
+		// Los admins la ven abierta antes de tiempo. El rol lo da la base de datos (como el enlace Admin del menú);
+		// en local, sin base de datos, se puede abrir con ?liga=abierta para probarla.
+		async function esAdmin() {
+			if (import.meta.env.DEV && new URLSearchParams(location.search).get('liga') === 'abierta') return true;
+			if (!claveBD()) return false;
+			const yo = await rpcConClave<{ rol: string } | null>('get_invitado').catch(() => null);
+			return yo?.rol === 'admin';
+		}
+		if (Date.now() < abren && (await esAdmin())) {
+			avisoAdmin.hidden = false;
+			abrir();
+		}
+	}
+</script>
