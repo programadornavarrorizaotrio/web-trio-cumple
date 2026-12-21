@@ -241,6 +241,7 @@ const podio = [
 		</div>
 
 		<div class="border-t-2 border-granate/20 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+			<p data-c-humo class="mb-2 text-center text-xs font-bold text-tinta-suave"><span aria-hidden="true">💨 </span>Reservar algo te da la carta <span class="text-granate">Ahumada</span> para tu cromo</p>
 			<p data-c-mensaje role="status" class="mb-2 min-h-5 text-center text-sm font-bold"></p>
 			<button
 				type="button"
@@ -277,6 +278,26 @@ const podio = [
 		<div class="mt-3 flex gap-2">
 			<button type="button" data-t-compartir class="h-11 flex-1 rounded-lg bg-amarillo font-black text-granate-oscuro shadow-chapa-amarillo active:translate-y-0.5 active:shadow-none">Compartir</button>
 			<button type="button" data-t-cerrar class="h-11 flex-1 rounded-lg bg-crema font-bold text-granate-oscuro active:translate-y-0.5">Cerrar</button>
+		</div>
+	</dialog>
+
+	<!-- La carta Ahumada: sale la primera vez que se confirma una reserva -->
+	<dialog data-humo aria-labelledby="humo-titulo" class="est-humo-dialogo m-auto w-[min(21rem,calc(100%-2rem))] overflow-visible rounded-2xl border-2 border-amarillo/30 bg-[#1f1a17] px-5 pb-5 pt-5 text-center text-crema shadow-2xl backdrop:bg-black/85">
+		<div class="est-humo-nube" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+		<p class="relative text-xs font-black uppercase tracking-[0.3em] text-amarillo">Carta nueva</p>
+		<div class="est-humo-carta relative mx-auto mt-3 w-44" aria-hidden="true">
+			<div class="est-humo-cara">
+				<Image src={estanquero} alt="" widths={[176, 352]} sizes="176px" class="w-full" />
+			</div>
+			<p class="rotulo mt-1 text-xl text-amarillo">Ahumada</p>
+			<span class="est-humo-volutas"><span></span><span></span><span></span></span>
+		</div>
+		<h2 id="humo-titulo" class="rotulo relative mt-4 text-3xl text-amarillo">¡Carta Ahumada!</h2>
+		<p class="relative mt-1 text-sm">Por reservar en el estanco. Ya está en tu colección: póntela en <b>Participantes → Tu carta</b>.</p>
+		<p class="relative mt-1 text-xs text-crema/70">Si anulas la reserva, se esfuma.</p>
+		<div class="relative mt-4 flex gap-2">
+			<a href="/participantes" class="grid h-11 flex-1 place-items-center rounded-lg bg-amarillo font-black text-granate-oscuro shadow-chapa-amarillo active:translate-y-0.5 active:shadow-none">Ver mi carta</a>
+			<button type="button" data-humo-ticket class="h-11 flex-1 rounded-lg bg-crema font-bold text-granate-oscuro active:translate-y-0.5">Ver el ticket</button>
 		</div>
 	</dialog>
 </div>
@@ -467,6 +488,92 @@ const podio = [
 	}
 
 	/* Ticket de papel con los bordes en zigzag */
+	/* La carta Ahumada: humo que sube por la pantalla y una carta de tabaco con su brasa */
+	.est-humo-dialogo[open] {
+		animation: est-humo-entra 0.6s ease-out both;
+	}
+	.est-humo-nube {
+		position: fixed;
+		inset: 0;
+		pointer-events: none;
+		overflow: hidden;
+	}
+	.est-humo-nube span {
+		position: absolute;
+		bottom: -30vh;
+		width: 70vw;
+		aspect-ratio: 1;
+		border-radius: 50%;
+		background: radial-gradient(closest-side, rgb(220 215 210 / 0.35), transparent);
+		animation: est-humo-sube 3.4s ease-out both;
+	}
+	.est-humo-nube span:nth-child(1) { left: -20vw; animation-delay: 0s; }
+	.est-humo-nube span:nth-child(2) { left: 20vw; animation-delay: 0.25s; }
+	.est-humo-nube span:nth-child(3) { left: 50vw; animation-delay: 0.1s; }
+	.est-humo-nube span:nth-child(4) { left: 0; animation-delay: 0.6s; }
+	.est-humo-nube span:nth-child(5) { left: 35vw; animation-delay: 0.8s; }
+	.est-humo-nube span:nth-child(6) { left: 60vw; animation-delay: 1s; }
+	.est-humo-carta {
+		padding: 0.6rem 0.6rem 0.4rem;
+		border-radius: 0.9rem;
+		background: linear-gradient(175deg, #4a4440, #2a2522 38%, #5b4636 72%, #c2622a 97%, #f0a04b);
+		box-shadow: 0 0 2.5rem rgb(240 160 75 / 0.35), 0 0.5rem 1.5rem rgb(0 0 0 / 0.5);
+		animation: est-humo-carta 1s cubic-bezier(0.2, 1.4, 0.4, 1) 0.4s both;
+	}
+	.est-humo-cara {
+		overflow: hidden;
+		border-radius: 0.5rem;
+		background: radial-gradient(circle at 50% 35%, #8a6a4e, #3a2e26);
+	}
+	.est-humo-cara img {
+		filter: sepia(0.4) saturate(0.8) contrast(1.05);
+	}
+	.est-humo-volutas {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		border-radius: inherit;
+		pointer-events: none;
+	}
+	.est-humo-volutas span {
+		position: absolute;
+		bottom: -20%;
+		width: 60%;
+		aspect-ratio: 1.6;
+		border-radius: 50%;
+		background: radial-gradient(closest-side, rgb(235 230 225 / 0.45), transparent);
+		will-change: transform, opacity;
+		animation: est-voluta 6s linear infinite;
+	}
+	.est-humo-volutas span:nth-child(1) { left: 0; }
+	.est-humo-volutas span:nth-child(2) { left: 35%; animation-delay: -2s; }
+	.est-humo-volutas span:nth-child(3) { left: 15%; animation-delay: -4s; }
+	@keyframes est-humo-entra {
+		from { opacity: 0; transform: scale(0.92); }
+	}
+	@keyframes est-humo-sube {
+		0% { transform: translateY(0) scale(0.6); opacity: 0; }
+		20% { opacity: 1; }
+		100% { transform: translateY(-120vh) scale(1.4); opacity: 0; }
+	}
+	@keyframes est-humo-carta {
+		from { opacity: 0; transform: translateY(1.5rem) rotate(-8deg) scale(0.6); filter: blur(6px); }
+	}
+	@keyframes est-voluta {
+		0% { transform: translateY(0) scale(0.8); opacity: 0; }
+		20% { opacity: 1; }
+		100% { transform: translateY(-160%) translateX(10%) scale(1.5); opacity: 0; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.est-humo-dialogo *,
+		.est-humo-dialogo[open] {
+			animation: none !important;
+		}
+		.est-humo-nube {
+			display: none;
+		}
+	}
+
 	.est-ticket-dialogo {
 		max-height: 94dvh;
 		overflow-y: auto;
@@ -546,7 +653,8 @@ const podio = [
 	raiz.querySelector<HTMLElement>('[data-aviso-cerrado]')!.hidden = !cerrado;
 	raiz.querySelector<HTMLElement>('[data-fuera-servicio]')!.hidden = !cerrado;
 
-	let estado: EstadoEstanco = await estadoEstanco();
+	// Si la base de datos falla, la página sigue (sin contadores); con la sesión caducada, rpcConClave lleva a /registro
+	let estado: EstadoEstanco = await estadoEstanco().catch((): EstadoEstanco => ({ mias: {}, totales: {} }));
 	let carrito: Cantidades = (!cerrado && leer<Cantidades>(CLAVE_CARRITO)) || { ...estado.mias };
 	/** Puesto (1-3) de los productos más pedidos */
 	let puestos = new Map<string, number>();
@@ -980,11 +1088,32 @@ const podio = [
 			mensaje.textContent = vacio ? 'Reserva anulada.' : '¡Hecho! El estanquero ya lo tiene apuntado.';
 			pintar();
 			decir(frase(vacio ? 'anular' : 'confirmar'));
-			if (!vacio) abrirTicket(true);
-		} catch {
+			if (estado.ahumado) abrirHumo();
+			else if (!vacio) abrirTicket(true);
+		} catch (e) {
+			const motivo = e instanceof Error ? e.message : '';
 			mensaje.className = 'mb-2 min-h-5 text-center text-sm font-bold text-granate';
-			mensaje.textContent = 'No se ha podido confirmar. Inténtalo otra vez.';
+			mensaje.textContent =
+				motivo === 'cerrado'
+					? 'Las reservas ya están cerradas.'
+					: motivo === 'producto'
+						? 'Algo del carrito ya no se vende. Quítalo y vuelve a confirmar.'
+						: 'No se ha podido confirmar. Inténtalo otra vez.';
 			pintar();
 		}
 	});
+
+	// --- La carta Ahumada --------------------------------------------------------------------------------
+	const humo = raiz.querySelector<HTMLDialogElement>('[data-humo]')!;
+	function abrirHumo() {
+		dialogo.close();
+		humo.showModal();
+		sonidos.caja();
+		vibrar([40, 60, 120]);
+	}
+	humo.querySelector('[data-humo-ticket]')!.addEventListener('click', () => {
+		humo.close();
+		abrirTicket(true);
+	});
+	humo.addEventListener('click', (ev) => ev.target === humo && humo.close());
 </script>

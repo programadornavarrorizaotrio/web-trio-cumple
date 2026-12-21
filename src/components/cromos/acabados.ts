@@ -2,7 +2,7 @@
 // cada invitado elige la que luce en el álbum. Los estilos, en acabados.css; la base, en …_acabados.sql.
 import { rpcConClave, usaBD } from '../../lib/rpc';
 
-export type AcabadoId = 'holo' | 'arcoiris' | 'dorado' | 'empapado' | 'n67' | 'fantasma';
+export type AcabadoId = 'holo' | 'arcoiris' | 'dorado' | 'empapado' | 'n67' | 'fantasma' | 'ahumado';
 
 export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	holo: { titulo: 'Holográfico', logro: 'Por llegar a Oro en la liga.' },
@@ -11,6 +11,7 @@ export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	empapado: { titulo: 'Empapado', logro: 'Por tirar a la rana al agua tres veces. No se te puede decir nada.' },
 	n67: { titulo: 'Six Seven', logro: 'Por apostar al 67 en la ruleta y que saliera.' },
 	fantasma: { titulo: 'Fantasma', logro: 'Por saber la palabra secreta.' },
+	ahumado: { titulo: 'Ahumada', logro: 'Por reservar en el estanco. Si anulas la reserva, se esfuma.' },
 };
 
 /** Rangos que desbloquean un acabado (para avisar al subir) */
@@ -36,7 +37,13 @@ function leerDemo(): Demo {
 	}
 }
 const guardarDemo = (d: Demo) => localStorage.setItem(CLAVE_DEMO, JSON.stringify(d));
-function darDemo(id: AcabadoId) {
+/** Se lo quita (la Ahumada, al anular la reserva del estanco) */
+export function quitarDemo(id: AcabadoId) {
+	const d = leerDemo();
+	guardarDemo({ conseguidos: d.conseguidos.filter((a) => a !== id), vistos: d.vistos.filter((a) => a !== id), puesto: d.puesto === id ? null : d.puesto });
+}
+/** Da un acabado al invitado de ejemplo (sin base de datos). Devuelve si es la primera vez. */
+export function darDemo(id: AcabadoId) {
 	const d = leerDemo();
 	if (d.conseguidos.includes(id)) return false;
 	guardarDemo({ ...d, conseguidos: [...d.conseguidos, id] });
