@@ -1,6 +1,8 @@
 // Tipos de las cartas: a cada invitado le toca uno "al azar", pero siempre el mismo
 // (sale de su id), igual que los PS, el ataque y la retirada.
+// Para elegir la carta de alguien en concreto: src/data/cartas.json (ver `CartaElegida`).
 import type { Cromo } from './tipos';
+import cartas from '../../data/cartas.json';
 
 export const TIPOS = {
 	planta: {
@@ -94,6 +96,8 @@ export const LISTA_TIPOS = Object.keys(TIPOS) as TipoCarta[];
 export interface DatosCarta {
 	tipo: TipoCarta;
 	ps: number;
+	/** Nombre del ataque: el de su tipo, salvo que se elija otro en cartas.json */
+	ataque: string;
 	/** Energías del coste del ataque: las del tipo primero, luego incoloras */
 	coste: TipoCarta[];
 	dano: number;
@@ -115,19 +119,48 @@ function aleatorio(semilla: string) {
 	};
 }
 
-export function datosCarta(c: Pick<Cromo, 'id' | 'especial'>): DatosCarta {
+/**
+ * Lo que se elige a mano de una carta en src/data/cartas.json, por el nombre del invitado (sin mirar
+ * mayúsculas ni tildes). Todo opcional: lo que no se ponga sale al azar como al resto.
+ *   "Enrique la Rana": { "tipo": "agua", "ps": 340, "ataque": "Salto del nenúfar", "dano": 250 }
+ * Tipos: planta, fuego, agua, rayo, psiquico, lucha, oscuridad, metalico, dragon, incoloro.
+ */
+export interface CartaElegida {
+	tipo?: TipoCarta;
+	ps?: number;
+	ataque?: string;
+	dano?: number;
+}
+
+const normalizar = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+const ELEGIDAS = new Map<string, CartaElegida>(
+	Object.entries(cartas as Record<string, CartaElegida>).map(([nombre, carta]) => {
+		if (carta.tipo && !(carta.tipo in TIPOS)) throw new Error(`cartas.json: «${nombre}» tiene un tipo que no existe (${carta.tipo})`);
+		return [normalizar(nombre), carta];
+	}),
+);
+
+export function datosCarta(c: Pick<Cromo, 'id' | 'especial' | 'nombre'>): DatosCarta {
 	const azar = aleatorio(c.id);
 	const entre = (min: number, max: number) => min + Math.floor(azar() * (max - min + 1));
+	const elegida = ELEGIDAS.get(normalizar(c.nombre)) ?? {};
 
-	const tipo = LISTA_TIPOS[entre(0, LISTA_TIPOS.length - 1)];
+	// Se sortea todo aunque luego se cambie, para que el resto de la carta siga siendo la misma
+	const sorteado = LISTA_TIPOS[entre(0, LISTA_TIPOS.length - 1)];
+	const tipo = elegida.tipo ?? sorteado;
 	const delTipo = entre(1, 2);
-	const incoloras = tipo === 'incoloro' ? 0 : entre(0, 1);
+	const otra = sorteado === 'incoloro' ? 0 : entre(0, 1);
+	const incoloras = tipo === 'incoloro' ? 0 : otra;
+	const ps = c.especial ? entre(22, 34) * 10 : entre(6, 15) * 10;
+	const dano = (c.especial ? entre(12, 25) : entre(1, 12)) * 10;
 	return {
 		tipo,
 		// Los cumpleañeros son más fuertes
-		ps: c.especial ? entre(22, 34) * 10 : entre(6, 15) * 10,
+		ps: elegida.ps ?? ps,
+		ataque: elegida.ataque ?? TIPOS[tipo].ataque,
 		coste: [...Array(delTipo).fill(tipo), ...Array(incoloras).fill('incoloro')],
-		dano: (c.especial ? entre(12, 25) : entre(1, 12)) * 10,
+		dano: elegida.dano ?? dano,
 		retirada: entre(1, 3),
 		altura: (entre(155, 198) / 100).toLocaleString('es-ES', { minimumFractionDigits: 2 }),
 		peso: entre(50, 105).toLocaleString('es-ES', { minimumFractionDigits: 1 }),
