@@ -5,6 +5,7 @@ import Button from '../common/Button.astro';
 import AdminFicha from './AdminFicha.astro';
 import AdminRana from './AdminRana.astro';
 import AdminPropuestas from './AdminPropuestas.astro';
+import AdminRecuerdos from './AdminRecuerdos.astro';
 
 // Barra de abajo. El Wordle, los ajustes y el PIN van dentro de Liga: se tocan poco.
 const pestanas = [
@@ -48,6 +49,14 @@ const campo =
 					<span class="min-w-0 flex-1">
 						<span class="block text-lg font-black leading-tight">Propuestas</span>
 						<span class="mt-0.5 block text-xs font-bold text-tinta-suave">Canciones para meter en la lista y juegos para la fiesta</span>
+					</span>
+					<span class="text-xl text-tinta-suave" aria-hidden="true">›</span>
+				</button>
+				<button type="button" data-ir="recuerdos" class="col-span-2 flex items-center gap-4 rounded-xl border-2 border-granate/15 bg-white p-4 text-left text-granate shadow-chapa active:translate-y-0.5">
+					<span class="text-3xl" aria-hidden="true">📼</span>
+					<span class="min-w-0 flex-1">
+						<span class="block text-lg font-black leading-tight">Recuerdos</span>
+						<span class="mt-0.5 block text-xs font-bold text-tinta-suave">Fecha, lugar, lema y datos curiosos de las ediciones anteriores</span>
 					</span>
 					<span class="text-xl text-tinta-suave" aria-hidden="true">›</span>
 				</button>
@@ -145,9 +154,10 @@ const campo =
 		<!-- Rana: lo que dice la mascota en la web -->
 		<AdminRana />
 
-		<!-- Mi ficha y Propuestas: se abren desde Inicio -->
+		<!-- Mi ficha, Propuestas y Recuerdos: se abren desde Inicio -->
 		<AdminFicha />
 		<AdminPropuestas />
+		<AdminRecuerdos />
 
 		<!-- Barra de abajo, al alcance del pulgar -->
 		<nav class="fixed inset-x-0 bottom-0 z-20 border-t-2 border-granate/15 bg-crema/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label="Secciones del admin">
@@ -233,6 +243,7 @@ const campo =
 	import { montarFicha } from './ficha';
 	import { montarRana } from './rana';
 	import { montarPropuestas } from './propuestas';
+	import { montarRecuerdos } from './recuerdos';
 	import { ACABADOS } from '../cromos/acabados';
 	import type { InvitadoAdmin } from './datos';
 
@@ -273,6 +284,7 @@ const campo =
 	const rana = montarRana(raiz, { avisar, accion });
 	const miFicha = montarFicha(raiz, { accion });
 	const propuestas = montarPropuestas(raiz, { accion });
+	const recuerdos = montarRecuerdos(raiz, { accion });
 
 	// ── Pestañas ──
 	const cargadas = new Set<string>();
@@ -286,10 +298,11 @@ const campo =
 		rana: () => rana.pintar(),
 		ficha: () => miFicha.pintar(),
 		propuestas: () => propuestas.pintar(),
+		recuerdos: () => recuerdos.pintar(),
 	};
 	async function abrir(id: string) {
-		// "Mi ficha" y "Propuestas" no tienen pestaña: cuelgan de Inicio
-		const pestana = id === 'ficha' || id === 'propuestas' ? 'inicio' : id;
+		// "Mi ficha", "Propuestas" y "Recuerdos" no tienen pestaña: cuelgan de Inicio
+		const pestana = ['ficha', 'propuestas', 'recuerdos'].includes(id) ? 'inicio' : id;
 		raiz.querySelectorAll<HTMLButtonElement>('[data-pestana]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pestana === pestana)));
 		raiz.querySelectorAll<HTMLElement>('[data-vista]').forEach((v) => (v.hidden = v.dataset.vista !== id));
 		// Al principio de la sección, sin que la tape la cabecera fija
