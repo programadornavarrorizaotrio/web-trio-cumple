@@ -338,3 +338,42 @@
 		animation: none !important;
 	}
 }
+
+/* ── Vomitada (enriquIA en modo six seven) ── */
+/* Marco verde bilis, la cara de la carta mareada y vómito encima (vomito.svg). Como en el empapado, en la carta
+   grande el vómito va en su propia capa (::before) y escurre con transform, sin repintar; en las pequeñas, quieto. */
+:root .cromo.cromo.cromo[data-acabado='vomitado'] {
+	background: linear-gradient(160deg, #e3e07a, #a8bd45 35%, #6e8c26 70%, #c8c25a);
+}
+:root .cromo.cromo.cromo[data-acabado='vomitado'] > .cara,
+:root .cromo.cromo.cromo[data-acabado='vomitado'] > .mini-cara,
+:root .cromo.cromo.cromo[data-acabado='vomitado'] > .muestra-foto {
+	filter: hue-rotate(28deg) saturate(0.8) brightness(0.97);
+}
+:root .cromo.cromo.cromo.mini[data-acabado='vomitado']::after {
+	background:
+		url('./acabados/vomito.svg') center / 100% 100% no-repeat,
+		linear-gradient(180deg, rgb(200 210 80 / 0.16), rgb(100 130 30 / 0.3));
+	mix-blend-mode: normal;
+	opacity: 0.6;
+}
+:root .cromo.cromo.cromo[data-acabado='vomitado'] > .brillo {
+	overflow: hidden;
+	background: linear-gradient(180deg, rgb(200 210 80 / 0.16), rgb(100 130 30 / 0.3));
+	mix-blend-mode: normal;
+	opacity: 1;
+}
+:root .cromo.cromo.cromo[data-acabado='vomitado'] > .brillo::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: url('./acabados/vomito.svg') center / 100% 100% no-repeat;
+	opacity: 0.6;
+	will-change: transform;
+	animation: ac-chorrea 7s ease-in-out infinite;
+}
+@keyframes ac-chorrea {
+	50% {
+		transform: translateY(0.5rem) scaleY(1.02);
+	}
+}

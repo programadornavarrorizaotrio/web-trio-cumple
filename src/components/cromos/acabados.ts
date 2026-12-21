@@ -2,7 +2,7 @@
 // cada invitado elige la que luce en el álbum. Los estilos, en acabados.css; la base, en …_acabados.sql.
 import { rpcConClave, usaBD } from '../../lib/rpc';
 
-export type AcabadoId = 'holo' | 'arcoiris' | 'dorado' | 'empapado' | 'n67' | 'fantasma' | 'ahumado';
+export type AcabadoId = 'holo' | 'arcoiris' | 'dorado' | 'empapado' | 'n67' | 'fantasma' | 'ahumado' | 'vomitado';
 
 export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	holo: { titulo: 'Holográfico', logro: 'Por llegar a Oro en la liga.' },
@@ -12,6 +12,7 @@ export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	n67: { titulo: 'Six Seven', logro: 'Por apostar al 67 en la ruleta y que saliera.' },
 	fantasma: { titulo: 'Fantasma', logro: 'Por saber la palabra secreta.' },
 	ahumado: { titulo: 'Ahumada', logro: 'Por reservar en el estanco. Si anulas la reserva, se esfuma.' },
+	vomitado: { titulo: 'Vomitada', logro: 'Por poner a enriquIA en modo six seven. Ahora límpialo tú.' },
 };
 
 /** Rangos que desbloquean un acabado (para avisar al subir) */
@@ -99,4 +100,9 @@ export async function decirPalabra(palabra: string): Promise<boolean> {
 	if (usaBD()) return rpcConClave<boolean>('decir_palabra', { palabra });
 	if (palabra.trim().toLowerCase() !== 'croac') throw new Error(palabra.trim().toLowerCase().startsWith('cro') ? 'casi' : 'palabra');
 	return darDemo('fantasma');
+}
+
+/** RPC `vomitar_rana(clave)`: easter egg de enriquIA en modo six seven. Devuelve si es la primera vez. */
+export async function vomitarRana(): Promise<boolean> {
+	return usaBD() ? rpcConClave<boolean>('vomitar_rana') : darDemo('vomitado');
 }

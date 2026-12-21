@@ -317,6 +317,13 @@ export function sixSevenSeguidos(cuantos: number): { textos: string[]; efecto?: 
 	};
 }
 
+/** Al ganar la carta «Vomitada» (la primera vez que entra en el modo six seven) */
+export const VOMITADA = [
+	'🤢 Uf. Creo que he vomitado encima de tu carta, {nombre}. Tienes un sobre en Participantes. No lo abras con hambre.',
+	'🤢 Perdón, {nombre}. Demasiado six seven. Te he dejado la carta hecha un cristo: mira el sobre en Participantes.',
+	'🤢 Me he mareado y he potado en tu cromo. Ve a Participantes, {nombre}: ahora tienes la carta Vomitada. De nada.',
+];
+
 // ===== MODO SIX SEVEN =====
 // Con tres six seven seguidos enriquIA se vuelve mala y sigue así en toda la pestaña, hasta que se le da a «Nueva
 // conversación» (↻), que es lo único que la arregla. Mientras tanto no contesta, se burla,
