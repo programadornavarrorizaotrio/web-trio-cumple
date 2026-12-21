@@ -2,13 +2,12 @@
 import { Image } from 'astro:assets';
 import productos from '../../data/estanco.json';
 import fiesta from '../../data/fiesta.json';
-import Advertencia from '../common/Advertencia.astro';
 import estanquero from '../../assets/mascota/estanco.png';
 import { euros } from './datos';
 
 // Estanco de Purias: productos reales con precio de estanco. Cada invitado llena su carrito (hasta
 // MAX_POR_PRODUCTO de cada producto) y confirma la reserva; el estanquero lo lleva a la fiesta y allí se paga.
-// Se puede ver como estantería o como máquina de tabaco; las dos llenan el mismo carrito.
+// El escaparate es una máquina de tabaco de bar: cada ranura saca una cajetilla al carrito.
 const categorias = [
 	['todo', 'Todo'],
 	['cigarrillos', 'Cigarrillos'],
@@ -98,12 +97,6 @@ const podio = [
 		</ol>
 	</section>
 
-	<!-- Cómo ver el estanco -->
-	<div role="group" aria-label="Cómo ver el estanco" class="mb-3 grid grid-cols-2 gap-1 rounded-full border-2 border-amarillo/50 p-1 sm:max-w-sm">
-		<button type="button" data-vista="estanteria" aria-pressed="true" class="rounded-full py-1.5 text-[0.8rem] font-black aria-pressed:bg-amarillo aria-pressed:text-granate-oscuro">🗄️ Estantería</button>
-		<button type="button" data-vista="maquina" aria-pressed="false" class="rounded-full py-1.5 text-[0.8rem] font-black aria-pressed:bg-amarillo aria-pressed:text-granate-oscuro">🎰 Máquina</button>
-	</div>
-
 	<!-- Filtros -->
 	{conFiltros && (<div
 		data-filtros
@@ -123,74 +116,8 @@ const podio = [
 		}
 	</div>)}
 
-	<!-- Estantería -->
-	<ul data-vista-estanteria class="mt-5 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-5">
-		{
-			catalogo.map((p) => {
-				const nombre = `${p.marca} ${p.nombre}`;
-				return (
-					<li
-						data-producto={p.slug}
-						data-categoria={p.categoria}
-						data-precio={p.precio}
-						data-nombre={nombre}
-						data-nuevo={p.nuevo ? '' : undefined}
-						data-tirado={p.precio > 0 && p.precio < BARATO ? '' : undefined}
-						class="flex scroll-mt-24 flex-col"
-					>
-						<article class="rounded-lg border-2 border-amarillo bg-granate-oscuro p-1.5 shadow-chapa">
-							<div data-foto class="relative aspect-[4/5] overflow-hidden rounded-sm bg-granate">
-								<Image src={p.foto} alt={nombre} widths={[240, 480]} sizes="(min-width: 1024px) 18vw, (min-width: 640px) 30vw, 45vw" class="size-full object-cover" />
-								<span data-pegatina hidden class="est-pegatina" />
-								<span
-									data-en-carrito
-									hidden
-									class="absolute right-1 top-1 grid size-8 rotate-12 place-items-center rounded-full bg-amarillo text-sm font-black text-granate-oscuro shadow-chapa-amarillo"
-								/>
-							</div>
-							<Advertencia class="mt-1.5 grid min-h-9 place-items-center !px-1.5 !py-1 !text-[0.55rem]">{p.advertencia}</Advertencia>
-						</article>
-
-						<p class="mt-2 text-sm font-bold leading-tight">{nombre}</p>
-						<p class="rotulo mt-2 text-2xl text-amarillo">
-							{precio(p.precio)}
-							{p.aprox && p.precio > 0 && <span class="ml-1 align-middle font-sans text-[0.6rem] font-bold normal-case tracking-normal text-crema/60">aprox.</span>}
-						</p>
-
-						<div class="mt-auto pt-2">
-							<button
-								type="button"
-								data-anadir
-								class="h-11 w-full rounded bg-amarillo text-sm font-black text-granate-oscuro shadow-chapa-amarillo active:translate-y-0.5 active:shadow-none disabled:bg-crema/15 disabled:text-crema/40 disabled:shadow-none"
-							>
-								Añadir 🛒
-							</button>
-							<div data-paso hidden class="flex items-center justify-between gap-1">
-								<button type="button" data-menos class="size-11 rounded bg-crema/15 text-xl font-black active:bg-amarillo active:text-granate-oscuro disabled:opacity-30" aria-label={`Quitar ${nombre}`}>
-									−
-								</button>
-								<span data-cantidad class="rotulo text-2xl text-amarillo" aria-live="polite">0</span>
-								<button
-									type="button"
-									data-mas
-									class="size-11 rounded bg-amarillo text-xl font-black text-granate-oscuro active:translate-y-0.5 disabled:bg-crema/15 disabled:text-crema/40"
-									aria-label={`Añadir otro ${nombre}`}
-								>
-									+
-								</button>
-							</div>
-							<p class="mt-3 text-center text-xs text-crema/75">
-								🔥 <span data-total>0</span> reservadas
-							</p>
-						</div>
-					</li>
-				);
-			})
-		}
-	</ul>
-
 	<!-- Máquina de tabaco -->
-	<div data-vista-maquina hidden class="mx-auto mt-5 max-w-md">
+	<div class="mx-auto mt-5 max-w-md">
 		<div class="est-maquina rounded-2xl p-3">
 			<p class="est-neon rotulo text-center text-4xl" aria-hidden="true">TABACO</p>
 			<div class="est-cristal relative mt-3 rounded-md p-2">
@@ -199,19 +126,27 @@ const podio = [
 						catalogo.map((p, i) => (
 							<button
 								type="button"
-								data-ranura={p.slug}
+								data-producto={p.slug}
 								data-categoria={p.categoria}
-								class="est-ranura flex flex-col items-center disabled:cursor-not-allowed"
-								aria-label={`${codigo(i)}: sacar ${p.marca} ${p.nombre}, ${precio(p.precio)}`}
+								data-precio={p.precio}
+								data-nombre={`${p.marca} ${p.nombre}`}
+								data-nuevo={p.nuevo ? '' : undefined}
+								data-tirado={p.precio > 0 && p.precio < BARATO ? '' : undefined}
+								class="est-ranura flex scroll-mt-24 flex-col items-center disabled:cursor-not-allowed"
+								aria-label={`${codigo(i)}: sacar ${p.marca} ${p.nombre}, ${precio(p.precio)}${p.aprox ? ' aproximadamente' : ''}`}
 							>
 								<span class="relative block aspect-[4/5] w-full overflow-hidden rounded-sm">
 									<Image src={p.foto} alt="" widths={[120, 240]} sizes="(min-width: 640px) 100px, 22vw" class="size-full object-cover" />
-									<span data-ranura-n hidden class="absolute right-0.5 top-0.5 grid size-5 place-items-center rounded-full bg-amarillo text-[0.6rem] font-black text-granate-oscuro" />
+									<span data-pegatina hidden class="est-pegatina" />
+									<span data-en-carrito hidden class="absolute right-0.5 top-0.5 grid size-5 place-items-center rounded-full bg-amarillo text-[0.6rem] font-black text-granate-oscuro" />
 									<span class="est-lleno" aria-hidden="true">Máx.</span>
 								</span>
 								<span class="est-etiqueta mt-1 w-full rounded-sm px-0.5 py-0.5 text-center text-[0.6rem] font-black leading-tight">
-									<span class="block text-granate">{codigo(i)}</span>
-									{precio(p.precio)}
+									<span class="flex justify-between gap-0.5">
+										<span class="text-granate">{codigo(i)}</span>
+										{precio(p.precio)}
+									</span>
+									<span class="block truncate text-[0.55rem] font-bold text-tinta-suave">{p.marca}</span>
 								</span>
 								<span class="est-tirador mt-1.5 h-2 w-7 rounded-full" aria-hidden="true" />
 							</button>
@@ -487,6 +422,13 @@ const podio = [
 		transform: translateY(2px);
 		box-shadow: none;
 	}
+	/* En la ranura, la pegatina va en pequeño */
+	.est-ranura .est-pegatina {
+		left: 0.1rem;
+		top: 0.2rem;
+		padding: 0.05rem 0.25rem;
+		font-size: 0.5rem;
+	}
 	.est-ranura:disabled {
 		opacity: 0.55;
 	}
@@ -561,14 +503,10 @@ const podio = [
 	import { sonidos, vibrar, sinMovimiento, sonidoActivo, ponerSonido } from './efectos';
 	import { frase, fraseAlAnadir } from './frases';
 
-	type Origen = 'estanteria' | 'maquina' | 'carrito';
-	type Vista = 'estanteria' | 'maquina';
-
 	const raiz = document.querySelector<HTMLElement>('[data-estanco]')!;
-	const productos = [...raiz.querySelectorAll<HTMLElement>('[data-producto]')];
-	const porSlug = new Map(productos.map((li) => [li.dataset.producto!, li]));
-	const ranuras = [...raiz.querySelectorAll<HTMLButtonElement>('[data-ranura]')];
-	const porRanura = new Map(ranuras.map((r) => [r.dataset.ranura!, r]));
+	// Cada ranura de la máquina es un producto
+	const ranuras = [...raiz.querySelectorAll<HTMLButtonElement>('[data-producto]')];
+	const porSlug = new Map(ranuras.map((r) => [r.dataset.producto!, r]));
 	const barra = raiz.querySelector<HTMLButtonElement>('[data-abrir-carrito]')!;
 	const dialogo = raiz.querySelector<HTMLDialogElement>('[data-carrito]')!;
 	const confirmar = dialogo.querySelector<HTMLButtonElement>('[data-confirmar]')!;
@@ -579,10 +517,13 @@ const podio = [
 	const invitado = invitadoActual();
 
 	const precio = (n: number) => (n === 0 ? 'Gratis' : euros(n));
+	const imagenDe = (slug: string) => {
+		const img = porSlug.get(slug)!.querySelector('img')!;
+		return img.currentSrc || img.src;
+	};
 
 	// El carrito es un borrador en el móvil; la reserva solo cuenta al confirmar
 	const CLAVE_CARRITO = 'trio-estanco-carrito';
-	const CLAVE_VISTA = 'trio-estanco-vista';
 	const CLAVE_TICKET = 'trio-estanco-ticket';
 	const leer = <T,>(clave: string): T | null => {
 		try {
@@ -683,23 +624,13 @@ const podio = [
 		el.animate([{ transform: 'none' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(-3px)' }, { transform: 'none' }], { duration: 300 });
 	}
 
-	/** Reacción al añadir desde la estantería o el carrito */
-	function reaccionar(slug: string) {
-		sonidos.anadir();
-		vibrar(12);
-		if (sinMovimiento()) return;
-		const li = porSlug.get(slug)!;
-		li.querySelector('[data-foto]')!.animate([{ transform: 'none' }, { transform: 'scale(1.06) rotate(-1.5deg)' }, { transform: 'none' }], { duration: 320, easing: 'ease-out' });
-		li.querySelector('[data-en-carrito]')!.animate(POP.map((k) => ({ transform: `rotate(12deg) ${k.transform}` })), { duration: 350, easing: 'ease-out' });
-		menearBarra();
-	}
-
-	/** Máquina: la cajetilla sale de su ranura y cae en la bandeja */
+	/** La cajetilla sale de su ranura y cae en la bandeja */
 	function caerDeLaMaquina(slug: string) {
-		const img = porRanura.get(slug)!.querySelector('img')!;
+		const ranura = porSlug.get(slug)!;
+		const img = ranura.querySelector('img')!;
 		const dejarEnBandeja = () => {
 			const caida = document.createElement('img');
-			caida.src = img.currentSrc || img.src;
+			caida.src = imagenDe(slug);
 			caida.alt = '';
 			caida.className = 'est-en-bandeja';
 			caida.style.left = `${8 + Math.random() * 62}%`;
@@ -707,7 +638,10 @@ const podio = [
 			bandeja.append(caida);
 			const dentro = bandeja.querySelectorAll('.est-en-bandeja');
 			if (dentro.length > 5) dentro[0].remove();
-			if (!sinMovimiento()) bandeja.animate([{ transform: 'none' }, { transform: 'translateY(2px)' }, { transform: 'none' }], { duration: 160 });
+			if (!sinMovimiento()) {
+				bandeja.animate([{ transform: 'none' }, { transform: 'translateY(2px)' }, { transform: 'none' }], { duration: 160 });
+				ranura.querySelector('[data-en-carrito]')!.animate(POP, { duration: 320, easing: 'ease-out' });
+			}
 			menearBarra();
 		};
 		const quieta = sinMovimiento();
@@ -718,7 +652,7 @@ const podio = [
 		const desde = img.getBoundingClientRect();
 		const hasta = bandeja.getBoundingClientRect();
 		const volador = document.createElement('img');
-		volador.src = img.currentSrc || img.src;
+		volador.src = imagenDe(slug);
 		volador.alt = '';
 		Object.assign(volador.style, {
 			position: 'fixed',
@@ -749,7 +683,8 @@ const podio = [
 	}
 
 	// --- Carrito ----------------------------------------------------------------------------------------
-	function cambiar(slug: string, d: number, origen: Origen = 'estanteria') {
+	/** desde: 'maquina' si se ha tirado de una ranura, 'carrito' si es el + o el − del carrito */
+	function cambiar(slug: string, d: number, desde: 'maquina' | 'carrito') {
 		if (cerrado) {
 			sonidos.no();
 			decir(frase('cerrado'));
@@ -761,7 +696,7 @@ const podio = [
 			if (d > 0) {
 				sonidos.no();
 				vibrar([20, 40, 20]);
-				sacudir(origen === 'maquina' ? porRanura.get(slug) : porSlug.get(slug)?.querySelector('[data-foto]'));
+				sacudir(porSlug.get(slug));
 				decir(frase('maximo'));
 			}
 			return;
@@ -773,13 +708,16 @@ const podio = [
 		pintar();
 
 		if (d > 0) {
-			if (origen === 'maquina') caerDeLaMaquina(slug);
-			else reaccionar(slug);
-			const li = porSlug.get(slug)!;
+			if (desde === 'maquina') caerDeLaMaquina(slug);
+			else {
+				sonidos.anadir();
+				vibrar(12);
+			}
+			const r = porSlug.get(slug)!;
 			decir(
-				origen === 'maquina' && Math.random() < 0.3
+				desde === 'maquina' && Math.random() < 0.25
 					? frase('maquina')
-					: fraseAlAnadir({ slug, categoria: li.dataset.categoria!, precio: Number(li.dataset.precio), cantidad: n, puesto: puestos.get(slug) }),
+					: fraseAlAnadir({ slug, categoria: r.dataset.categoria!, precio: Number(r.dataset.precio), cantidad: n, puesto: puestos.get(slug) }),
 			);
 		} else {
 			sonidos.quitar();
@@ -788,56 +726,36 @@ const podio = [
 		}
 	}
 
-	const imagenDe = (slug: string) => {
-		const img = porSlug.get(slug)!.querySelector('img')!;
-		return img.currentSrc || img.src;
-	};
-
 	function pintar() {
 		let unidades = 0;
 		let total = 0;
 		const lineas: Element[] = [];
 		const totales = new Map<string, number>();
 
-		for (const li of productos) {
-			const slug = li.dataset.producto!;
+		for (const ranura of ranuras) {
+			const slug = ranura.dataset.producto!;
 			const n = carrito[slug] ?? 0;
-			const p = Number(li.dataset.precio);
+			const p = Number(ranura.dataset.precio);
 			// Total entre todos = lo de los demás + lo que tengo en el carrito
-			const demas = (estado.totales[slug] ?? 0) - (estado.mias[slug] ?? 0);
-			totales.set(slug, demas + n);
-			li.querySelector('[data-total]')!.textContent = String(demas + n);
-			li.querySelector('[data-cantidad]')!.textContent = String(n);
-			li.querySelector<HTMLButtonElement>('[data-anadir]')!.hidden = n > 0;
-			li.querySelector<HTMLButtonElement>('[data-anadir]')!.disabled = cerrado;
-			li.querySelector<HTMLElement>('[data-paso]')!.hidden = n === 0;
-			li.querySelector<HTMLButtonElement>('[data-menos]')!.disabled = cerrado;
-			li.querySelector<HTMLButtonElement>('[data-mas]')!.disabled = cerrado || n >= MAX_POR_PRODUCTO;
-			const insignia = li.querySelector<HTMLElement>('[data-en-carrito]')!;
-			insignia.hidden = n === 0;
-			insignia.textContent = `×${n}`;
-
-			const ranura = porRanura.get(slug);
-			if (ranura) {
-				ranura.disabled = cerrado;
-				ranura.toggleAttribute('data-lleno', n >= MAX_POR_PRODUCTO);
-				const marca = ranura.querySelector<HTMLElement>('[data-ranura-n]')!;
-				marca.hidden = n === 0;
-				marca.textContent = `×${n}`;
-			}
+			totales.set(slug, (estado.totales[slug] ?? 0) - (estado.mias[slug] ?? 0) + n);
+			ranura.disabled = cerrado;
+			ranura.toggleAttribute('data-lleno', n >= MAX_POR_PRODUCTO);
+			const marca = ranura.querySelector<HTMLElement>('[data-en-carrito]')!;
+			marca.hidden = n === 0;
+			marca.textContent = `×${n}`;
 
 			if (!n) continue;
 			unidades += n;
 			total += n * p;
 			const linea = plantilla.cloneNode(true) as HTMLLIElement;
-			linea.querySelector('[data-l-nombre]')!.textContent = li.dataset.nombre!;
+			linea.querySelector('[data-l-nombre]')!.textContent = ranura.dataset.nombre!;
 			linea.querySelector('[data-l-precio]')!.textContent = `${precio(p)} / ud`;
 			linea.querySelector('[data-l-cantidad]')!.textContent = String(n);
 			linea.querySelector('[data-l-importe]')!.textContent = precio(n * p);
 			const menos = linea.querySelector<HTMLButtonElement>('[data-l-menos]')!;
 			const mas = linea.querySelector<HTMLButtonElement>('[data-l-mas]')!;
-			menos.setAttribute('aria-label', `Quitar ${li.dataset.nombre}`);
-			mas.setAttribute('aria-label', `Añadir otro ${li.dataset.nombre}`);
+			menos.setAttribute('aria-label', `Quitar ${ranura.dataset.nombre}`);
+			mas.setAttribute('aria-label', `Añadir otro ${ranura.dataset.nombre}`);
 			menos.disabled = cerrado;
 			mas.disabled = cerrado || n >= MAX_POR_PRODUCTO;
 			menos.addEventListener('click', () => cambiar(slug, -1, 'carrito'));
@@ -845,14 +763,14 @@ const podio = [
 			lineas.push(linea);
 		}
 
-		// Lo más pedido: los tres con más reservas (en empate, el que va antes en el catálogo)
+		// Lo más pedido: los tres con más reservas (en empate, el que va antes en la máquina)
 		const ranking = [...totales].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
 		puestos = new Map(ranking.map(([slug], i) => [slug, i + 1]));
 		pintarPodio(ranking);
-		for (const li of productos) {
-			const pegatina = li.querySelector<HTMLElement>('[data-pegatina]')!;
-			const puesto = puestos.get(li.dataset.producto!);
-			const tipo = puesto ? 'top' : li.hasAttribute('data-nuevo') ? 'nuevo' : li.hasAttribute('data-tirado') ? 'tirado' : '';
+		for (const ranura of ranuras) {
+			const pegatina = ranura.querySelector<HTMLElement>('[data-pegatina]')!;
+			const puesto = puestos.get(ranura.dataset.producto!);
+			const tipo = puesto ? 'top' : ranura.hasAttribute('data-nuevo') ? 'nuevo' : ranura.hasAttribute('data-tirado') ? 'tirado' : '';
 			pegatina.hidden = !tipo;
 			pegatina.dataset.tipo = tipo;
 			pegatina.textContent = tipo === 'top' ? `🔥 Top ${puesto}` : tipo === 'nuevo' ? 'Nuevo' : tipo === 'tirado' ? '¡Tirado!' : '';
@@ -887,40 +805,18 @@ const podio = [
 			escalon.hidden = !entrada;
 			if (!entrada) continue;
 			const [slug, n] = entrada;
+			const nombre = porSlug.get(slug)!.dataset.nombre!;
 			escalon.dataset.slug = slug;
 			const img = escalon.querySelector<HTMLImageElement>('[data-podio-img]')!;
 			const src = imagenDe(slug);
 			if (img.getAttribute('src') !== src) img.src = src;
-			escalon.querySelector('[data-podio-nombre]')!.textContent = porSlug.get(slug)!.dataset.nombre!;
+			escalon.querySelector('[data-podio-nombre]')!.textContent = nombre;
 			escalon.querySelector('[data-podio-n]')!.textContent = String(n);
-			escalon.querySelector('[data-podio-ir]')!.setAttribute('aria-label', `${escalon.dataset.puesto}º: ${porSlug.get(slug)!.dataset.nombre}, ${n} reservadas. Ir al producto`);
+			escalon.querySelector('[data-podio-ir]')!.setAttribute('aria-label', `${escalon.dataset.puesto}º: ${nombre}, ${n} reservadas. Ir a su ranura`);
 		}
 	}
-	seccionPodio.querySelectorAll<HTMLElement>('[data-puesto]').forEach((escalon) =>
-		escalon.querySelector('[data-podio-ir]')!.addEventListener('click', () => irA(escalon.dataset.slug!)),
-	);
 
-	// --- Vistas y filtros -------------------------------------------------------------------------------------
-	const estanteria = raiz.querySelector<HTMLElement>('[data-vista-estanteria]')!;
-	const maquina = raiz.querySelector<HTMLElement>('[data-vista-maquina]')!;
-	const botonesVista = [...raiz.querySelectorAll<HTMLButtonElement>('[data-vista]')];
-	let vista: Vista = leer<Vista>(CLAVE_VISTA) === 'maquina' ? 'maquina' : 'estanteria';
-
-	function ponerVista(v: Vista) {
-		vista = v;
-		estanteria.hidden = v !== 'estanteria';
-		maquina.hidden = v !== 'maquina';
-		botonesVista.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vista === v)));
-		guardar(CLAVE_VISTA, v);
-	}
-	botonesVista.forEach((b) =>
-		b.addEventListener('click', () => {
-			ponerVista(b.dataset.vista as Vista);
-			if (vista === 'maquina') decir(frase(cerrado ? 'cerrado' : 'maquina'));
-		}),
-	);
-	ponerVista(vista);
-
+	// --- Filtros ----------------------------------------------------------------------------------------
 	const botonesFiltro = [...raiz.querySelectorAll<HTMLButtonElement>('[data-filtro]')];
 	function filtrar(valor: string) {
 		const boton = botonesFiltro.find((b) => b.dataset.filtro === valor);
@@ -930,24 +826,25 @@ const podio = [
 			const fila = boton.parentElement!;
 			fila.scrollTo({ left: boton.offsetLeft - (fila.clientWidth - boton.offsetWidth) / 2, behavior: 'smooth' });
 		}
-		const ver = (el: HTMLElement) => (el.hidden = valor !== 'todo' && el.dataset.categoria !== valor);
-		productos.forEach(ver);
-		ranuras.forEach(ver);
+		ranuras.forEach((r) => (r.hidden = valor !== 'todo' && r.dataset.categoria !== valor));
 	}
 	botonesFiltro.forEach((boton) => boton.addEventListener('click', () => filtrar(boton.dataset.filtro!)));
 
-	/** Desde el podio: lleva al producto y lo señala */
+	/** Desde el podio: lleva a la ranura y la señala */
 	function irA(slug: string) {
 		filtrar('todo');
-		const destino = vista === 'maquina' ? porRanura.get(slug) : porSlug.get(slug);
-		if (!destino) return;
-		destino.scrollIntoView({ behavior: sinMovimiento() ? 'auto' : 'smooth', block: 'center' });
-		destino.animate([{ outline: '3px solid var(--color-amarillo)', outlineOffset: '4px' }, { outline: '3px solid transparent', outlineOffset: '4px' }], {
+		const ranura = porSlug.get(slug);
+		if (!ranura) return;
+		ranura.scrollIntoView({ behavior: sinMovimiento() ? 'auto' : 'smooth', block: 'center' });
+		ranura.animate([{ outline: '3px solid var(--color-amarillo)', outlineOffset: '3px' }, { outline: '3px solid transparent', outlineOffset: '3px' }], {
 			duration: 1800,
 			delay: 300,
 			easing: 'ease-in',
 		});
 	}
+	seccionPodio.querySelectorAll<HTMLElement>('[data-puesto]').forEach((escalon) =>
+		escalon.querySelector('[data-podio-ir]')!.addEventListener('click', () => irA(escalon.dataset.slug!)),
+	);
 
 	// --- Ticket -----------------------------------------------------------------------------------------
 	const ticket = raiz.querySelector<HTMLDialogElement>('[data-ticket]')!;
@@ -972,9 +869,9 @@ const podio = [
 	}
 
 	const lineasReserva = () =>
-		productos.flatMap((li) => {
-			const n = estado.mias[li.dataset.producto!] ?? 0;
-			return n ? [{ nombre: li.dataset.nombre!, n, unidad: Number(li.dataset.precio) }] : [];
+		ranuras.flatMap((r) => {
+			const n = estado.mias[r.dataset.producto!] ?? 0;
+			return n ? [{ nombre: r.dataset.nombre!, n, unidad: Number(r.dataset.precio) }] : [];
 		});
 
 	function pintarBarras(semilla: number) {
@@ -1064,12 +961,7 @@ const podio = [
 	// --- Arranque y eventos -------------------------------------------------------------------------------
 	pintar();
 
-	for (const [slug, li] of porSlug) {
-		li.querySelector('[data-anadir]')!.addEventListener('click', () => cambiar(slug, 1));
-		li.querySelector('[data-menos]')!.addEventListener('click', () => cambiar(slug, -1));
-		li.querySelector('[data-mas]')!.addEventListener('click', () => cambiar(slug, 1));
-	}
-	for (const [slug, ranura] of porRanura) ranura.addEventListener('click', () => cambiar(slug, 1, 'maquina'));
+	for (const [slug, ranura] of porSlug) ranura.addEventListener('click', () => cambiar(slug, 1, 'maquina'));
 
 	barra.addEventListener('click', () => dialogo.showModal());
 	bandeja.addEventListener('click', () => dialogo.showModal());
