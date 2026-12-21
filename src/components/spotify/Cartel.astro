@@ -145,6 +145,7 @@ const grupos = [ventanas.slice(0, 2), ventanas.slice(2)];
 
 <script>
 	import { obtenerConfirmados } from './datos';
+	import { descargarElemento } from '../cromos/capturar';
 
 	const cartel = document.querySelector<HTMLElement>('[data-cartel]')!;
 
@@ -194,19 +195,15 @@ const grupos = [ventanas.slice(0, 2), ventanas.slice(2)];
 		botonDescarga.disabled = true;
 		botonDescarga.textContent = 'Preparando…';
 		errorDescarga.hidden = true;
-		// En la imagen salen todos los recuadros, ya quietos
-		ventanas.forEach((v) => v.setAttribute('data-visto', ''));
-		cartel.getAnimations({ subtree: true }).forEach((a) => a.finish());
 		try {
-			const url = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/+esm';
-			const { toBlob } = await import(/* @vite-ignore */ url);
-			const blob: Blob | null = await toBlob(cartel, { pixelRatio: 2, backgroundColor: '#0b0b0b', includeQueryParams: true });
-			if (!blob) throw new Error('sin imagen');
-			const enlace = document.createElement('a');
-			enlace.href = URL.createObjectURL(blob);
-			enlace.download = 'cartel-trio-feliz.png';
-			enlace.click();
-			setTimeout(() => URL.revokeObjectURL(enlace.href), 10000);
+			// Una copia quieta y con todos los recuadros a la vista. capturar.ts se encarga de que en el iPhone
+			// salgan las fotos (y en blanco y negro)
+			await descargarElemento(cartel, {
+				archivo: 'cartel-trio-feliz.png',
+				escala: 2,
+				fondo: '#0b0b0b',
+				ajustar: (copia) => copia.querySelectorAll('[data-ventana]').forEach((v) => v.setAttribute('data-visto', '')),
+			});
 		} catch {
 			errorDescarga.textContent = 'No se ha podido crear la imagen. Haz una captura de pantalla del cartel.';
 			errorDescarga.hidden = false;

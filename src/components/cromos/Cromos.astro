@@ -837,6 +837,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	import { datosCarta } from './tiposCarta';
 	import { montarAcabados } from './acabadosPanel';
 	import { montarEditarCarta } from './editarCarta';
+	import { descargarElemento } from './capturar';
 	import { invitadoActual } from '../registro/sesion';
 	import { subirFoto } from '../registro/datos';
 	import { encuadrar } from './encuadre';
@@ -1173,32 +1174,20 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		botonDescarga.textContent = 'Preparando…';
 		errorDescarga.hidden = true;
 		try {
-			const url = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/+esm';
-			const { toSvg } = await import(/* @vite-ignore */ url);
-			// Se dibuja una copia sin animaciones, fuera de la inclinación 3D
-			const copia = tarjeta.cloneNode(true) as HTMLElement;
-			copia.classList.remove('entra');
-			const lienzo = document.createElement('div');
-			lienzo.style.cssText = 'position:fixed;left:-10000px;top:0;width:27rem';
-			lienzo.append(copia);
-			document.body.append(lienzo);
-			try {
-				// En el iPhone la foto puede no salir dentro del SVG de la librería: ver descargar.ts
-				const blob = await cartaAPng(toSvg, copia);
-				const nombre = actual.apodo
-					.normalize('NFD')
-					.replace(/[̀-ͯ]/g, '')
-					.toLowerCase()
-					.replace(/[^a-z0-9]+/g, '-')
-					.replace(/^-|-$/g, '');
-				const enlace = document.createElement('a');
-				enlace.href = URL.createObjectURL(blob);
-				enlace.download = `carta-${nombre || actual.numero}.png`;
-				enlace.click();
-				setTimeout(() => URL.revokeObjectURL(enlace.href), 10000);
-			} finally {
-				lienzo.remove();
-			}
+			const nombre = actual.apodo
+				.normalize('NFD')
+				.replace(/[̀-ͯ]/g, '')
+				.toLowerCase()
+				.replace(/[^a-z0-9]+/g, '-')
+				.replace(/^-|-$/g, '');
+			// Una copia sin animaciones, fuera de la inclinación 3D (capturar.ts). En el iPhone la foto puede no
+			// salir dentro del SVG de la librería: cartaAPng la pinta aparte (descargar.ts)
+			await descargarElemento(tarjeta, {
+				archivo: `carta-${nombre || actual.numero}.png`,
+				ancho: '27rem',
+				ajustar: (copia) => copia.classList.remove('entra'),
+				aPng: cartaAPng,
+			});
 		} catch {
 			errorDescarga.textContent = 'No se ha podido crear la imagen. Haz una captura de pantalla de la carta.';
 			errorDescarga.hidden = false;
