@@ -152,21 +152,24 @@ const poses = Object.fromEntries(
 	.acabados-palabra[hidden] {
 		display: none;
 	}
-	/* La misma rana que se asoma en la web, pero detrás de su cuadro de texto */
+	/* La misma rana que se asoma en la web, pero detrás de su cuadro de texto: baja un poco por debajo
+	 * de la caja para que el corte de las patas quede tapado y no asome por la esquina redondeada */
 	.acabados-rana.rana-habla {
 		position: relative;
 		left: auto;
 		z-index: auto;
 		max-width: 100%;
 		min-height: 6.9rem;
+		margin-bottom: -1.1rem;
 		padding-top: 0.75rem;
 	}
 	.acabados-rana .rana-bocadillo {
-		margin-bottom: 1.9rem;
+		margin-bottom: 3rem;
 		max-width: calc(100% - 7.6rem);
 	}
 	.acabados-decir {
 		position: relative;
+		z-index: 1;
 		display: flex;
 		gap: 0.5rem;
 	}
