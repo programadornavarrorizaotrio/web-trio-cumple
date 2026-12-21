@@ -1182,7 +1182,28 @@ const simbolo = imagenTema('cartas', 'simbolo');
 			lienzo.append(copia);
 			document.body.append(lienzo);
 			try {
-				const blob: Blob | null = await toBlob(copia, { pixelRatio: 3, includeQueryParams: true });
+				// En el iPhone (Safari, y cualquier navegador allí) la foto salía vacía: la librería la mete en un SVG
+				// y Safari lo pinta antes de tener la imagen lista. Se pasa la foto a data URL, se espera a que esté
+				// decodificada y se dibuja dos veces: la primera solo sirve para que Safari la tenga cargada.
+				await Promise.all(
+					[...copia.querySelectorAll('img')]
+						.filter((img) => !img.hidden && img.getAttribute('src'))
+						.map(async (img) => {
+							if (!img.src.startsWith('data:')) {
+								const archivo = await (await fetch(img.src, { mode: 'cors' })).blob();
+								img.src = await new Promise<string>((ok, mal) => {
+									const lector = new FileReader();
+									lector.onload = () => ok(lector.result as string);
+									lector.onerror = () => mal(lector.error);
+									lector.readAsDataURL(archivo);
+								});
+							}
+							await img.decode().catch(() => {});
+						}),
+				);
+				const opciones = { pixelRatio: 3, includeQueryParams: true };
+				await toBlob(copia, opciones);
+				const blob: Blob | null = await toBlob(copia, opciones);
 				if (!blob) throw new Error('sin imagen');
 				const nombre = actual.apodo
 					.normalize('NFD')
