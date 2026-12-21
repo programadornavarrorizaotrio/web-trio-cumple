@@ -1,26 +1,26 @@
 {
-	"_nota": "VALORES DE EJEMPLO. Textos de las ediciones anteriores para la sección Recuerdos de /fotos. Lo que se guarde en /admin → Recuerdos manda sobre esto. Las fotos van en src/assets/recuerdos/<edición>/ (ver el LEEME de esa carpeta). fecha: texto libre; si lleva el año (4 cifras), sale en la portada y en el sello de las fotos. datos: hasta 4, valor corto (12) y texto (40).",
+	"_nota": "VALORES DE EJEMPLO. Textos de las ediciones anteriores para la sección Recuerdos de /fotos. Lo que se guarde en /admin → Recuerdos manda sobre esto. Las fotos van en src/assets/recuerdos/<edición>/ (ver el LEEME de esa carpeta). fecha: texto libre; si lleva el año (4 cifras), sale en la portada y en el sello de las fotos. datos: hasta 4 frases libres de hasta 80 letras.",
 	"ediciones": [
 		{
 			"edicion": 1,
 			"fecha": "Febrero 2024",
 			"lugar": "Por confirmar",
 			"lema": "Donde empezó todo",
-			"datos": [{ "valor": "?", "texto": "invitados" }]
+			"datos": []
 		},
 		{
 			"edicion": 2,
 			"fecha": "Febrero 2025",
 			"lugar": "Por confirmar",
 			"lema": "La que nadie recuerda entera",
-			"datos": [{ "valor": "?", "texto": "invitados" }]
+			"datos": []
 		},
 		{
 			"edicion": 3,
 			"fecha": "Febrero 2026",
 			"lugar": "Por confirmar",
 			"lema": "La primera con web",
-			"datos": [{ "valor": "?", "texto": "invitados" }]
+			"datos": []
 		}
 	]
 }

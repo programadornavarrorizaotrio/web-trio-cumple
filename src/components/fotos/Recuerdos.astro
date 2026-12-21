@@ -65,7 +65,7 @@ const selloDe = (fecha: string) => {
 };
 
 // Mismas clases que pinta recuerdos.ts en el navegador al llegar los textos de /admin
-const claseDato = 'min-w-0 flex-1 px-1 py-2';
+const claseDato = 'dato';
 ---
 
 <section data-recuerdos class="mt-3 overflow-hidden rounded-[3px] border border-[#c5d3e2] bg-white text-[13px] leading-snug" aria-labelledby="recuerdos-titulo">
@@ -133,12 +133,9 @@ const claseDato = 'min-w-0 flex-1 px-1 py-2';
 					</div>
 				</div>
 
-				<ul data-datos hidden={e.textos.datos.length === 0} class="datos flex border-t border-[#e3e9f0] text-center text-[11px]">
+				<ul data-datos hidden={e.textos.datos.length === 0} class="space-y-1.5 border-t border-[#e3e9f0] px-3 py-2.5 text-[13px] text-tinta">
 					{e.textos.datos.map((d) => (
-						<li class={claseDato}>
-							<b class="block text-[17px] leading-tight text-tinta">{d.valor}</b>
-							<span class="text-tinta-suave">{d.texto}</span>
-						</li>
+						<li class={claseDato}>{d}</li>
 					))}
 				</ul>
 
@@ -238,14 +235,8 @@ const claseDato = 'min-w-0 flex-1 px-1 py-2';
 			datos.replaceChildren(
 				...r.datos.map((d) => {
 					const li = document.createElement('li');
-					li.className = 'min-w-0 flex-1 px-1 py-2';
-					const b = document.createElement('b');
-					b.className = 'block text-[17px] leading-tight text-tinta';
-					b.textContent = d.valor;
-					const s = document.createElement('span');
-					s.className = 'text-tinta-suave';
-					s.textContent = d.texto;
-					li.append(b, s);
+					li.className = 'dato';
+					li.textContent = d;
 					return li;
 				}),
 			);
@@ -440,8 +431,19 @@ const claseDato = 'min-w-0 flex-1 px-1 py-2';
 		-webkit-text-stroke: 0;
 		margin-left: 1px;
 	}
-	.datos :global(li + li) {
-		border-left: 1px solid #e3e9f0;
+	/* Cada dato curioso, con un rombo del color de la edición (también los que pinta el script) */
+	.album :global(.dato) {
+		position: relative;
+		padding-left: 1.1rem;
+		overflow-wrap: anywhere;
+	}
+	.album :global(.dato)::before {
+		content: '◆';
+		position: absolute;
+		left: 0;
+		top: 0.05em;
+		font-size: 0.75em;
+		color: var(--color);
 	}
 	.polaroid {
 		transform: rotate(var(--giro));

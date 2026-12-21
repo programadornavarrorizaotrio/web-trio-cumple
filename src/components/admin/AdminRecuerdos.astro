@@ -49,20 +49,17 @@ const chip =
 		<label class="block text-sm font-bold">Lema<input name="lema" maxlength={MAX.lema} placeholder="Donde empezó todo" class={campo} /></label>
 
 		<fieldset>
-			<legend class="text-sm font-bold">Datos curiosos <span class="font-normal text-tinta-suave">(hasta {MAX.datos})</span></legend>
+			<legend class="text-sm font-bold">Datos curiosos <span class="font-normal text-tinta-suave">(hasta {MAX.datos}, lo que quieras)</span></legend>
 			<div class="mt-1 space-y-2">
 				{
 					Array.from({ length: MAX.datos }, (_, i) => (
-						<div class="flex gap-2">
-							<input name="valor" maxlength={MAX.valor} placeholder={['43', '12 kg', '4:30', '1'][i]} aria-label={`Dato ${i + 1}: cifra`} class={campo + ' mt-0 w-24 shrink-0'} />
-							<input
-								name="texto"
-								maxlength={MAX.texto}
-								placeholder={['invitados', 'de hielo', 'hora del último baile', 'vecino enfadado'][i]}
-								aria-label={`Dato ${i + 1}: qué es`}
-								class={campo + ' mt-0'}
-							/>
-						</div>
+						<input
+							name="dato"
+							maxlength={MAX.dato}
+							placeholder={['Se rompió la mesa de ping-pong', 'Último baile a las 4:30', '43 invitados', 'Un vecino enfadado'][i]}
+							aria-label={`Dato curioso ${i + 1}`}
+							class={campo + ' mt-0'}
+						/>
 					))
 				}
 			</div>
