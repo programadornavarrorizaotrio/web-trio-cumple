@@ -2,7 +2,7 @@
 // cada invitado elige la que luce en el álbum. Los estilos, en acabados.css; la base, en …_acabados.sql.
 import { rpcConClave, usaBD } from '../../lib/rpc';
 
-export type AcabadoId = 'holo' | 'arcoiris' | 'dorado' | 'empapado' | 'n67' | 'fantasma' | 'ahumado' | 'vomitado';
+export type AcabadoId = 'holo' | 'arcoiris' | 'dorado' | 'empapado' | 'n67' | 'fantasma' | 'ahumado' | 'vomitado' | 'registro67';
 
 export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	holo: { titulo: 'Holográfico', logro: 'Por llegar a Oro en la liga.' },
@@ -13,6 +13,7 @@ export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	fantasma: { titulo: 'Fantasma', logro: 'Por saber la palabra secreta.' },
 	ahumado: { titulo: 'Ahumada', logro: 'Por reservar en el estanco. Si anulas la reserva, se esfuma.' },
 	vomitado: { titulo: 'Vomitada', logro: 'Por poner a enriquIA en modo six seven. Ahora límpialo tú.' },
+	registro67: { titulo: 'Registro 67', logro: 'Por ser la persona número 67 en registrarse. Solo hay una.' },
 };
 
 /** Rangos que desbloquean un acabado (para avisar al subir) */
@@ -105,4 +106,15 @@ export async function decirPalabra(palabra: string): Promise<boolean> {
 /** RPC `vomitar_rana(clave)`: easter egg de enriquIA en modo six seven. Devuelve si es la primera vez. */
 export async function vomitarRana(): Promise<boolean> {
 	return usaBD() ? rpcConClave<boolean>('vomitar_rana') : darDemo('vomitado');
+}
+
+/**
+ * RPC `premio_67(clave)`: si quien acaba de registrarse ha sido el número 67 (el acabado ya se lo ha dado la base al
+ * registrarse). En las pruebas sin base de datos, solo si `localStorage['trio-demo-67']` es '1'.
+ */
+export async function premio67(): Promise<boolean> {
+	if (usaBD()) return rpcConClave<boolean>('premio_67');
+	if (localStorage.getItem('trio-demo-67') !== '1') return false;
+	darDemo('registro67');
+	return true;
 }
