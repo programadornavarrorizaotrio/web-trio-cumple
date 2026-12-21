@@ -3,10 +3,12 @@ import { Image } from 'astro:assets';
 import productos from '../../data/estanco.json';
 import fiesta from '../../data/fiesta.json';
 import Advertencia from '../common/Advertencia.astro';
+import estanquero from '../../assets/mascota/estanco.png';
 import { euros } from './datos';
 
 // Estanco de Purias: productos reales con precio de estanco. Cada invitado llena su carrito (hasta
 // MAX_POR_PRODUCTO de cada producto) y confirma la reserva; el estanquero lo lleva a la fiesta y allí se paga.
+// Se puede ver como estantería o como máquina de tabaco; las dos llenan el mismo carrito.
 const categorias = [
 	['todo', 'Todo'],
 	['cigarrillos', 'Cigarrillos'],
@@ -36,19 +38,71 @@ const mapaEmbed = `https://maps.google.com/maps?q=${encodeURIComponent(MAPA)}&z=
 const mapaEnlace = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(MAPA)}`;
 
 const precio = (n: number) => (n === 0 ? 'Gratis' : euros(n));
-
+// "¡Tirado!" para lo que cuesta menos de esto
+const BARATO = 3;
+// Botón de la máquina: fila (letra) y columna, como en las de los bares
+const codigo = (i: number) => `${String.fromCharCode(65 + Math.floor(i / 4))}${(i % 4) + 1}`;
+// Los tres escalones del podio, en el orden en que se ven (2º, 1º, 3º)
+const podio = [
+	{ puesto: 2, alto: 'h-10' },
+	{ puesto: 1, alto: 'h-14' },
+	{ puesto: 3, alto: 'h-7' },
+];
 ---
 
 <div data-estanco data-cierre={fiesta.estanco.cierreReservas}>
 	<!-- Rótulo -->
-	<div class="relative mb-5 rounded-lg border-4 border-amarillo bg-granate-oscuro px-4 py-3 text-center shadow-chapa">
+	<div class="relative mb-4 rounded-lg border-4 border-amarillo bg-granate-oscuro px-4 py-3 text-center shadow-chapa">
+		<button
+			type="button"
+			data-sonido
+			aria-pressed="true"
+			aria-label="Sonido"
+			class="absolute right-1.5 top-1.5 grid size-9 place-items-center rounded-full text-base active:bg-crema/10"
+		>
+			🔊
+		</button>
 		<p class="rotulo text-3xl text-amarillo">Tabacos Purias</p>
 		<p class="mt-1 text-xs font-bold text-crema/80">Purias · Lorca (Murcia) · Envío gratis a la fiesta</p>
+		<p data-cuenta-atras hidden class="est-cuenta mx-auto mt-2 w-fit rounded-full px-3 py-1 text-xs font-black"></p>
+	</div>
+
+	<!-- Mostrador: el estanquero saluda y comenta lo que pides -->
+	<div class="mb-5 flex items-end gap-2">
+		<Image src={estanquero} alt="El estanquero, una rana con corbata detrás del mostrador" widths={[96, 192]} sizes="96px" class="w-24 shrink-0" />
+		<p data-mostrador aria-live="polite" class="est-bocadillo mb-8 max-w-md flex-1 rounded-2xl px-3 py-2 text-sm font-bold leading-snug">¿Qué te pongo?</p>
 	</div>
 
 	<p data-aviso-cerrado hidden class="mb-4 rounded border-2 border-amarillo px-4 py-3 text-center text-sm font-bold">
 		🔒 Reservas cerradas: el estanquero ya ha hecho el pedido en Purias. Lo que tengas reservado te lo lleva a la fiesta.
 	</p>
+
+	<!-- Lo más pedido -->
+	<section data-podio hidden class="mb-5 rounded-lg border-2 border-amarillo bg-granate-oscuro px-3 pb-0 pt-3 shadow-chapa" aria-labelledby="podio-titulo">
+		<h2 id="podio-titulo" class="rotulo text-center text-xl text-amarillo">🔥 Lo más pedido</h2>
+		<ol class="mx-auto mt-3 grid max-w-sm grid-cols-3 items-end gap-2">
+			{
+				podio.map(({ puesto, alto }) => (
+					<li data-puesto={puesto} hidden class:list={['flex flex-col items-center text-center', { 'order-1': puesto === 2, 'order-2': puesto === 1, 'order-3': puesto === 3 }]}>
+						<button type="button" data-podio-ir class="flex w-full flex-col items-center">
+							<img data-podio-img alt="" class:list={['aspect-[4/5] rounded-sm object-cover shadow-chapa', puesto === 1 ? 'w-full' : 'w-4/5']} />
+							<span data-podio-nombre class="mt-1 line-clamp-2 text-[0.7rem] font-bold leading-tight" />
+							<span class="text-[0.65rem] text-crema/70">
+								<span data-podio-n /> reservadas
+							</span>
+						</button>
+						<span class:list={['rotulo mt-1 grid w-full place-items-center rounded-t bg-amarillo text-xl text-granate-oscuro', alto]}>{puesto}º</span>
+					</li>
+				))
+			}
+		</ol>
+	</section>
+
+	<!-- Cómo ver el estanco -->
+	<div role="group" aria-label="Cómo ver el estanco" class="mb-3 grid grid-cols-2 gap-1 rounded-full border-2 border-amarillo/50 p-1 sm:max-w-sm">
+		<button type="button" data-vista="estanteria" aria-pressed="true" class="rounded-full py-1.5 text-[0.8rem] font-black aria-pressed:bg-amarillo aria-pressed:text-granate-oscuro">🗄️ Estantería</button>
+		<button type="button" data-vista="maquina" aria-pressed="false" class="rounded-full py-1.5 text-[0.8rem] font-black aria-pressed:bg-amarillo aria-pressed:text-granate-oscuro">🎰 Máquina</button>
+	</div>
 
 	<!-- Filtros -->
 	{conFiltros && (<div
@@ -69,16 +123,25 @@ const precio = (n: number) => (n === 0 ? 'Gratis' : euros(n));
 		}
 	</div>)}
 
-	<!-- Productos -->
-	<ul class="mt-5 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-5">
+	<!-- Estantería -->
+	<ul data-vista-estanteria class="mt-5 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-5">
 		{
 			catalogo.map((p) => {
 				const nombre = `${p.marca} ${p.nombre}`;
 				return (
-					<li data-producto={p.slug} data-categoria={p.categoria} data-precio={p.precio} data-nombre={nombre} class="flex flex-col">
+					<li
+						data-producto={p.slug}
+						data-categoria={p.categoria}
+						data-precio={p.precio}
+						data-nombre={nombre}
+						data-nuevo={p.nuevo ? '' : undefined}
+						data-tirado={p.precio > 0 && p.precio < BARATO ? '' : undefined}
+						class="flex scroll-mt-24 flex-col"
+					>
 						<article class="rounded-lg border-2 border-amarillo bg-granate-oscuro p-1.5 shadow-chapa">
-							<div class="relative aspect-[4/5] overflow-hidden rounded-sm bg-granate">
+							<div data-foto class="relative aspect-[4/5] overflow-hidden rounded-sm bg-granate">
 								<Image src={p.foto} alt={nombre} widths={[240, 480]} sizes="(min-width: 1024px) 18vw, (min-width: 640px) 30vw, 45vw" class="size-full object-cover" />
+								<span data-pegatina hidden class="est-pegatina" />
 								<span
 									data-en-carrito
 									hidden
@@ -126,6 +189,51 @@ const precio = (n: number) => (n === 0 ? 'Gratis' : euros(n));
 		}
 	</ul>
 
+	<!-- Máquina de tabaco -->
+	<div data-vista-maquina hidden class="mx-auto mt-5 max-w-md">
+		<div class="est-maquina rounded-2xl p-3">
+			<p class="est-neon rotulo text-center text-4xl" aria-hidden="true">TABACO</p>
+			<div class="est-cristal relative mt-3 rounded-md p-2">
+				<div class="grid grid-cols-4 gap-x-1.5 gap-y-3">
+					{
+						catalogo.map((p, i) => (
+							<button
+								type="button"
+								data-ranura={p.slug}
+								data-categoria={p.categoria}
+								class="est-ranura flex flex-col items-center disabled:cursor-not-allowed"
+								aria-label={`${codigo(i)}: sacar ${p.marca} ${p.nombre}, ${precio(p.precio)}`}
+							>
+								<span class="relative block aspect-[4/5] w-full overflow-hidden rounded-sm">
+									<Image src={p.foto} alt="" widths={[120, 240]} sizes="(min-width: 640px) 100px, 22vw" class="size-full object-cover" />
+									<span data-ranura-n hidden class="absolute right-0.5 top-0.5 grid size-5 place-items-center rounded-full bg-amarillo text-[0.6rem] font-black text-granate-oscuro" />
+									<span class="est-lleno" aria-hidden="true">Máx.</span>
+								</span>
+								<span class="est-etiqueta mt-1 w-full rounded-sm px-0.5 py-0.5 text-center text-[0.6rem] font-black leading-tight">
+									<span class="block text-granate">{codigo(i)}</span>
+									{precio(p.precio)}
+								</span>
+								<span class="est-tirador mt-1.5 h-2 w-7 rounded-full" aria-hidden="true" />
+							</button>
+						))
+					}
+				</div>
+				<p data-fuera-servicio hidden class="absolute inset-x-4 top-1/3 -rotate-6 rounded border-4 border-amarillo bg-granate-oscuro px-3 py-2 text-center text-lg font-black uppercase text-amarillo shadow-chapa">
+					Fuera de servicio<span class="block text-xs normal-case">El pedido ya está hecho</span>
+				</p>
+			</div>
+			<div class="mt-3 flex items-stretch gap-3">
+				<button type="button" data-bandeja class="est-bandeja relative h-20 flex-1 overflow-hidden rounded-md text-left" aria-label="Recoger el tabaco: ver el carrito">
+					<span class="absolute left-2 top-1.5 text-[0.6rem] font-black uppercase tracking-widest text-crema/50">Recoja aquí su tabaco ↓</span>
+				</button>
+				<div class="est-monedero flex w-16 flex-col items-center justify-center gap-1 rounded-md p-1.5 text-center" aria-hidden="true">
+					<span class="h-6 w-1.5 rounded-full bg-black/70"></span>
+					<span class="text-[0.5rem] font-black uppercase leading-tight text-tinta">Se paga en la fiesta</span>
+				</div>
+			</div>
+		</div>
+	</div>
+
 	<!-- Mapa del estanco -->
 	<section class="mx-auto mt-8 max-w-md rounded-lg border-2 border-amarillo bg-granate-oscuro p-2 shadow-chapa" aria-labelledby="estanco-mapa">
 		<div class="flex items-center justify-between gap-2 px-1 pb-2">
@@ -141,24 +249,33 @@ const precio = (n: number) => (n === 0 ? 'Gratis' : euros(n));
 		></iframe>
 	</section>
 
-	<!-- Barra del carrito, fija abajo -->
-	<button
-		type="button"
-		data-abrir-carrito
-		hidden
-		class="sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] mt-6 flex w-full items-center justify-between gap-3 rounded-lg bg-amarillo px-4 py-3 text-left text-granate-oscuro shadow-chapa"
-	>
-		<span class="flex items-center gap-3">
-			<span class="relative text-2xl" aria-hidden="true">
-				🛒<span data-b-unidades class="absolute -right-2 -top-1 grid size-5 place-items-center rounded-full bg-granate text-[0.65rem] font-black text-amarillo"></span>
+	<!-- Abajo y fijo: el estanquero comenta y la barra del carrito -->
+	<div class="sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mt-6">
+		<!-- A la izquierda: a la derecha está el botón de la IA -->
+		<div data-globo hidden aria-hidden="true" class="absolute bottom-full left-0 mb-2 flex max-w-[17rem] items-end gap-1.5">
+			<span class="block size-12 shrink-0 overflow-hidden rounded-full border-2 border-amarillo bg-granate-oscuro">
+				<Image src={estanquero} alt="" widths={[128]} sizes="128px" style="width: 230%; max-width: none; transform: translate(-27%, 2%)" />
 			</span>
-			<span>
-				<span data-b-estado class="block text-[0.65rem] font-black uppercase tracking-[0.2em]"></span>
-				<span class="font-bold">Ver carrito</span>
+			<p data-globo-texto class="est-globo rounded-2xl px-3 py-2 text-sm font-bold leading-snug shadow-chapa"></p>
+		</div>
+		<button
+			type="button"
+			data-abrir-carrito
+			hidden
+			class="flex w-full items-center justify-between gap-3 rounded-lg bg-amarillo py-3 pl-4 pr-[4.75rem] text-left text-granate-oscuro shadow-chapa"
+		>
+			<span class="flex items-center gap-3">
+				<span class="relative text-2xl" aria-hidden="true">
+					🛒<span data-b-unidades class="absolute -right-2 -top-1 grid size-5 place-items-center rounded-full bg-granate text-[0.65rem] font-black text-amarillo"></span>
+				</span>
+				<span>
+					<span data-b-estado class="block whitespace-nowrap text-[0.65rem] font-black uppercase tracking-wider"></span>
+					<span class="font-bold">Ver carrito</span>
+				</span>
 			</span>
-		</span>
-		<span data-b-total class="rotulo text-2xl"></span>
-	</button>
+			<span data-b-total class="rotulo text-2xl"></span>
+		</button>
+	</div>
 
 	<!-- Carrito -->
 	<dialog
@@ -197,6 +314,34 @@ const precio = (n: number) => (n === 0 ? 'Gratis' : euros(n));
 			>
 				Confirmar reserva
 			</button>
+			<button type="button" data-ver-ticket hidden class="mt-2 h-11 w-full rounded-lg border-2 border-granate font-black text-granate active:bg-granate/10">🧾 Ver mi ticket</button>
+		</div>
+	</dialog>
+
+	<!-- Ticket de la reserva -->
+	<dialog data-ticket aria-labelledby="ticket-titulo" class="est-ticket-dialogo m-auto w-[min(21rem,calc(100%-2rem))] bg-transparent p-0 backdrop:bg-black/75">
+		<div data-ticket-papel class="est-ticket px-5 pb-7 pt-7 text-[0.8rem] leading-snug">
+			<p id="ticket-titulo" class="text-center text-base font-black tracking-[0.2em]">TABACOS PURIAS</p>
+			<p class="text-center text-[0.7rem]">Expendeduría nº 300311<br />Purias · Lorca (Murcia)</p>
+			<p class="est-raya" aria-hidden="true"></p>
+			<dl class="space-y-0.5">
+				<div class="flex justify-between gap-2"><dt>Ticket</dt><dd data-t-numero></dd></div>
+				<div class="flex justify-between gap-2"><dt>Fecha</dt><dd data-t-fecha></dd></div>
+				<div class="flex justify-between gap-2"><dt>Cliente</dt><dd data-t-cliente class="truncate"></dd></div>
+			</dl>
+			<p class="est-raya" aria-hidden="true"></p>
+			<ul data-t-lineas class="space-y-1.5"></ul>
+			<p class="est-raya" aria-hidden="true"></p>
+			<div class="flex justify-between gap-2 text-[0.7rem]"><span>Artículos</span><span data-t-unidades></span></div>
+			<div class="flex justify-between gap-2 text-lg font-black"><span>TOTAL</span><span data-t-total></span></div>
+			<p class="mt-1 text-[0.7rem]">Pago: en mano, en la fiesta<br />Entrega: el estanquero, en su coche</p>
+			<div data-t-barras class="mt-4 flex h-12 justify-center" aria-hidden="true"></div>
+			<p data-t-codigo class="mt-0.5 text-center text-[0.65rem] tracking-[0.35em]"></p>
+			<p class="mt-3 text-center text-[0.7rem] font-bold">*** GRACIAS POR SU VISITA ***<br />Fumar mata. La fiesta, no.</p>
+		</div>
+		<div class="mt-3 flex gap-2">
+			<button type="button" data-t-compartir class="h-11 flex-1 rounded-lg bg-amarillo font-black text-granate-oscuro shadow-chapa-amarillo active:translate-y-0.5 active:shadow-none">Compartir</button>
+			<button type="button" data-t-cerrar class="h-11 flex-1 rounded-lg bg-crema font-bold text-granate-oscuro active:translate-y-0.5">Cerrar</button>
 		</div>
 	</dialog>
 </div>
@@ -216,43 +361,254 @@ const precio = (n: number) => (n === 0 ? 'Gratis' : euros(n));
 	</li>
 </template>
 
+<style is:global>
+	/* Cuenta atrás del pedido, en el rótulo. Roja y latiendo la última semana. */
+	.est-cuenta {
+		background: color-mix(in srgb, var(--color-amarillo) 18%, transparent);
+		color: var(--color-amarillo);
+	}
+	.est-cuenta[data-urgente] {
+		background: #dc2626;
+		color: #fff;
+		animation: est-latido 1.2s ease-in-out infinite;
+	}
+	@keyframes est-latido {
+		50% {
+			transform: scale(1.05);
+		}
+	}
+
+	/* Bocadillos del estanquero: en el mostrador (cola a la izquierda) y abajo (cola a la derecha) */
+	.est-bocadillo,
+	.est-globo {
+		position: relative;
+		background: var(--color-crema);
+		color: var(--color-tinta);
+	}
+	.est-bocadillo::before,
+	.est-globo::before {
+		content: '';
+		position: absolute;
+		bottom: 0.75rem;
+		border: 8px solid transparent;
+	}
+	.est-bocadillo::before {
+		left: -14px;
+		border-right-color: var(--color-crema);
+	}
+	.est-globo::before {
+		left: -14px;
+		border-right-color: var(--color-crema);
+	}
+
+	/* Pegatinas sobre la foto: lo más pedido, lo nuevo y lo barato */
+	.est-pegatina {
+		position: absolute;
+		left: 0.25rem;
+		top: 0.35rem;
+		transform: rotate(-8deg);
+		border-radius: 0.25rem;
+		padding: 0.15rem 0.4rem;
+		font-size: 0.62rem;
+		font-weight: 900;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		box-shadow: 0 2px 0 rgb(0 0 0 / 0.35);
+	}
+	.est-pegatina[data-tipo='top'] {
+		background: var(--color-amarillo);
+		color: var(--color-granate-oscuro);
+	}
+	.est-pegatina[data-tipo='nuevo'] {
+		background: #16a34a;
+		color: #fff;
+	}
+	.est-pegatina[data-tipo='tirado'] {
+		background: #fff;
+		color: #c8102e;
+		outline: 1.5px dashed #c8102e;
+		outline-offset: -3px;
+	}
+
+	/* Máquina de tabaco de bar */
+	.est-maquina {
+		background: linear-gradient(160deg, #8e3345, #561a26 55%, #3d111a);
+		border: 6px solid #bdbdbd;
+		box-shadow:
+			inset 0 0 0 2px rgb(255 255 255 / 0.25),
+			0 8px 0 #2a0c12,
+			0 14px 28px rgb(0 0 0 / 0.45);
+	}
+	.est-neon {
+		color: #fff3c4;
+		text-shadow:
+			0 0 4px #ffd36b,
+			0 0 12px #f0bc44,
+			0 0 26px #f08a44;
+		animation: est-parpadeo 7s infinite;
+	}
+	@keyframes est-parpadeo {
+		0%,
+		90%,
+		93%,
+		96%,
+		100% {
+			opacity: 1;
+		}
+		91.5% {
+			opacity: 0.35;
+		}
+		94.5% {
+			opacity: 0.6;
+		}
+	}
+	.est-cristal {
+		background: linear-gradient(135deg, #1b0b0e, #2a1116);
+		box-shadow: inset 0 4px 14px rgb(0 0 0 / 0.7);
+	}
+	.est-cristal::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		pointer-events: none;
+		background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.08) 38%, transparent 46%, transparent 62%, rgb(255 255 255 / 0.05) 68%, transparent 74%);
+	}
+	.est-etiqueta {
+		background: var(--color-crema);
+		color: var(--color-tinta);
+	}
+	.est-tirador {
+		background: linear-gradient(#f2f2f2, #9a9a9a);
+		box-shadow: 0 2px 0 #4a4a4a;
+		transition: transform 80ms;
+	}
+	.est-ranura:not(:disabled):active .est-tirador {
+		transform: translateY(2px);
+		box-shadow: none;
+	}
+	.est-ranura:disabled {
+		opacity: 0.55;
+	}
+	.est-lleno {
+		position: absolute;
+		inset: auto 0 18% 0;
+		display: none;
+		transform: rotate(-12deg);
+		background: var(--color-granate);
+		color: var(--color-amarillo);
+		font-size: 0.6rem;
+		font-weight: 900;
+		text-align: center;
+		text-transform: uppercase;
+	}
+	.est-ranura[data-lleno] .est-lleno {
+		display: block;
+	}
+	.est-bandeja {
+		background: linear-gradient(#0b0405, #2a1116);
+		box-shadow: inset 0 8px 12px rgb(0 0 0 / 0.85);
+	}
+	.est-en-bandeja {
+		position: absolute;
+		bottom: 0.3rem;
+		width: 2.3rem;
+		aspect-ratio: 4 / 5;
+		object-fit: cover;
+		border-radius: 2px;
+		transform: rotate(var(--giro, 80deg));
+		box-shadow: 0 2px 5px rgb(0 0 0 / 0.7);
+	}
+	.est-monedero {
+		background: linear-gradient(#e6e6e6, #a9a9a9);
+		box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.5);
+	}
+
+	/* Ticket de papel con los bordes en zigzag */
+	.est-ticket-dialogo {
+		max-height: 94dvh;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+	.est-ticket {
+		--diente: 12px;
+		background: #fffdf6;
+		color: #1f1f1f;
+		font-family: ui-monospace, 'Cascadia Mono', 'Courier New', monospace;
+		-webkit-mask:
+			conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--diente) 51% repeat-x,
+			conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--diente) 51% repeat-x;
+		mask:
+			conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--diente) 51% repeat-x,
+			conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--diente) 51% repeat-x;
+	}
+	.est-raya {
+		margin: 0.6rem 0;
+		border-top: 1.5px dashed #1f1f1f;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.est-cuenta[data-urgente],
+		.est-neon {
+			animation: none;
+		}
+	}
+</style>
+
 <script>
 	import { estadoEstanco, confirmarReserva, euros, MAX_POR_PRODUCTO, type Cantidades, type EstadoEstanco } from './datos';
-	import { EXIGIR_REGISTRO } from '../registro/sesion';
+	import { EXIGIR_REGISTRO, invitadoActual } from '../registro/sesion';
+	import { sonidos, vibrar, sinMovimiento, sonidoActivo, ponerSonido } from './efectos';
+	import { frase, fraseAlAnadir } from './frases';
+
+	type Origen = 'estanteria' | 'maquina' | 'carrito';
+	type Vista = 'estanteria' | 'maquina';
 
 	const raiz = document.querySelector<HTMLElement>('[data-estanco]')!;
 	const productos = [...raiz.querySelectorAll<HTMLElement>('[data-producto]')];
 	const porSlug = new Map(productos.map((li) => [li.dataset.producto!, li]));
+	const ranuras = [...raiz.querySelectorAll<HTMLButtonElement>('[data-ranura]')];
+	const porRanura = new Map(ranuras.map((r) => [r.dataset.ranura!, r]));
 	const barra = raiz.querySelector<HTMLButtonElement>('[data-abrir-carrito]')!;
 	const dialogo = raiz.querySelector<HTMLDialogElement>('[data-carrito]')!;
 	const confirmar = dialogo.querySelector<HTMLButtonElement>('[data-confirmar]')!;
+	const verTicket = dialogo.querySelector<HTMLButtonElement>('[data-ver-ticket]')!;
 	const mensaje = dialogo.querySelector<HTMLElement>('[data-c-mensaje]')!;
 	const plantilla = document.querySelector<HTMLTemplateElement>('[data-plantilla-linea]')!.content.firstElementChild!;
+	const bandeja = raiz.querySelector<HTMLButtonElement>('[data-bandeja]')!;
+	const invitado = invitadoActual();
 
 	const precio = (n: number) => (n === 0 ? 'Gratis' : euros(n));
 
 	// El carrito es un borrador en el móvil; la reserva solo cuenta al confirmar
 	const CLAVE_CARRITO = 'trio-estanco-carrito';
-	const leerCarrito = (): Cantidades | null => {
+	const CLAVE_VISTA = 'trio-estanco-vista';
+	const CLAVE_TICKET = 'trio-estanco-ticket';
+	const leer = <T,>(clave: string): T | null => {
 		try {
-			return JSON.parse(localStorage.getItem(CLAVE_CARRITO) ?? 'null');
+			return JSON.parse(localStorage.getItem(clave) ?? 'null');
 		} catch {
 			return null;
 		}
 	};
-	const guardarCarrito = () => {
+	const guardar = (clave: string, valor: unknown) => {
 		try {
-			localStorage.setItem(CLAVE_CARRITO, JSON.stringify(carrito));
+			localStorage.setItem(clave, JSON.stringify(valor));
 		} catch {}
 	};
+	const guardarCarrito = () => guardar(CLAVE_CARRITO, carrito);
 
 	// Cierre de reservas (en pruebas se puede forzar con ?estanco=cerrado)
 	const forzado = new URLSearchParams(location.search).get('estanco') === 'cerrado' && (import.meta.env.DEV || !EXIGIR_REGISTRO);
-	const cerrado = forzado || Date.now() > new Date(raiz.dataset.cierre!).getTime();
+	const cierre = new Date(raiz.dataset.cierre!).getTime();
+	const cerrado = forzado || Date.now() > cierre;
 	raiz.querySelector<HTMLElement>('[data-aviso-cerrado]')!.hidden = !cerrado;
+	raiz.querySelector<HTMLElement>('[data-fuera-servicio]')!.hidden = !cerrado;
 
 	let estado: EstadoEstanco = await estadoEstanco();
-	let carrito: Cantidades = (!cerrado && leerCarrito()) || { ...estado.mias };
+	let carrito: Cantidades = (!cerrado && leer<Cantidades>(CLAVE_CARRITO)) || { ...estado.mias };
+	/** Puesto (1-3) de los productos más pedidos */
+	let puestos = new Map<string, number>();
 
 	const limpio = (c: Cantidades) => Object.fromEntries(Object.entries(c).filter(([s, n]) => n > 0 && porSlug.has(s)));
 	const iguales = (a: Cantidades, b: Cantidades) => {
@@ -260,20 +616,188 @@ const precio = (n: number) => (n === 0 ? 'Gratis' : euros(n));
 		return Object.keys(x).length === Object.keys(y).length && Object.entries(x).every(([s, n]) => y[s] === n);
 	};
 
-	function cambiar(slug: string, d: number) {
-		if (cerrado) return;
-		const n = Math.min(MAX_POR_PRODUCTO, Math.max(0, (carrito[slug] ?? 0) + d));
+	// --- El estanquero habla -----------------------------------------------------------------------------
+	const mostrador = raiz.querySelector<HTMLElement>('[data-mostrador]')!;
+	const globo = raiz.querySelector<HTMLElement>('[data-globo]')!;
+	const globoTexto = globo.querySelector<HTMLElement>('[data-globo-texto]')!;
+	let callarse: number | undefined;
+
+	function decir(texto: string) {
+		mostrador.textContent = texto;
+		globoTexto.textContent = texto;
+		globo.hidden = false;
+		if (!sinMovimiento())
+			globo.animate([{ opacity: 0, transform: 'translateY(8px) scale(0.95)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' });
+		clearTimeout(callarse);
+		callarse = window.setTimeout(() => (globo.hidden = true), 3500);
+	}
+
+	const nombrePila = invitado?.nombre.split(' ')[0];
+	mostrador.textContent = cerrado ? frase('cerrado') : `¡Buenas${nombrePila ? `, ${nombrePila}` : ''}! ${frase('bienvenida')}`;
+
+	// --- Sonido -------------------------------------------------------------------------------------------
+	const botonSonido = raiz.querySelector<HTMLButtonElement>('[data-sonido]')!;
+	const pintarSonido = () => {
+		const activo = sonidoActivo();
+		botonSonido.textContent = activo ? '🔊' : '🔇';
+		botonSonido.setAttribute('aria-pressed', String(activo));
+	};
+	botonSonido.addEventListener('click', () => {
+		ponerSonido(!sonidoActivo());
+		pintarSonido();
+		sonidos.anadir();
+	});
+	pintarSonido();
+
+	// --- Cuenta atrás del pedido ----------------------------------------------------------------------------
+	const cuenta = raiz.querySelector<HTMLElement>('[data-cuenta-atras]')!;
+	function pintarCuenta() {
+		const falta = cierre - Date.now();
+		cuenta.hidden = cerrado || falta <= 0;
+		if (cuenta.hidden) return;
+		const dias = Math.floor(falta / 864e5);
+		const horas = Math.floor((falta % 864e5) / 36e5);
+		const minutos = Math.floor((falta % 36e5) / 6e4);
+		cuenta.toggleAttribute('data-urgente', dias < 7);
+		cuenta.textContent =
+			dias >= 2
+				? `⏳ El estanquero hace el pedido en ${dias} días`
+				: dias === 1
+					? `⏳ ¡El pedido se cierra mañana! Quedan ${24 + horas} h`
+					: `⏳ ¡Último día! Quedan ${horas} h ${minutos} min`;
+	}
+	pintarCuenta();
+	setInterval(pintarCuenta, 30_000);
+
+	// --- Animaciones --------------------------------------------------------------------------------------
+	const POP = [{ transform: 'scale(0.4)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }];
+
+	function menearBarra() {
+		if (barra.hidden || sinMovimiento()) return;
+		barra.animate([{ transform: 'none' }, { transform: 'translateY(-5px) rotate(-1deg)' }, { transform: 'translateY(0) rotate(1deg)' }, { transform: 'none' }], { duration: 380 });
+		barra.querySelector('[data-b-unidades]')?.animate(POP, { duration: 320, easing: 'ease-out' });
+	}
+
+	function sacudir(el: Element | null | undefined) {
+		if (!el || sinMovimiento()) return;
+		el.animate([{ transform: 'none' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(-3px)' }, { transform: 'none' }], { duration: 300 });
+	}
+
+	/** Reacción al añadir desde la estantería o el carrito */
+	function reaccionar(slug: string) {
+		sonidos.anadir();
+		vibrar(12);
+		if (sinMovimiento()) return;
+		const li = porSlug.get(slug)!;
+		li.querySelector('[data-foto]')!.animate([{ transform: 'none' }, { transform: 'scale(1.06) rotate(-1.5deg)' }, { transform: 'none' }], { duration: 320, easing: 'ease-out' });
+		li.querySelector('[data-en-carrito]')!.animate(POP.map((k) => ({ transform: `rotate(12deg) ${k.transform}` })), { duration: 350, easing: 'ease-out' });
+		menearBarra();
+	}
+
+	/** Máquina: la cajetilla sale de su ranura y cae en la bandeja */
+	function caerDeLaMaquina(slug: string) {
+		const img = porRanura.get(slug)!.querySelector('img')!;
+		const dejarEnBandeja = () => {
+			const caida = document.createElement('img');
+			caida.src = img.currentSrc || img.src;
+			caida.alt = '';
+			caida.className = 'est-en-bandeja';
+			caida.style.left = `${8 + Math.random() * 62}%`;
+			caida.style.setProperty('--giro', `${70 + Math.round(Math.random() * 40)}deg`);
+			bandeja.append(caida);
+			const dentro = bandeja.querySelectorAll('.est-en-bandeja');
+			if (dentro.length > 5) dentro[0].remove();
+			if (!sinMovimiento()) bandeja.animate([{ transform: 'none' }, { transform: 'translateY(2px)' }, { transform: 'none' }], { duration: 160 });
+			menearBarra();
+		};
+		const quieta = sinMovimiento();
+		sonidos.caer(quieta ? 0.05 : 0.62);
+		vibrar(quieta ? 25 : [8, 600, 35]);
+		if (quieta) return dejarEnBandeja();
+
+		const desde = img.getBoundingClientRect();
+		const hasta = bandeja.getBoundingClientRect();
+		const volador = document.createElement('img');
+		volador.src = img.currentSrc || img.src;
+		volador.alt = '';
+		Object.assign(volador.style, {
+			position: 'fixed',
+			left: `${desde.left}px`,
+			top: `${desde.top}px`,
+			width: `${desde.width}px`,
+			height: `${desde.height}px`,
+			objectFit: 'cover',
+			borderRadius: '2px',
+			zIndex: '70',
+			pointerEvents: 'none',
+		});
+		document.body.append(volador);
+		const dx = hasta.left + hasta.width / 2 - (desde.left + desde.width / 2);
+		const dy = hasta.top + hasta.height * 0.6 - (desde.top + desde.height / 2);
+		volador.animate(
+			[
+				{ transform: 'none', offset: 0 },
+				{ transform: 'translateY(4px) rotate(-8deg)', offset: 0.2 },
+				{ transform: 'translateY(10px) rotate(6deg)', offset: 0.3 },
+				{ transform: `translate(${dx}px, ${dy}px) rotate(85deg) scale(0.6)`, offset: 1 },
+			],
+			{ duration: 650, easing: 'cubic-bezier(0.55, 0, 1, 0.6)' },
+		).onfinish = () => {
+			volador.remove();
+			dejarEnBandeja();
+		};
+	}
+
+	// --- Carrito ----------------------------------------------------------------------------------------
+	function cambiar(slug: string, d: number, origen: Origen = 'estanteria') {
+		if (cerrado) {
+			sonidos.no();
+			decir(frase('cerrado'));
+			return;
+		}
+		const antes = carrito[slug] ?? 0;
+		const n = Math.min(MAX_POR_PRODUCTO, Math.max(0, antes + d));
+		if (n === antes) {
+			if (d > 0) {
+				sonidos.no();
+				vibrar([20, 40, 20]);
+				sacudir(origen === 'maquina' ? porRanura.get(slug) : porSlug.get(slug)?.querySelector('[data-foto]'));
+				decir(frase('maximo'));
+			}
+			return;
+		}
 		carrito = { ...carrito, [slug]: n };
 		if (!n) delete carrito[slug];
 		mensaje.textContent = '';
 		guardarCarrito();
 		pintar();
+
+		if (d > 0) {
+			if (origen === 'maquina') caerDeLaMaquina(slug);
+			else reaccionar(slug);
+			const li = porSlug.get(slug)!;
+			decir(
+				origen === 'maquina' && Math.random() < 0.3
+					? frase('maquina')
+					: fraseAlAnadir({ slug, categoria: li.dataset.categoria!, precio: Number(li.dataset.precio), cantidad: n, puesto: puestos.get(slug) }),
+			);
+		} else {
+			sonidos.quitar();
+			vibrar(8);
+			decir(Object.keys(limpio(carrito)).length === 0 ? frase('vacio') : frase('quitar'));
+		}
 	}
+
+	const imagenDe = (slug: string) => {
+		const img = porSlug.get(slug)!.querySelector('img')!;
+		return img.currentSrc || img.src;
+	};
 
 	function pintar() {
 		let unidades = 0;
 		let total = 0;
 		const lineas: Element[] = [];
+		const totales = new Map<string, number>();
 
 		for (const li of productos) {
 			const slug = li.dataset.producto!;
@@ -281,6 +805,7 @@ const precio = (n: number) => (n === 0 ? 'Gratis' : euros(n));
 			const p = Number(li.dataset.precio);
 			// Total entre todos = lo de los demás + lo que tengo en el carrito
 			const demas = (estado.totales[slug] ?? 0) - (estado.mias[slug] ?? 0);
+			totales.set(slug, demas + n);
 			li.querySelector('[data-total]')!.textContent = String(demas + n);
 			li.querySelector('[data-cantidad]')!.textContent = String(n);
 			li.querySelector<HTMLButtonElement>('[data-anadir]')!.hidden = n > 0;
@@ -291,6 +816,15 @@ const precio = (n: number) => (n === 0 ? 'Gratis' : euros(n));
 			const insignia = li.querySelector<HTMLElement>('[data-en-carrito]')!;
 			insignia.hidden = n === 0;
 			insignia.textContent = `×${n}`;
+
+			const ranura = porRanura.get(slug);
+			if (ranura) {
+				ranura.disabled = cerrado;
+				ranura.toggleAttribute('data-lleno', n >= MAX_POR_PRODUCTO);
+				const marca = ranura.querySelector<HTMLElement>('[data-ranura-n]')!;
+				marca.hidden = n === 0;
+				marca.textContent = `×${n}`;
+			}
 
 			if (!n) continue;
 			unidades += n;
@@ -306,9 +840,22 @@ const precio = (n: number) => (n === 0 ? 'Gratis' : euros(n));
 			mas.setAttribute('aria-label', `Añadir otro ${li.dataset.nombre}`);
 			menos.disabled = cerrado;
 			mas.disabled = cerrado || n >= MAX_POR_PRODUCTO;
-			menos.addEventListener('click', () => cambiar(slug, -1));
-			mas.addEventListener('click', () => cambiar(slug, 1));
+			menos.addEventListener('click', () => cambiar(slug, -1, 'carrito'));
+			mas.addEventListener('click', () => cambiar(slug, 1, 'carrito'));
 			lineas.push(linea);
+		}
+
+		// Lo más pedido: los tres con más reservas (en empate, el que va antes en el catálogo)
+		const ranking = [...totales].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+		puestos = new Map(ranking.map(([slug], i) => [slug, i + 1]));
+		pintarPodio(ranking);
+		for (const li of productos) {
+			const pegatina = li.querySelector<HTMLElement>('[data-pegatina]')!;
+			const puesto = puestos.get(li.dataset.producto!);
+			const tipo = puesto ? 'top' : li.hasAttribute('data-nuevo') ? 'nuevo' : li.hasAttribute('data-tirado') ? 'tirado' : '';
+			pegatina.hidden = !tipo;
+			pegatina.dataset.tipo = tipo;
+			pegatina.textContent = tipo === 'top' ? `🔥 Top ${puesto}` : tipo === 'nuevo' ? 'Nuevo' : tipo === 'tirado' ? '¡Tirado!' : '';
 		}
 
 		const confirmado = iguales(carrito, estado.mias);
@@ -318,7 +865,7 @@ const precio = (n: number) => (n === 0 ? 'Gratis' : euros(n));
 		barra.hidden = unidades === 0 && !hayReserva;
 		barra.querySelector('[data-b-unidades]')!.textContent = String(unidades);
 		barra.querySelector('[data-b-total]')!.textContent = euros(total);
-		barra.querySelector('[data-b-estado]')!.textContent = cerrado ? 'Tu reserva' : confirmado ? 'Reserva confirmada ✓' : 'Sin confirmar';
+		barra.querySelector('[data-b-estado]')!.textContent = cerrado ? 'Tu reserva' : confirmado ? 'Confirmada ✓' : 'Sin confirmar';
 
 		// Carrito
 		dialogo.querySelector('[data-c-lista]')!.replaceChildren(...lineas);
@@ -328,8 +875,193 @@ const precio = (n: number) => (n === 0 ? 'Gratis' : euros(n));
 		confirmar.hidden = cerrado;
 		confirmar.disabled = confirmado;
 		confirmar.textContent = confirmado ? (hayReserva ? 'Reserva confirmada ✓' : 'Confirmar reserva') : unidades === 0 ? 'Anular mi reserva' : 'Confirmar reserva';
+		verTicket.hidden = !(hayReserva && (confirmado || cerrado));
 	}
 
+	// --- Podio ------------------------------------------------------------------------------------------
+	const seccionPodio = raiz.querySelector<HTMLElement>('[data-podio]')!;
+	function pintarPodio(ranking: [string, number][]) {
+		seccionPodio.hidden = ranking.length === 0;
+		for (const escalon of seccionPodio.querySelectorAll<HTMLElement>('[data-puesto]')) {
+			const entrada = ranking[Number(escalon.dataset.puesto) - 1];
+			escalon.hidden = !entrada;
+			if (!entrada) continue;
+			const [slug, n] = entrada;
+			escalon.dataset.slug = slug;
+			const img = escalon.querySelector<HTMLImageElement>('[data-podio-img]')!;
+			const src = imagenDe(slug);
+			if (img.getAttribute('src') !== src) img.src = src;
+			escalon.querySelector('[data-podio-nombre]')!.textContent = porSlug.get(slug)!.dataset.nombre!;
+			escalon.querySelector('[data-podio-n]')!.textContent = String(n);
+			escalon.querySelector('[data-podio-ir]')!.setAttribute('aria-label', `${escalon.dataset.puesto}º: ${porSlug.get(slug)!.dataset.nombre}, ${n} reservadas. Ir al producto`);
+		}
+	}
+	seccionPodio.querySelectorAll<HTMLElement>('[data-puesto]').forEach((escalon) =>
+		escalon.querySelector('[data-podio-ir]')!.addEventListener('click', () => irA(escalon.dataset.slug!)),
+	);
+
+	// --- Vistas y filtros -------------------------------------------------------------------------------------
+	const estanteria = raiz.querySelector<HTMLElement>('[data-vista-estanteria]')!;
+	const maquina = raiz.querySelector<HTMLElement>('[data-vista-maquina]')!;
+	const botonesVista = [...raiz.querySelectorAll<HTMLButtonElement>('[data-vista]')];
+	let vista: Vista = leer<Vista>(CLAVE_VISTA) === 'maquina' ? 'maquina' : 'estanteria';
+
+	function ponerVista(v: Vista) {
+		vista = v;
+		estanteria.hidden = v !== 'estanteria';
+		maquina.hidden = v !== 'maquina';
+		botonesVista.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vista === v)));
+		guardar(CLAVE_VISTA, v);
+	}
+	botonesVista.forEach((b) =>
+		b.addEventListener('click', () => {
+			ponerVista(b.dataset.vista as Vista);
+			if (vista === 'maquina') decir(frase(cerrado ? 'cerrado' : 'maquina'));
+		}),
+	);
+	ponerVista(vista);
+
+	const botonesFiltro = [...raiz.querySelectorAll<HTMLButtonElement>('[data-filtro]')];
+	function filtrar(valor: string) {
+		const boton = botonesFiltro.find((b) => b.dataset.filtro === valor);
+		botonesFiltro.forEach((b) => b.setAttribute('aria-pressed', String(b === boton)));
+		if (boton) {
+			// Centra el filtro elegido en la fila sin mover la página
+			const fila = boton.parentElement!;
+			fila.scrollTo({ left: boton.offsetLeft - (fila.clientWidth - boton.offsetWidth) / 2, behavior: 'smooth' });
+		}
+		const ver = (el: HTMLElement) => (el.hidden = valor !== 'todo' && el.dataset.categoria !== valor);
+		productos.forEach(ver);
+		ranuras.forEach(ver);
+	}
+	botonesFiltro.forEach((boton) => boton.addEventListener('click', () => filtrar(boton.dataset.filtro!)));
+
+	/** Desde el podio: lleva al producto y lo señala */
+	function irA(slug: string) {
+		filtrar('todo');
+		const destino = vista === 'maquina' ? porRanura.get(slug) : porSlug.get(slug);
+		if (!destino) return;
+		destino.scrollIntoView({ behavior: sinMovimiento() ? 'auto' : 'smooth', block: 'center' });
+		destino.animate([{ outline: '3px solid var(--color-amarillo)', outlineOffset: '4px' }, { outline: '3px solid transparent', outlineOffset: '4px' }], {
+			duration: 1800,
+			delay: 300,
+			easing: 'ease-in',
+		});
+	}
+
+	// --- Ticket -----------------------------------------------------------------------------------------
+	const ticket = raiz.querySelector<HTMLDialogElement>('[data-ticket]')!;
+	const papel = ticket.querySelector<HTMLElement>('[data-ticket-papel]')!;
+	const botonCompartir = ticket.querySelector<HTMLButtonElement>('[data-t-compartir]')!;
+
+	const hash = (texto: string) => {
+		let h = 2166136261;
+		for (const c of texto) h = Math.imul(h ^ c.codePointAt(0)!, 16777619);
+		return h >>> 0;
+	};
+	const firma = (c: Cantidades) => JSON.stringify(Object.entries(limpio(c)).sort());
+
+	/** Número y fecha del ticket: se guardan en el móvil y cambian solo si cambia la reserva */
+	function datosTicket() {
+		const f = firma(estado.mias);
+		const guardado = leer<{ numero: string; fecha: string; firma: string }>(CLAVE_TICKET);
+		if (guardado?.firma === f) return guardado;
+		const nuevo = { numero: `67-${String(hash(f + (invitado?.id ?? '')) % 10000).padStart(4, '0')}`, fecha: new Date().toISOString(), firma: f };
+		guardar(CLAVE_TICKET, nuevo);
+		return nuevo;
+	}
+
+	const lineasReserva = () =>
+		productos.flatMap((li) => {
+			const n = estado.mias[li.dataset.producto!] ?? 0;
+			return n ? [{ nombre: li.dataset.nombre!, n, unidad: Number(li.dataset.precio) }] : [];
+		});
+
+	function pintarBarras(semilla: number) {
+		let x = semilla || 67;
+		const azar = () => (x = (Math.imul(x, 1103515245) + 12345) >>> 0) / 2 ** 32;
+		const barras = Array.from({ length: 52 }, (_, i) => {
+			const b = document.createElement('span');
+			b.style.width = `${1 + Math.floor(azar() * 3)}px`;
+			b.style.background = i % 2 ? 'transparent' : '#1f1f1f';
+			return b;
+		});
+		ticket.querySelector('[data-t-barras]')!.replaceChildren(...barras);
+	}
+
+	function abrirTicket(imprimiendo: boolean) {
+		const datos = datosTicket();
+		const lineas = lineasReserva();
+		const total = lineas.reduce((s, l) => s + l.n * l.unidad, 0);
+		ticket.querySelector('[data-t-numero]')!.textContent = datos.numero;
+		ticket.querySelector('[data-t-fecha]')!.textContent = new Date(datos.fecha).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
+		ticket.querySelector('[data-t-cliente]')!.textContent = invitado?.nombre ?? 'Invitado';
+		ticket.querySelector('[data-t-lineas]')!.replaceChildren(
+			...lineas.map((l) => {
+				const item = document.createElement('li');
+				const nombre = document.createElement('span');
+				nombre.className = 'block font-bold';
+				nombre.textContent = l.nombre;
+				const detalle = document.createElement('span');
+				detalle.className = 'flex justify-between gap-2';
+				const cuenta = document.createElement('span');
+				cuenta.textContent = `  ${l.n} x ${precio(l.unidad)}`;
+				const importe = document.createElement('span');
+				importe.textContent = precio(l.n * l.unidad);
+				detalle.append(cuenta, importe);
+				item.append(nombre, detalle);
+				return item;
+			}),
+		);
+		ticket.querySelector('[data-t-unidades]')!.textContent = String(lineas.reduce((s, l) => s + l.n, 0));
+		ticket.querySelector('[data-t-total]')!.textContent = euros(total);
+		ticket.querySelector('[data-t-codigo]')!.textContent = `8 410067 ${datos.numero.replace('-', '')} ${String(hash(datos.firma) % 10)}`;
+		pintarBarras(hash(datos.numero));
+
+		if (dialogo.open) dialogo.close();
+		ticket.showModal();
+		papel.scrollIntoView({ block: 'start' });
+		if (!imprimiendo) return;
+		sonidos.imprimir(1.1);
+		vibrar([15, 60, 15, 60, 15, 60, 15]);
+		setTimeout(() => sonidos.caja(), 1150);
+		if (!sinMovimiento())
+			papel.animate([{ clipPath: 'inset(0 0 100% 0)', transform: 'translateY(-16px)' }, { clipPath: 'inset(0 0 0 0)', transform: 'none' }], {
+				duration: 1100,
+				easing: 'steps(16, end)',
+			});
+	}
+
+	async function compartirTicket() {
+		const lineas = lineasReserva();
+		const total = lineas.reduce((s, l) => s + l.n * l.unidad, 0);
+		const texto = [
+			`🧾 Tabacos Purias · ticket ${datosTicket().numero}`,
+			...lineas.map((l) => `${l.n} × ${l.nombre} · ${precio(l.n * l.unidad)}`),
+			`Total: ${euros(total)}, se paga en la fiesta 🎉`,
+		].join('\n');
+		const url = `${location.origin}/estanco`;
+		if (navigator.share) {
+			try {
+				await navigator.share({ title: 'Mi ticket del estanco', text: texto, url });
+				return;
+			} catch (e) {
+				if ((e as Error).name === 'AbortError') return;
+			}
+		}
+		try {
+			await navigator.clipboard.writeText(`${texto}\n${url}`);
+			botonCompartir.textContent = '¡Copiado!';
+			setTimeout(() => (botonCompartir.textContent = 'Compartir'), 1800);
+		} catch {}
+	}
+
+	botonCompartir.addEventListener('click', compartirTicket);
+	ticket.querySelector('[data-t-cerrar]')!.addEventListener('click', () => ticket.close());
+	ticket.addEventListener('click', (ev) => ev.target === ticket && ticket.close());
+	verTicket.addEventListener('click', () => abrirTicket(false));
+
+	// --- Arranque y eventos -------------------------------------------------------------------------------
 	pintar();
 
 	for (const [slug, li] of porSlug) {
@@ -337,8 +1069,10 @@ const precio = (n: number) => (n === 0 ? 'Gratis' : euros(n));
 		li.querySelector('[data-menos]')!.addEventListener('click', () => cambiar(slug, -1));
 		li.querySelector('[data-mas]')!.addEventListener('click', () => cambiar(slug, 1));
 	}
+	for (const [slug, ranura] of porRanura) ranura.addEventListener('click', () => cambiar(slug, 1, 'maquina'));
 
 	barra.addEventListener('click', () => dialogo.showModal());
+	bandeja.addEventListener('click', () => dialogo.showModal());
 	dialogo.querySelector('[data-cerrar]')!.addEventListener('click', () => dialogo.close());
 	// Tocar fuera del panel lo cierra
 	dialogo.addEventListener('click', (ev) => ev.target === dialogo && dialogo.close());
@@ -352,22 +1086,13 @@ const precio = (n: number) => (n === 0 ? 'Gratis' : euros(n));
 			guardarCarrito();
 			mensaje.className = 'mb-2 min-h-5 text-center text-sm font-bold text-green-700';
 			mensaje.textContent = vacio ? 'Reserva anulada.' : '¡Hecho! El estanquero ya lo tiene apuntado.';
+			pintar();
+			decir(frase(vacio ? 'anular' : 'confirmar'));
+			if (!vacio) abrirTicket(true);
 		} catch {
 			mensaje.className = 'mb-2 min-h-5 text-center text-sm font-bold text-granate';
 			mensaje.textContent = 'No se ha podido confirmar. Inténtalo otra vez.';
+			pintar();
 		}
-		pintar();
 	});
-
-	// Filtros por categoría
-	raiz.querySelectorAll<HTMLButtonElement>('[data-filtro]').forEach((boton, _, todos) =>
-		boton.addEventListener('click', () => {
-			todos.forEach((b) => b.setAttribute('aria-pressed', String(b === boton)));
-			// Centra el filtro elegido en la fila sin mover la página
-			const fila = boton.parentElement!;
-			fila.scrollTo({ left: boton.offsetLeft - (fila.clientWidth - boton.offsetWidth) / 2, behavior: 'smooth' });
-			const filtro = boton.dataset.filtro;
-			productos.forEach((li) => (li.hidden = filtro !== 'todo' && li.dataset.categoria !== filtro));
-		}),
-	);
 </script>
