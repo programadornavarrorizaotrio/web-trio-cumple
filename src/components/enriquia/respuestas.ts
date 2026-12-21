@@ -77,7 +77,7 @@ export const TEMAS: Tema[] = [
 		id: 'asistencia',
 		claves: ['asistencia', 'confirmar', 'confirmo', 'voy', 'no puedo', 'acompanante', 'pareja', 'alergia', 'alergias', 'alergico', 'alergica', 'intolerancia', 'celiaco', 'celiaca', 'gluten', 'lactosa', 'marisco', 'vengo', 'rsvp'],
 		respuesta: () =>
-			'Puedes confirmar o cambiar si vienes, con cuántos acompañantes y tus alergias al final del [inicio](/#asistencia). Los organizadores lo agradecen; yo también, porque así cuento mejor.',
+			'Puedes confirmar o cambiar si vienes y tus alergias al final del [inicio](/#asistencia). Los organizadores lo agradecen; yo también, porque así cuento mejor.',
 		luego: ['¿Cuándo es la fiesta?', '¿Qué es el estanco?'],
 	},
 	{
@@ -331,7 +331,7 @@ const MALO_TEMAS: Record<string, string[]> = {
 	],
 	hora: ['A la hora que yo diga. Y yo digo six seven.'],
 	lugar: ['Es en la charca. Trae bañador y aletas.', 'Lo sé. Te lo diría por 67 euros.'],
-	asistencia: ['No vengas. Más six seven para mí.', 'Ya te he confirmado yo. Con 67 acompañantes.', 'Ya has confirmado. Una pena.'],
+	asistencia: ['No vengas. Más six seven para mí.', 'Ya te he confirmado yo. Dos veces, por si acaso.', 'Ya has confirmado. Una pena.'],
 	pago: ['Se paga con six sevens. Si no tienes, con tu alma.', 'En efectivo, en billetes de 67.'],
 	estanco: [
 		'He reservado 67 cajetillas de Ducados a tu nombre, {nombre}. Se pagan en la fiesta. (Es mentira. Creo.)',
