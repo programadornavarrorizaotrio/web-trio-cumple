@@ -130,20 +130,33 @@
 :root .cromo.cromo.cromo[data-acabado='empapado'] .muestra-foto {
 	filter: saturate(0.85) brightness(0.94) hue-rotate(-8deg);
 }
-:root .cromo.cromo.cromo[data-acabado='empapado'] > .brillo,
+/* Las gotas (gotas.svg, unas 300 formas con degradado) no se animan moviendo el fondo: eso obliga a repintarlas
+   en cada fotograma y en el móvil va a tirones. En las pequeñas se quedan quietas; en la carta grande van en su
+   propia capa (::before) y escurren con transform, que mueve la capa ya pintada sin repintarla */
 :root .cromo.cromo.cromo.mini[data-acabado='empapado']::after {
 	background:
 		url('./acabados/gotas.svg') center / 100% 100% no-repeat,
 		linear-gradient(180deg, rgb(60 160 220 / 0.18), rgb(20 90 150 / 0.34));
 	mix-blend-mode: normal;
 	opacity: 1;
+}
+:root .cromo.cromo.cromo[data-acabado='empapado'] > .brillo {
+	overflow: hidden;
+	background: linear-gradient(180deg, rgb(60 160 220 / 0.18), rgb(20 90 150 / 0.34));
+	mix-blend-mode: normal;
+	opacity: 1;
+}
+:root .cromo.cromo.cromo[data-acabado='empapado'] > .brillo::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: url('./acabados/gotas.svg') center / 100% 100% no-repeat;
+	will-change: transform;
 	animation: ac-escurre 5s ease-in-out infinite;
 }
 @keyframes ac-escurre {
 	50% {
-		background-position:
-			center 0.35rem,
-			0 0;
+		transform: translateY(0.35rem);
 	}
 }
 
@@ -240,7 +253,8 @@
 @media (prefers-reduced-motion: reduce) {
 	.cromo[data-acabado],
 	.cromo[data-acabado] *,
-	.cromo[data-acabado]::after {
+	.cromo[data-acabado]::after,
+	.cromo[data-acabado] > .brillo::before {
 		animation: none !important;
 	}
 }
