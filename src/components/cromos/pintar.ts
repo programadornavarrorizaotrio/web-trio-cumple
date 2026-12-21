@@ -62,7 +62,7 @@ export function pintarCromo(raiz: HTMLElement, c: Cromo, total?: number, { anima
 	campo(raiz, 'habilidad').textContent = tipo.habilidad;
 	campo(raiz, 'habilidad-texto').textContent = tipo.texto;
 	campo(raiz, 'coste').replaceChildren(...carta.coste.map(energia));
-	campo(raiz, 'ataque').textContent = tipo.ataque;
+	campo(raiz, 'ataque').textContent = carta.ataque;
 	campo(raiz, 'dano').textContent = String(carta.dano);
 	campo(raiz, 'debilidad').replaceChildren(...(tipo.debil ? [energia(tipo.debil), '×2'] : []));
 	campo(raiz, 'resistencia').replaceChildren(...(tipo.resiste ? [energia(tipo.resiste), '−30'] : []));
