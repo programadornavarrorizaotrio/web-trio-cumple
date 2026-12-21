@@ -6,8 +6,8 @@
 // iPhone, y en cualquier navegador que no pinte una foto de prueba dentro de un SVG, la foto se pinta aparte:
 //   1. la carta entera (con el hueco vacío),
 //   2. la foto encima, en su sitio, recortada como en la carta (object-fit: cover),
-//   3. otra vez la carta, pero solo lo que va encima de la foto (textos y velos de las cartas especiales),
-//      sin fondos, para que no la tape.
+//   3. otra vez la carta sin fondos, recortada al hueco de la foto: lo que va encima (textos, velos de las
+//      cartas especiales, gotas y vómito de los acabados).
 // Donde la foto sí sale (ordenador, Android) se queda en el paso 1: la imagen es la de siempre.
 
 type ToSvg = (nodo: HTMLElement, opciones?: Record<string, unknown>) => Promise<string>;
@@ -108,19 +108,28 @@ export async function cartaAPng(toSvg: ToSvg, copia: HTMLElement): Promise<Blob>
 		const escala = Math.max(hueco.w / imagen.naturalWidth, hueco.h / imagen.naturalHeight);
 		const sw = hueco.w / escala;
 		const sh = hueco.h / escala;
-		ctx.save();
-		ctx.beginPath();
 		const radio = parseFloat(getComputedStyle(cara).borderTopLeftRadius) * ESCALA || 0;
-		if (ctx.roundRect) ctx.roundRect(marco.x, marco.y, marco.w, marco.h, radio);
-		else ctx.rect(marco.x, marco.y, marco.w, marco.h);
-		ctx.clip();
+		// Todo lo de los pasos 2 y 3 queda dentro del hueco de la foto y de la cara redondeada
+		const recortar = () => {
+			ctx.beginPath();
+			if (ctx.roundRect) ctx.roundRect(marco.x, marco.y, marco.w, marco.h, radio);
+			else ctx.rect(marco.x, marco.y, marco.w, marco.h);
+			ctx.clip();
+			ctx.beginPath();
+			ctx.rect(hueco.x, hueco.y, hueco.w, hueco.h);
+			ctx.clip();
+		};
+		ctx.save();
+		recortar();
 		// Los filtros de los acabados (dorado, ahumado…), si el canvas sabe aplicarlos
 		const filtros = [getComputedStyle(cara).filter, getComputedStyle(foto).filter].filter((f) => f && f !== 'none');
 		if (filtros.length && 'filter' in ctx) ctx.filter = filtros.join(' ');
 		ctx.drawImage(imagen, (imagen.naturalWidth - sw) / 2, (imagen.naturalHeight - sh) / 2, sw, sh, hueco.x, hueco.y, hueco.w, hueco.h);
 		ctx.restore();
 
-		// 3. Lo que va encima de la foto: la misma carta sin fondos, sin la foto y sin el brillo animado
+		// 3. Lo que va encima de la foto (textos, velos de las especiales, gotas o vómito de los acabados): la misma
+		// carta sin fondos ni foto, pintada solo dentro del hueco. El brillo que se mezcla con lo de debajo
+		// (mix-blend-mode, como el holográfico) se quita: sobre un fondo transparente saldría mal.
 		copia.style.background = 'transparent';
 		copia.style.boxShadow = 'none';
 		cara.style.background = 'transparent';
@@ -128,8 +137,15 @@ export async function cartaAPng(toSvg: ToSvg, copia: HTMLElement): Promise<Blob>
 		ilustracion.style.background = 'none';
 		ilustracion.style.boxShadow = 'none';
 		foto.style.visibility = 'hidden';
-		for (const el of copia.querySelectorAll<HTMLElement>('[data-c-inicial], .brillo')) el.style.visibility = 'hidden';
-		ctx.drawImage(await capa(toSvg, copia, ancho, alto), 0, 0);
+		for (const el of copia.querySelectorAll<HTMLElement>('[data-c-inicial]')) el.style.visibility = 'hidden';
+		for (const el of copia.querySelectorAll<HTMLElement>('.brillo')) {
+			if (getComputedStyle(el).mixBlendMode !== 'normal') el.style.visibility = 'hidden';
+		}
+		const encima = await capa(toSvg, copia, ancho, alto);
+		ctx.save();
+		recortar();
+		ctx.drawImage(encima, 0, 0);
+		ctx.restore();
 	}
 
 	const blob = await new Promise<Blob | null>((ok) => png.toBlob(ok, 'image/png'));
