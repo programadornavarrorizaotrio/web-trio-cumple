@@ -1173,7 +1173,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		errorDescarga.hidden = true;
 		try {
 			const url = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/+esm';
-			const { toBlob } = await import(/* @vite-ignore */ url);
+			const { toSvg } = await import(/* @vite-ignore */ url);
 			// Se dibuja una copia sin animaciones, fuera de la inclinación 3D
 			const copia = tarjeta.cloneNode(true) as HTMLElement;
 			copia.classList.remove('entra');
@@ -1182,28 +1182,25 @@ const simbolo = imagenTema('cartas', 'simbolo');
 			lienzo.append(copia);
 			document.body.append(lienzo);
 			try {
-				// En el iPhone (Safari, y cualquier navegador allí) la foto salía vacía: la librería la mete en un SVG
-				// y Safari lo pinta antes de tener la imagen lista. Se pasa la foto a data URL, se espera a que esté
-				// decodificada y se dibuja dos veces: la primera solo sirve para que Safari la tenga cargada.
-				await Promise.all(
-					[...copia.querySelectorAll('img')]
-						.filter((img) => !img.hidden && img.getAttribute('src'))
-						.map(async (img) => {
-							if (!img.src.startsWith('data:')) {
-								const archivo = await (await fetch(img.src, { mode: 'cors' })).blob();
-								img.src = await new Promise<string>((ok, mal) => {
-									const lector = new FileReader();
-									lector.onload = () => ok(lector.result as string);
-									lector.onerror = () => mal(lector.error);
-									lector.readAsDataURL(archivo);
-								});
-							}
-							await img.decode().catch(() => {});
-						}),
-				);
-				const opciones = { pixelRatio: 3, includeQueryParams: true };
-				await toBlob(copia, opciones);
-				const blob: Blob | null = await toBlob(copia, opciones);
+				// La librería convierte la carta en un SVG con la foto dentro. En el iPhone (Safari, y cualquier
+				// navegador allí) la foto de dentro del SVG se decodifica tarde: el primer dibujo sale con el hueco
+				// vacío y solo aparece al volver a dibujar la misma imagen un rato después. Por eso el paso a PNG
+				// se hace aquí y no con toBlob: se dibuja varias veces con pausas, como hace modern-screenshot.
+				const svg: string = await toSvg(copia, { includeQueryParams: true });
+				const imagen = new Image();
+				imagen.src = svg;
+				await imagen.decode();
+				const escala = 3;
+				const png = document.createElement('canvas');
+				png.width = Math.round(copia.offsetWidth * escala);
+				png.height = Math.round(copia.offsetHeight * escala);
+				const ctx = png.getContext('2d')!;
+				for (let vez = 0; vez < 6; vez++) {
+					if (vez) await new Promise((r) => setTimeout(r, 120));
+					ctx.clearRect(0, 0, png.width, png.height);
+					ctx.drawImage(imagen, 0, 0, png.width, png.height);
+				}
+				const blob = await new Promise<Blob | null>((ok) => png.toBlob(ok, 'image/png'));
 				if (!blob) throw new Error('sin imagen');
 				const nombre = actual.apodo
 					.normalize('NFD')
