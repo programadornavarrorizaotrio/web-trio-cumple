@@ -841,6 +841,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	import { subirFoto } from '../registro/datos';
 	import { encuadrar } from './encuadre';
 	import { usaBD } from '../../lib/rpc';
+	import { cartaAPng } from './descargar';
 
 	const album = document.querySelector<HTMLElement>('[data-album]')!;
 	const carpeta = album.querySelector<HTMLElement>('[data-carpeta]')!;
@@ -1182,26 +1183,8 @@ const simbolo = imagenTema('cartas', 'simbolo');
 			lienzo.append(copia);
 			document.body.append(lienzo);
 			try {
-				// La librería convierte la carta en un SVG con la foto dentro. En el iPhone (Safari, y cualquier
-				// navegador allí) la foto de dentro del SVG se decodifica tarde: el primer dibujo sale con el hueco
-				// vacío y solo aparece al volver a dibujar la misma imagen un rato después. Por eso el paso a PNG
-				// se hace aquí y no con toBlob: se dibuja varias veces con pausas, como hace modern-screenshot.
-				const svg: string = await toSvg(copia, { includeQueryParams: true });
-				const imagen = new Image();
-				imagen.src = svg;
-				await imagen.decode();
-				const escala = 3;
-				const png = document.createElement('canvas');
-				png.width = Math.round(copia.offsetWidth * escala);
-				png.height = Math.round(copia.offsetHeight * escala);
-				const ctx = png.getContext('2d')!;
-				for (let vez = 0; vez < 6; vez++) {
-					if (vez) await new Promise((r) => setTimeout(r, 120));
-					ctx.clearRect(0, 0, png.width, png.height);
-					ctx.drawImage(imagen, 0, 0, png.width, png.height);
-				}
-				const blob = await new Promise<Blob | null>((ok) => png.toBlob(ok, 'image/png'));
-				if (!blob) throw new Error('sin imagen');
+				// En el iPhone la foto puede no salir dentro del SVG de la librería: ver descargar.ts
+				const blob = await cartaAPng(toSvg, copia);
 				const nombre = actual.apodo
 					.normalize('NFD')
 					.replace(/[̀-ͯ]/g, '')
