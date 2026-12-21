@@ -1,0 +1,73 @@
+---
+// "Recuerdos" del admin: los textos de cada edición anterior (fecha, lugar, lema y datos curiosos) que salen en
+// Recuerdos, en /fotos. Las fotos no se suben aquí: van en el repo (src/assets/recuerdos/<edición>/).
+// Cuelga de Inicio, como «Mi ficha». La lógica, en recuerdos.ts.
+import Button from '../common/Button.astro';
+import fiesta from '../../data/fiesta.json';
+import { MAX } from '../fotos/recuerdos';
+
+const ediciones = Array.from({ length: Math.max(0, fiesta.edicion - 1) }, (_, i) => i + 1);
+// Cuántas fotos tiene cada edición, para saber si falta alguna carpeta
+const fotos = import.meta.glob('/src/assets/recuerdos/*/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}');
+const cuantas = Object.fromEntries(ediciones.map((n) => [n, Object.keys(fotos).filter((r) => r.split('/').at(-2) === String(n)).length]));
+
+const campo =
+	'mt-1 block w-full min-w-0 rounded border-2 border-granate/25 bg-white px-3 py-2.5 font-normal text-tinta placeholder:text-tinta-suave/50 focus:border-granate focus:outline-none';
+const chip =
+	'block cursor-pointer rounded-full border-2 border-granate/20 px-4 py-2 text-sm font-bold text-granate peer-checked:border-granate peer-checked:bg-granate peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-granate';
+---
+
+<section data-vista="recuerdos" hidden class="space-y-6">
+	<button type="button" data-ir="inicio" class="py-1 text-sm font-bold text-granate">‹ Inicio</button>
+
+	<form data-form-recuerdos data-cuantas={JSON.stringify(cuantas)} class="space-y-4 rounded-xl bg-white p-4 shadow-chapa">
+		<div>
+			<h3 class="text-lg text-granate">Recuerdos</h3>
+			<p class="mt-1 text-sm text-tinta-suave">Lo que se lee de cada edición anterior en Fotos. Lo que dejes vacío no sale.</p>
+		</div>
+
+		<fieldset>
+			<legend class="text-sm font-bold">Edición</legend>
+			<div class="mt-1.5 flex flex-wrap gap-1.5">
+				{
+					ediciones.map((n) => (
+						<label>
+							<input type="radio" name="edicion" value={n} checked={n === ediciones.at(-1)} class="peer sr-only" />
+							<span class={chip}>{n}ª</span>
+						</label>
+					))
+				}
+			</div>
+			<p data-cuantas-fotos class="mt-2 text-xs text-tinta-suave"></p>
+		</fieldset>
+
+		<label class="block text-sm font-bold"
+			>Fecha<input name="fecha" maxlength={MAX.fecha} placeholder="Febrero 2024" class={campo} />
+			<span class="mt-1 block text-xs font-normal text-tinta-suave">Si lleva el año, sale en la portada y en la fecha naranja de las fotos.</span></label
+		>
+		<label class="block text-sm font-bold">Lugar<input name="lugar" maxlength={MAX.lugar} placeholder="El huerto de Fran" class={campo} /></label>
+		<label class="block text-sm font-bold">Lema<input name="lema" maxlength={MAX.lema} placeholder="Donde empezó todo" class={campo} /></label>
+
+		<fieldset>
+			<legend class="text-sm font-bold">Datos curiosos <span class="font-normal text-tinta-suave">(hasta {MAX.datos})</span></legend>
+			<div class="mt-1 space-y-2">
+				{
+					Array.from({ length: MAX.datos }, (_, i) => (
+						<div class="flex gap-2">
+							<input name="valor" maxlength={MAX.valor} placeholder={['43', '12 kg', '4:30', '1'][i]} aria-label={`Dato ${i + 1}: cifra`} class={campo + ' mt-0 w-24 shrink-0'} />
+							<input
+								name="texto"
+								maxlength={MAX.texto}
+								placeholder={['invitados', 'de hielo', 'hora del último baile', 'vecino enfadado'][i]}
+								aria-label={`Dato ${i + 1}: qué es`}
+								class={campo + ' mt-0'}
+							/>
+						</div>
+					))
+				}
+			</div>
+		</fieldset>
+
+		<Button type="submit" tamano="lg" class="w-full">Guardar</Button>
+	</form>
+</section>
