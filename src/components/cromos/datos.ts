@@ -10,11 +10,12 @@ export function urlFoto(ruta: string | null): string | null {
 	return `${import.meta.env.PUBLIC_SUPABASE_URL}/storage/v1/object/public/cromos/${encodeURIComponent(ruta)}`;
 }
 
-/** La foto del cromo lista para pintar: la subida por el invitado o, si no hay, la del trío (números 1–3) de src/assets */
+/** La foto del cromo lista para pintar: la subida por el invitado o, si no hay, la del trío (sus números, en trio.json) de src/assets */
 export function conFoto(c: Cromo): Cromo {
 	const foto = urlFoto(c.foto);
 	if (foto || !c.especial) return { ...c, foto };
-	return { ...c, foto: fotosDemo()[trio[c.numero - 1]?.slug] ?? null };
+	const slug = trio.find((p) => p.numero === c.numero)?.slug;
+	return { ...c, foto: (slug && fotosDemo()[slug]) || null };
 }
 
 // RPC `listar_cromos(clave)`. Sin registro en la base de datos, el álbum de ejemplo.

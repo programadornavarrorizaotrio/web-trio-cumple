@@ -166,7 +166,7 @@ Para los tres cumpleañeros (`invitados.rol = 'admin'`). **No hay cuentas aparte
 - `admin_wordle`, `admin_anadir_wordle`, `admin_borrar_wordle`: las palabras del Wordle del trío.
 - `admin_rana`, `admin_rana_decir`, `admin_rana_callar`: lo que dice la rana en la web (a todos, a un grupo o a una persona). Los invitados lo reciben con `escuchar_rana` y lo cierran con `rana_vista`.
 - `admin_acabados`, `admin_guardar_palabra`: la palabra secreta del álbum y cuántos tienen cada acabado.
-- `admin_ficha`, `admin_guardar_ficha`: cada uno edita **su** ficha del trío (la de su cromo especial, 1–3). La web las lee con `fichas_trio`; la que no se ha cambiado sale de `trio.json`.
+- `admin_ficha`, `admin_guardar_ficha`: cada uno edita **su** ficha del trío (la de su cromo especial: Pencho 1, Juan 67, Fran 73). La web las lee con `fichas_trio`; la que no se ha cambiado sale de `trio.json`.
 - `admin_propuestas`, `admin_cancion_anadida`, `admin_juego_visible`: las canciones propuestas por quien no usa Spotify (marcar las que ya están en la lista) y los juegos para la fiesta (ocultar uno). Los invitados usan `mis_canciones` / `proponer_cancion` y `listar_juegos` / `proponer_juego`; el límite lo comprueba el servidor (`'limite'`) y ocultar no devuelve el hueco.
 
 Pensado para crecer (aún sin hacer):
@@ -279,7 +279,7 @@ on conflict (clave) do update set valor = excluded.valor, updated_at = now();
 node scripts/invitados-sql.mjs private/invitados.csv > private/invitados.sql
 ```
 
-Pegar `private/invitados.sql` en el SQL Editor y ejecutar. Los tres cumpleañeros salen de `trio.json` como cromos 1–3, especiales y admins; el resto, en el orden del CSV. Se puede volver a ejecutar sin duplicar a nadie. Los que se apunten después, con «Añadir» en `/admin → Invitados`.
+Pegar `private/invitados.sql` en el SQL Editor y ejecutar. Los tres cumpleañeros salen de `trio.json` con sus números de cromo (1, 67 y 73), especiales y admins; el resto, al azar en los números libres más bajos. Se puede volver a ejecutar sin duplicar a nadie. Los que se apunten después, con «Añadir» en `/admin → Invitados`.
 
 **5. Vercel → Settings → Environment Variables → Production**: `PUBLIC_SUPABASE_URL` y `PUBLIC_SUPABASE_ANON_KEY` del proyecto de producción y `PUBLIC_EXIGIR_REGISTRO=true`. Development y Preview siguen en `trio-dev`. Sin estas tres, la compilación de producción se para a propósito (`astro.config.mjs`). Volver a publicar producción para que las coja.
 

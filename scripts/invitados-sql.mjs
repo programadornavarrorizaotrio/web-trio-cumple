@@ -9,9 +9,9 @@
 // `nombre` (el resto de columnas se ignoran) o ser una sola columna sin cabecera. Vale con `,`, `;` o
 // tabulador, y con comillas. Las filas vacías y las repetidas se saltan (avisa por la consola).
 //
-// - Los tres cumpleañeros salen de src/data/trio.json y son siempre los cromos 1, 2 y 3 (especiales y admins):
-//   «Mi ficha» del admin depende de ese orden. Si están en el CSV, se saltan.
-// - El resto se numera en el orden del CSV, después del último cromo que ya haya.
+// - Los tres cumpleañeros salen de src/data/trio.json, cada uno con su número de cromo (`numero`), especiales y
+//   admins: «Mi ficha» del admin depende de esos números. Si están en el CSV, se saltan.
+// - El resto ocupa, al azar, los números libres más bajos.
 // - Se puede volver a ejecutar: quien ya está (mismo nombre, sin mirar mayúsculas) no se duplica ni se toca.
 //   Para los que lleguen tarde es más cómodo «Añadir» en /admin → Invitados.
 import { readFileSync } from 'node:fs';
@@ -83,36 +83,51 @@ cuerpo.forEach((fila, i) => {
 	invitados.push(nombre);
 });
 
-const valores = (lista, desde = 1) => lista.map((v, i) => `\t(${desde + i}, ${v})`).join(',\n');
+const valores = (lista) => lista.map((v, i) => `\t(${i + 1}, ${v})`).join(',\n');
 
-// El resto, en el orden de la lista, después del último cromo
+// El resto, al azar en los números libres más bajos
 const resto = invitados.length
-	? `-- El resto, en el orden de la lista, después del último cromo
+	? `-- El resto, al azar en los números libres más bajos
 with lista (orden, nombre) as (values
 ${valores(invitados.map(sql))}
+),
+nuevos as (
+	select l.nombre, row_number() over (order by random()) as n
+	from lista l
+	where not exists (select 1 from public.invitados i where lower(trim(i.nombre)) = lower(l.nombre))
+),
+libres as (
+	select g as numero, row_number() over (order by g) as n
+	from generate_series(1, (select coalesce(max(numero), 0) from public.invitados) + (select count(*) from nuevos)) g
+	where not exists (select 1 from public.invitados i where i.numero = g)
 )
 insert into public.invitados (numero, nombre)
-select (select coalesce(max(i.numero), 0) from public.invitados i) + row_number() over (order by l.orden), l.nombre
-from lista l
-where not exists (select 1 from public.invitados i where lower(trim(i.nombre)) = lower(l.nombre))
-order by l.orden;
+select f.numero, x.nombre
+from nuevos x
+join libres f using (n);
 `
 	: '-- (La lista no tiene más invitados que los tres cumpleañeros)\n';
+
+const numerosTrio = trio.map((p) => p.numero).join(', ');
 
 console.log(`-- Invitados de la fiesta: generado con scripts/invitados-sql.mjs el ${new Date().toISOString().slice(0, 10)}.
 -- NO va al repo (tiene los nombres reales). Pegar en el SQL Editor de Supabase y ejecutar.
 -- Se puede ejecutar más de una vez: quien ya está no se duplica.
 begin;
 
--- Los tres cumpleañeros: cromos 1–3, especiales y admins
-insert into public.invitados (numero, nombre, especial, rol) values
-${valores(trio.map((p) => `${sql(limpiar(p.nombre))}, true, 'admin'`))}
+-- Los tres cumpleañeros: sus cromos (${numerosTrio}), especiales y admins
+insert into public.invitados (numero, nombre, especial, rol)
+select t.numero, t.nombre, true, 'admin'
+from (values
+${trio.map((p) => `\t(${p.numero}, ${sql(limpiar(p.nombre))})`).join(',\n')}
+) as t (numero, nombre)
+where not exists (select 1 from public.invitados i where lower(trim(i.nombre)) = lower(t.nombre))
 on conflict (numero) do nothing;
 
 ${resto}
--- Comprobación: cuántos hay y los tres primeros
+-- Comprobación: cuántos hay y el trío
 select count(*) as invitados, count(*) filter (where rol = 'admin') as admins from public.invitados;
-select numero, nombre, especial, rol from public.invitados where numero <= 3 order by numero;
+select numero, nombre, especial, rol from public.invitados where numero in (${numerosTrio}) order by numero;
 
 commit;`);
 
