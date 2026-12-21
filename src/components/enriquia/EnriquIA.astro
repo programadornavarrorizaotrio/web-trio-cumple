@@ -65,6 +65,7 @@ const perjudicado = (await getImage({ src: cuerpo67, width: 440, format: 'webp' 
 
 <script>
 	import { leerSesion } from '../registro/sesion';
+	import { vomitarRana } from '../cromos/acabados';
 	import {
 		alAzar,
 		BIENVENIDA,
@@ -79,6 +80,7 @@ const perjudicado = (await getImage({ src: cuerpo67, width: 440, format: 'webp' 
 		sixSevenSeguidos,
 		SUGERENCIAS,
 		SUGERENCIAS_MALAS,
+		VOMITADA,
 	} from './respuestas';
 
 	type Mensaje = { de: 'yo' | 'ia'; texto: string };
@@ -280,6 +282,8 @@ const perjudicado = (await getImage({ src: cuerpo67, width: 440, format: 'webp' 
 
 		/** Lo que pasa en el chat con muchos six seven: fiesta (modo) o se «cuelga» (colapso) */
 		async function efectoSixSeven(efecto: 'modo' | 'colapso') {
+			// La carta «Vomitada»: se pide ya, y se avisa cuando termine de contestar (avisarVomitada)
+			premioVomitada = vomitarRana().catch(() => false);
 			if (!reducido) navigator.vibrate?.(efecto === 'colapso' ? [67, 67, 67, 67, 300] : [60, 40, 60, 40, 120]);
 			if (efecto === 'colapso') {
 				// Mientras se «reinicia» no se puede escribir
@@ -344,6 +348,14 @@ const perjudicado = (await getImage({ src: cuerpo67, width: 440, format: 'webp' 
 			setTimeout(quitar, reducido ? 1800 : 4000);
 		}
 
+		/** Si al entrar en el modo six seven ha ganado la carta «Vomitada» por primera vez, enriquIA se lo dice */
+		let premioVomitada: Promise<boolean> | null = null;
+		async function avisarVomitada() {
+			const nueva = await premioVomitada;
+			premioVomitada = null;
+			if (nueva) await responder(alAzar(VOMITADA), SUGERENCIAS_MALAS, { pulgares: false });
+		}
+
 		/** La cara de la rana en el botón, la cabecera y los mensajes */
 		function cambiarCara(src: string) {
 			avatar = src;
@@ -385,6 +397,7 @@ const perjudicado = (await getImage({ src: cuerpo67, width: 440, format: 'webp' 
 					await responder(textos[0], undefined, { pulgares: false });
 					await efectoSixSeven('colapso');
 					await responder(textos[1], SUGERENCIAS_MALAS);
+					await avisarVomitada();
 					return;
 				}
 				await responder(respuestaMala(texto), SUGERENCIAS_MALAS);
@@ -398,10 +411,12 @@ const perjudicado = (await getImage({ src: cuerpo67, width: 440, format: 'webp' 
 					await responder(textos[0], undefined, { pulgares: false });
 					await efectoSixSeven('colapso');
 					await responder(textos[1], SUGERENCIAS_MALAS);
+					await avisarVomitada();
 					return;
 				}
 				if (efecto) void efectoSixSeven(efecto);
 				await responder(textos[0], efecto ? SUGERENCIAS_MALAS : ['Six seven', '67 67 67']);
+				await avisarVomitada();
 				return;
 			}
 
