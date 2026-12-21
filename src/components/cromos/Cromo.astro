@@ -75,7 +75,7 @@ const estiloEnergias = energias
 		<!-- Pie: ilustrador, reglamento, colección, número y texto de la entrada -->
 		<div class="pie">
 			<div class="pie-izquierda">
-				<p class="ilustrador">Ilus. Trio Feliz</p>
+				<p data-c-ilustrador class="ilustrador">Ilus. Trio Feliz</p>
 				<p class="coleccion">
 					<span class="caja">J</span><span class="caja">TF4<small>ES</small></span>
 					<span data-c-numero class="numero"></span>
@@ -83,7 +83,7 @@ const estiloEnergias = energias
 				</p>
 			</div>
 			<p data-c-frase class="entrada"></p>
-			<p class="regla-ex"><b>Regla de los cumpleañeros ex</b> Cuando un cumpleañero ex se va a dormir, cada invitado coge 2 chupitos de Premio.</p>
+			<p class="regla-ex"><b data-c-regla>Regla de los cumpleañeros ex</b> <span data-c-regla-texto>Cuando un cumpleañero ex se va a dormir, cada invitado coge 2 chupitos de Premio.</span></p>
 		</div>
 	</div>
 	<p class="derechos">©2027 Trio Feliz</p>
@@ -293,6 +293,10 @@ const estiloEnergias = energias
 	}
 	.ataque-nombre {
 		flex: 1;
+		/* En una línea: si no cabe, pintarCromo() baja la letra */
+		min-width: 0;
+		overflow: hidden;
+		white-space: nowrap;
 		font-size: 4.9cqw;
 		font-weight: 700;
 		letter-spacing: -0.01em;

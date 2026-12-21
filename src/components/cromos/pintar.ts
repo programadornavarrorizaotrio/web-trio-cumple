@@ -53,26 +53,29 @@ export function pintarCromo(raiz: HTMLElement, c: Cromo, total?: number, { anima
 
 	// Tipo y estadísticas de la carta (siempre las mismas para cada invitado)
 	const carta = datosCarta(c);
-	const tipo = TIPOS[carta.tipo];
 	raiz.dataset.tipo = carta.tipo;
 	campo(raiz, 'ps').textContent = String(carta.ps);
 	campo(raiz, 'tipo-icono').replaceChildren(energia(carta.tipo));
 	campo(raiz, 'altura').textContent = carta.altura;
 	campo(raiz, 'peso').textContent = carta.peso;
-	campo(raiz, 'habilidad').textContent = tipo.habilidad;
-	campo(raiz, 'habilidad-texto').textContent = tipo.texto;
+	campo(raiz, 'habilidad').textContent = carta.habilidad;
+	campo(raiz, 'habilidad-texto').textContent = carta.habilidadTexto;
 	campo(raiz, 'coste').replaceChildren(...carta.coste.map(energia));
 	campo(raiz, 'ataque').textContent = carta.ataque;
 	campo(raiz, 'dano').textContent = String(carta.dano);
-	campo(raiz, 'debilidad').replaceChildren(...(tipo.debil ? [energia(tipo.debil), '×2'] : []));
-	campo(raiz, 'resistencia').replaceChildren(...(tipo.resiste ? [energia(tipo.resiste), '−30'] : []));
+	campo(raiz, 'debilidad').replaceChildren(...(carta.debilidad ? [energia(carta.debilidad), '×2'] : []));
+	campo(raiz, 'resistencia').replaceChildren(...(carta.resistencia ? [energia(carta.resistencia), '−30'] : []));
 	campo(raiz, 'retirada').replaceChildren(...Array.from({ length: carta.retirada }, () => energia('incoloro')));
+	campo(raiz, 'ilustrador').textContent = carta.ilustrador;
+	campo(raiz, 'regla').textContent = carta.regla;
+	campo(raiz, 'regla-texto').textContent = carta.reglaTexto;
 	raiz.classList.toggle('es-especial', !!c.especial);
 	if (c.acabado) raiz.dataset.acabado = c.acabado;
 	else delete raiz.dataset.acabado;
 
-	// El nombre baja de tamaño si no cabe (después de pintar el "ex" y los PS)
+	// El nombre baja de tamaño si no cabe (después de pintar el "ex" y los PS), y el ataque igual
 	ajustarTexto(campo(raiz, 'apodo'), 6.2, 3);
+	ajustarTexto(campo(raiz, 'ataque'), 4.9, 2.6);
 
 	if (!animar) return;
 	raiz.classList.remove('entra');
