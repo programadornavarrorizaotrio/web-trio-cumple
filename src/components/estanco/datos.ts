@@ -14,13 +14,14 @@ export interface EstadoEstanco {
 
 // Reservas de "los demás" para que el mockup tenga contadores
 const TOTALES_DEMO: Cantidades = {
-	'marlboro-red': 9,
-	'marlboro-gold': 4,
-	'camel-blue': 3,
+	'marlboro-gold': 9,
+	'fortuna-go-50': 7,
+	'camel-blue': 5,
+	'ducados-rubio-liar': 4,
+	'nobel-super-slims': 3,
 	'lucky-strike': 2,
-	smoking: 8,
-	montecristo: 4,
-	clipper: 11,
+	'toscanello-giallo': 2,
+	'corset-lilas': 1,
 };
 const CLAVE_DEMO = 'trio-demo-estanco-v3';
 
