@@ -233,6 +233,77 @@
 	}
 }
 
+/* ── Ahumada (reservar en el estanco) ── */
+/* Marco de tabaco con una brasa abajo, la foto algo curada y humo que sube. Como en el empapado, el humo de la
+   carta grande va en su propia capa (::before) y se mueve con transform, sin repintar; en las pequeñas, quieto. */
+:root .cromo.cromo.cromo[data-acabado='ahumado'] {
+	background: linear-gradient(175deg, #4a4440, #2a2522 38%, #5b4636 72%, #c2622a 97%, #f0a04b);
+}
+:root .cromo.cromo.cromo[data-acabado='ahumado'] .ilustracion img,
+:root .cromo.cromo.cromo[data-acabado='ahumado'] .mini-ilustracion img,
+:root .cromo.cromo.cromo[data-acabado='ahumado'] .muestra-foto {
+	filter: sepia(0.35) saturate(0.8) contrast(1.05) brightness(0.95);
+}
+:root .cromo.cromo.cromo.mini[data-acabado='ahumado']::after,
+:root .cromo.cromo.cromo[data-acabado='ahumado'] > .brillo {
+	background:
+		radial-gradient(45% 22% at 30% 72%, rgb(150 145 140 / 0.5), transparent 70%),
+		radial-gradient(40% 20% at 68% 48%, rgb(165 160 155 / 0.42), transparent 70%),
+		radial-gradient(50% 18% at 40% 22%, rgb(180 175 170 / 0.34), transparent 70%),
+		radial-gradient(90% 14% at 50% 104%, rgb(255 140 50 / 0.55), transparent 70%);
+	mix-blend-mode: normal;
+	opacity: 1;
+}
+:root .cromo.cromo.cromo[data-acabado='ahumado'] > .brillo {
+	overflow: hidden;
+	background: none;
+}
+/* La brasa, en su capa, para que su latido no apague el humo */
+:root .cromo.cromo.cromo[data-acabado='ahumado'] > .brillo::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: radial-gradient(90% 14% at 50% 104%, rgb(255 140 50 / 0.6), transparent 70%);
+	animation: ac-brasa 3.2s ease-in-out infinite;
+}
+:root .cromo.cromo.cromo[data-acabado='ahumado'] > .brillo::before {
+	content: '';
+	position: absolute;
+	inset: -10% -20% -60%;
+	background:
+		radial-gradient(38% 13% at 30% 80%, rgb(140 135 130 / 0.7), transparent 70%),
+		radial-gradient(34% 14% at 64% 62%, rgb(150 145 140 / 0.62), transparent 70%),
+		radial-gradient(42% 12% at 40% 42%, rgb(165 160 155 / 0.55), transparent 70%),
+		radial-gradient(36% 13% at 70% 24%, rgb(175 170 165 / 0.48), transparent 70%),
+		radial-gradient(40% 12% at 35% 8%, rgb(185 180 175 / 0.4), transparent 70%);
+	will-change: transform, opacity;
+	animation: ac-humo 9s linear infinite;
+}
+@keyframes ac-humo {
+	0% {
+		transform: translate3d(0, 0, 0) scale(1);
+		opacity: 0;
+	}
+	15% {
+		opacity: 1;
+	}
+	50% {
+		transform: translate3d(4%, -22%, 0) scale(1.08);
+	}
+	85% {
+		opacity: 0.9;
+	}
+	100% {
+		transform: translate3d(-3%, -42%, 0) scale(1.18);
+		opacity: 0;
+	}
+}
+@keyframes ac-brasa {
+	50% {
+		opacity: 0.6;
+	}
+}
+
 /* Mientras se mueve con el dedo (o se inclina el móvil), la luz va con la carta */
 .moviendo .cromo.cromo.cromo[data-acabado='holo'] > .brillo,
 .inclinada .cromo.cromo.cromo[data-acabado='holo'] > .brillo {
@@ -254,7 +325,8 @@
 	.cromo[data-acabado],
 	.cromo[data-acabado] *,
 	.cromo[data-acabado]::after,
-	.cromo[data-acabado] > .brillo::before {
+	.cromo[data-acabado] > .brillo::before,
+	.cromo[data-acabado] > .brillo::after {
 		animation: none !important;
 	}
 }

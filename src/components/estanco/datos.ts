@@ -1,5 +1,9 @@
-// Contrato con la base de datos (tarea B5). Los slugs tienen que existir en src/data/estanco.json
-// (la migración lo comprueba con un CHECK) y la cantidad va de 0 a MAX_POR_PRODUCTO.
+// Contrato con la base de datos: supabase/migrations/…_estanco_reservas.sql y …_estanco_humo.sql. Los slugs tienen
+// que estar en `estanco_productos` (los de src/data/estanco.json) y la cantidad va de 0 a MAX_POR_PRODUCTO.
+// Sin base de datos (o sin sesión), todo se guarda en el navegador con contadores de ejemplo.
+import { rpcConClave, usaBD } from '../../lib/rpc';
+import { darDemo, quitarDemo } from '../cromos/acabados';
+
 export const MAX_POR_PRODUCTO = 2;
 
 /** slug → unidades */
@@ -10,6 +14,8 @@ export interface EstadoEstanco {
 	mias: Cantidades;
 	/** Unidades reservadas entre todos los invitados (incluidas las mías) */
 	totales: Cantidades;
+	/** Solo al confirmar: acaba de ganar la carta Ahumada (la primera vez que reserva algo) */
+	ahumado?: boolean;
 }
 
 // Reservas de "los demás" para que el mockup tenga contadores
@@ -39,22 +45,26 @@ function estadoDemo(mias: Cantidades): EstadoEstanco {
 	return { mias, totales };
 }
 
-// TODO(B5): RPC `estado_estanco(clave)` → { mias, totales }.
+/** RPC `estado_estanco(clave)`: mi reserva y los totales de todos */
 export async function estadoEstanco(): Promise<EstadoEstanco> {
+	if (usaBD()) return rpcConClave<EstadoEstanco>('estado_estanco');
 	return estadoDemo(misDemo());
 }
 
-// TODO(B5): RPC `confirmar_reserva(clave, cantidades jsonb)`: sustituye TODA la reserva del invitado por el
-// carrito que manda (vacío = anularla). Debe rechazar cantidades > MAX_POR_PRODUCTO, slugs que no existan
-// y cualquier cambio después de `estanco.cierreReservas` (fiesta.json).
+/** RPC `confirmar_reserva(clave, cantidades)`: sustituye TODA la reserva del invitado por el carrito que manda
+ *  (vacío = anularla). Reservar algo da la carta Ahumada; anularlo todo, la quita.
+ *  Errores: 'sesion', 'cerrado', 'datos', 'cantidad' y 'producto' (no existe o ya no se vende). */
 export async function confirmarReserva(carrito: Cantidades): Promise<EstadoEstanco> {
 	const mias: Cantidades = {};
 	for (const [slug, n] of Object.entries(carrito)) {
 		if (!Number.isInteger(n) || n < 0 || n > MAX_POR_PRODUCTO) throw new Error('cantidad');
 		if (n) mias[slug] = n;
 	}
+	if (usaBD()) return rpcConClave<EstadoEstanco>('confirmar_reserva', { cantidades: mias });
 	localStorage.setItem(CLAVE_DEMO, JSON.stringify(mias));
-	return estadoDemo(mias);
+	const hay = Object.keys(mias).length > 0;
+	if (!hay) quitarDemo('ahumado');
+	return { ...estadoDemo(mias), ahumado: hay && darDemo('ahumado') };
 }
 
 export const euros = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n);
