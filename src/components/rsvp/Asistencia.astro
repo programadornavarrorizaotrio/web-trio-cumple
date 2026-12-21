@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import fiesta from '../../data/fiesta.json';
 import { nombreLugar } from '../../lib/lugar';
+import { ACOMPANANTES_ACTIVOS } from './datos';
 import espera from '../../assets/mascota/rsvp.png';
 import si from '../../assets/mascota/si_rsvp.png';
 import no from '../../assets/mascota/no_rsvp.png';
@@ -116,8 +117,10 @@ const luciernagas = [[8, 14, 0], [24, 8, 1.2], [78, 12, 0.6], [92, 26, 1.8], [14
 			<!-- 1 · Voy: acompañantes y alergias -->
 			<form data-vista="si" hidden class="caja" novalidate>
 				<p class="kicker">¡Qué bien!</p>
-				<p class="nombre">¿Vienes con gente?</p>
+				<p class="nombre">{ACOMPANANTES_ACTIVOS ? '¿Vienes con gente?' : '¿Algo que debamos saber?'}</p>
 
+				<!-- Acompañantes: escondidos mientras ACOMPANANTES_ACTIVOS (datos.ts) sea false -->
+				<div hidden={!ACOMPANANTES_ACTIVOS}>
 				<div class="ranitas" aria-hidden="true" data-ranitas>
 					{Array.from({ length: MAX_ACOMPANANTES }, (_, i) => <span class="ranita" hidden data-ranita={i}><Image src={si} alt="" widths={[120, 200]} sizes="48px" format="webp" loading="eager" /></span>)}
 					<span class="vacio" data-vacio>Solo tú</span>
@@ -127,6 +130,7 @@ const luciernagas = [[8, 14, 0], [24, 8, 1.2], [78, 12, 0.6], [92, 26, 1.8], [14
 					<button type="button" data-menos class="redondo" aria-label="Uno menos">−</button>
 					<p class="cuenta"><span data-cuenta class="num">0</span> <span data-cuenta-texto>acompañantes</span></p>
 					<button type="button" data-mas class="redondo" aria-label="Uno más">+</button>
+				</div>
 				</div>
 
 				<label class="campo">
@@ -162,7 +166,7 @@ const luciernagas = [[8, 14, 0], [24, 8, 1.2], [78, 12, 0.6], [92, 26, 1.8], [14
 							<div><dt>Cuándo</dt><dd class="primera-may">{fecha}</dd></div>
 							<div><dt>Llegada</dt><dd>Desde las {fiesta.llegada}</dd></div>
 							<div><dt>Dónde</dt><dd>{nombreLugar}</dd></div>
-							<div><dt>Contigo</dt><dd data-e-acomp></dd></div>
+							{ACOMPANANTES_ACTIVOS && <div><dt>Contigo</dt><dd data-e-acomp></dd></div>}
 							<div><dt>Alergias</dt><dd data-e-alergias></dd></div>
 						</dl>
 					</div>
@@ -974,7 +978,8 @@ const luciernagas = [[8, 14, 0], [24, 8, 1.2], [78, 12, 0.6], [92, 26, 1.8], [14
 		if (a.asiste) {
 			const nombre = invitadoActual()?.nombre ?? '';
 			raiz.querySelector('[data-e-nombre]')!.textContent = nombre;
-			raiz.querySelector('[data-e-acomp]')!.textContent = a.acompanantes ? `${a.acompanantes} acompañante${a.acompanantes > 1 ? 's' : ''}` : 'Solo tú';
+			const contigo = raiz.querySelector('[data-e-acomp]');
+			if (contigo) contigo.textContent = a.acompanantes ? `${a.acompanantes} acompañante${a.acompanantes > 1 ? 's' : ''}` : 'Solo tú';
 			raiz.querySelector('[data-e-alergias]')!.textContent = a.alergias ?? 'Ninguna';
 			raiz.querySelector('[data-e-numero]')!.textContent = numeroDe(nombre + a.acompanantes);
 		}
