@@ -1,6 +1,7 @@
 import trio from '../../data/trio.json';
 import type { Album, Cromo } from './tipos';
-import { demoAlbum, fotosDemo } from './demo';
+import type { CartaElegida } from './tiposCarta';
+import { demoAlbum, demoGuardarCarta, fotosDemo } from './demo';
 import { rpcConClave, usaBD } from '../../lib/rpc';
 
 /** URL pública de una foto del bucket `cromos` (la base de datos guarda solo la ruta). Las URL completas se dejan igual. */
@@ -23,4 +24,11 @@ export async function obtenerAlbum(): Promise<Album> {
 	if (!usaBD()) return demoAlbum();
 	const album = await rpcConClave<Album>('listar_cromos');
 	return { ...album, cromos: album.cromos.map(conFoto) };
+}
+
+/** RPC `guardar_carta(clave, carta)`: lo que ha cambiado de su carta (null: todo al azar). Devuelve su cromo. Error: 'carta'. */
+export async function guardarCarta(carta: CartaElegida | null): Promise<CartaElegida | null> {
+	if (!usaBD()) return demoGuardarCarta(carta);
+	const cromo = await rpcConClave<Cromo>('guardar_carta', { carta });
+	return cromo.carta ?? null;
 }

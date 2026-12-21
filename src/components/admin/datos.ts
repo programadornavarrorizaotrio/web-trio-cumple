@@ -4,6 +4,7 @@ import { rpcConClave } from '../../lib/rpc';
 import type { EquipoId } from '../juegos/liga';
 import type { AcabadoId } from '../cromos/acabados';
 import type { FichaTrio, Persona } from '../trio/fichas';
+import type { Recuerdo } from '../fotos/recuerdos';
 
 export interface Resumen {
 	invitados: number;
@@ -201,6 +202,11 @@ export const cancionAnadida = (cancion: number, anadida: boolean) => rpcConClave
 export const juegoVisible = (juego: number, visible: boolean) => rpcConClave<void>('admin_juego_visible', { juego, visible });
 
 /** Mensaje para los errores de las RPC */
+// ── Recuerdos (supabase/migrations/…_recuerdos.sql) ──
+/** Guarda los textos de una edición anterior y devuelve cómo han quedado. Error: 'datos'. */
+export const guardarRecuerdo = (r: Recuerdo) =>
+	rpcConClave<Recuerdo>('admin_guardar_recuerdo', { edicion: r.edicion, fecha: r.fecha, lugar: r.lugar, lema: r.lema, datos: r.datos });
+
 export function mensajeError(e: unknown): string {
 	const codigo = e instanceof Error ? e.message : '';
 	const mensajes: Record<string, string> = {
@@ -216,6 +222,7 @@ export function mensajeError(e: unknown): string {
 		foto: 'La foto no se ha podido subir. Inténtalo otra vez.',
 		'foto-tipo': 'Esa foto no vale. Prueba con otra (JPG o PNG).',
 		demasiados: 'Demasiadas fotos seguidas: espera un rato.',
+		'dato-a-medias': 'A un dato curioso le falta la cifra o el texto.',
 	};
 	return mensajes[codigo] ?? 'No se ha podido hacer. Comprueba la conexión e inténtalo otra vez.';
 }
