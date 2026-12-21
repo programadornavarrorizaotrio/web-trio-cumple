@@ -8,8 +8,8 @@ on conflict (clave) do update set valor = excluded.valor, updated_at = now();
 
 insert into public.invitados (numero, nombre, especial, rol) values
 	(1, 'Pencho', true, 'admin'),
-	(2, 'Fran', true, 'admin'),
-	(3, 'Juan', true, 'admin'),
+	(73, 'Fran', true, 'admin'),
+	(67, 'Juan', true, 'admin'),
 	(4, 'Marta López', false, 'invitado'),
 	(5, 'Sergio Gil', false, 'invitado'),
 	(6, 'Lucía Martín', false, 'invitado'),
