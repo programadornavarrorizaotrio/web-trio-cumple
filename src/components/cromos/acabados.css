@@ -234,73 +234,81 @@
 }
 
 /* ── Ahumada (reservar en el estanco) ── */
-/* Marco de tabaco con una brasa abajo, la foto algo curada y humo que sube. Como en el empapado, el humo de la
-   carta grande va en su propia capa (::before) y se mueve con transform, sin repintar; en las pequeñas, quieto. */
+/* Marco de tabaco con una brasa abajo, la cara del cromo curada como en un estanco viejo, una neblina fija que sube
+   desde abajo y volutas de humo. Como en el empapado, las volutas de la carta grande van en su propia capa
+   (::before) y se mueven con transform, sin repintar; en las pequeñas, quietas. */
 :root .cromo.cromo.cromo[data-acabado='ahumado'] {
-	background: linear-gradient(175deg, #4a4440, #2a2522 38%, #5b4636 72%, #c2622a 97%, #f0a04b);
+	background: linear-gradient(175deg, #3d3734, #1f1b19 38%, #4f3c2e 72%, #c2622a 97%, #f0a04b);
 }
-:root .cromo.cromo.cromo[data-acabado='ahumado'] .ilustracion img,
-:root .cromo.cromo.cromo[data-acabado='ahumado'] .mini-ilustracion img,
-:root .cromo.cromo.cromo[data-acabado='ahumado'] .muestra-foto {
-	filter: sepia(0.35) saturate(0.8) contrast(1.05) brightness(0.95);
+:root .cromo.cromo.cromo[data-acabado='ahumado'] > .cara,
+:root .cromo.cromo.cromo[data-acabado='ahumado'] > .mini-cara,
+:root .cromo.cromo.cromo[data-acabado='ahumado'] > .muestra-foto {
+	filter: sepia(0.55) saturate(0.7) contrast(1.08) brightness(0.86);
 }
+/* Neblina: más espesa abajo, con los bordes tiznados */
 :root .cromo.cromo.cromo.mini[data-acabado='ahumado']::after,
 :root .cromo.cromo.cromo[data-acabado='ahumado'] > .brillo {
 	background:
-		radial-gradient(45% 22% at 30% 72%, rgb(150 145 140 / 0.5), transparent 70%),
-		radial-gradient(40% 20% at 68% 48%, rgb(165 160 155 / 0.42), transparent 70%),
-		radial-gradient(50% 18% at 40% 22%, rgb(180 175 170 / 0.34), transparent 70%),
-		radial-gradient(90% 14% at 50% 104%, rgb(255 140 50 / 0.55), transparent 70%);
+		radial-gradient(48% 24% at 30% 70%, rgb(120 115 110 / 0.75), transparent 70%),
+		radial-gradient(44% 22% at 70% 46%, rgb(135 130 125 / 0.65), transparent 70%),
+		radial-gradient(52% 20% at 40% 20%, rgb(150 145 140 / 0.55), transparent 70%),
+		radial-gradient(90% 16% at 50% 104%, rgb(255 140 50 / 0.7), transparent 70%),
+		radial-gradient(120% 90% at 50% 45%, transparent 55%, rgb(30 24 20 / 0.55)),
+		linear-gradient(0deg, rgb(70 64 60 / 0.45), rgb(90 85 80 / 0.18) 40%, transparent 70%);
 	mix-blend-mode: normal;
 	opacity: 1;
 }
 :root .cromo.cromo.cromo[data-acabado='ahumado'] > .brillo {
 	overflow: hidden;
-	background: none;
+	background:
+		radial-gradient(120% 90% at 50% 45%, transparent 55%, rgb(30 24 20 / 0.55)),
+		linear-gradient(0deg, rgb(70 64 60 / 0.45), rgb(90 85 80 / 0.18) 40%, transparent 70%);
+}
+/* Las volutas, que suben y se deshacen */
+:root .cromo.cromo.cromo[data-acabado='ahumado'] > .brillo::before {
+	content: '';
+	position: absolute;
+	inset: -10% -25% -70%;
+	background:
+		radial-gradient(34% 12% at 28% 84%, rgb(110 105 100 / 0.85), transparent 70%),
+		radial-gradient(40% 14% at 66% 70%, rgb(125 120 115 / 0.8), transparent 70%),
+		radial-gradient(36% 13% at 40% 54%, rgb(140 135 130 / 0.75), transparent 70%),
+		radial-gradient(44% 12% at 70% 38%, rgb(155 150 145 / 0.68), transparent 70%),
+		radial-gradient(38% 13% at 32% 22%, rgb(170 165 160 / 0.6), transparent 70%),
+		radial-gradient(42% 12% at 62% 6%, rgb(185 180 175 / 0.5), transparent 70%);
+	will-change: transform, opacity;
+	animation: ac-humo 7s linear infinite;
 }
 /* La brasa, en su capa, para que su latido no apague el humo */
 :root .cromo.cromo.cromo[data-acabado='ahumado'] > .brillo::after {
 	content: '';
 	position: absolute;
 	inset: 0;
-	background: radial-gradient(90% 14% at 50% 104%, rgb(255 140 50 / 0.6), transparent 70%);
+	background: radial-gradient(90% 16% at 50% 104%, rgb(255 140 50 / 0.75), transparent 70%);
 	animation: ac-brasa 3.2s ease-in-out infinite;
-}
-:root .cromo.cromo.cromo[data-acabado='ahumado'] > .brillo::before {
-	content: '';
-	position: absolute;
-	inset: -10% -20% -60%;
-	background:
-		radial-gradient(38% 13% at 30% 80%, rgb(140 135 130 / 0.7), transparent 70%),
-		radial-gradient(34% 14% at 64% 62%, rgb(150 145 140 / 0.62), transparent 70%),
-		radial-gradient(42% 12% at 40% 42%, rgb(165 160 155 / 0.55), transparent 70%),
-		radial-gradient(36% 13% at 70% 24%, rgb(175 170 165 / 0.48), transparent 70%),
-		radial-gradient(40% 12% at 35% 8%, rgb(185 180 175 / 0.4), transparent 70%);
-	will-change: transform, opacity;
-	animation: ac-humo 9s linear infinite;
 }
 @keyframes ac-humo {
 	0% {
 		transform: translate3d(0, 0, 0) scale(1);
-		opacity: 0;
+		opacity: 0.2;
 	}
 	15% {
 		opacity: 1;
 	}
 	50% {
-		transform: translate3d(4%, -22%, 0) scale(1.08);
+		transform: translate3d(5%, -20%, 0) scale(1.1);
 	}
 	85% {
-		opacity: 0.9;
+		opacity: 0.95;
 	}
 	100% {
-		transform: translate3d(-3%, -42%, 0) scale(1.18);
-		opacity: 0;
+		transform: translate3d(-4%, -40%, 0) scale(1.22);
+		opacity: 0.2;
 	}
 }
 @keyframes ac-brasa {
 	50% {
-		opacity: 0.6;
+		opacity: 0.55;
 	}
 }
 
