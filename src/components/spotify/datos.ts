@@ -38,10 +38,10 @@ export async function proponerCancion(cancion: Cancion): Promise<Cancion[]> {
 	return nueva;
 }
 
-// Nombres de los invitados que han confirmado que vienen, sin los tres cumpleañeros (salen con su foto).
-// RPC `listar_confirmados(clave)`. Sin registro en la base de datos, los confirmados del álbum de ejemplo.
+// Apodos (o el nombre, si no tienen) de los invitados que han confirmado que vienen, sin los tres
+// cumpleañeros (salen con su foto). RPC `listar_confirmados(clave)`. Sin registro en la base de datos, los confirmados del álbum de ejemplo.
 export async function obtenerConfirmados(): Promise<string[]> {
 	if (usaBD()) return rpcConClave<string[]>('listar_confirmados');
 	const { cromos } = await obtenerAlbum();
-	return cromos.filter((c) => !c.especial).map((c) => c.nombre);
+	return cromos.filter((c) => !c.especial).map((c) => c.apodo || c.nombre);
 }
