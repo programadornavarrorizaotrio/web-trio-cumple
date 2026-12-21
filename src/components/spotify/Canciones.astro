@@ -7,6 +7,7 @@ import './riverland.css';
 // Trioland: las canciones en formato line-up de festival: lista colaborativa de Spotify, propuestas para quien
 // no tiene Spotify y los tres cumpleañeros como cabezas de cartel.
 const playlist = fiesta.spotify.playlist as string | null;
+// El de la web; si en /admin se ha guardado otro, lo cambia el script al cargar
 const invitacion = fiesta.spotify.invitacion as string | null;
 
 const entrada = [
@@ -74,9 +75,11 @@ const entrada = [
 					</div>
 
 					{
-						invitacion && (
+						(
 							<a
-								href={invitacion}
+								data-invitacion
+								href={invitacion ?? '#'}
+								hidden={!invitacion}
 								target="_blank"
 								rel="noopener"
 								class="rv-mono mt-5 flex w-full items-center justify-center gap-2 border-2 border-(--rv-rosa) bg-(--rv-rosa) px-5 py-4 font-bold uppercase tracking-wider text-black transition-colors hover:bg-black hover:text-(--rv-rosa) active:bg-black active:text-(--rv-rosa)"
@@ -148,7 +151,17 @@ const entrada = [
 </template>
 
 <script>
-	import { MAX_CANCIONES, misCanciones, proponerCancion, type Cancion } from './datos';
+	import { MAX_CANCIONES, misCanciones, proponerCancion, obtenerInvitacion, type Cancion } from './datos';
+
+	// El enlace de «Añadir en Spotify» guardado en /admin manda sobre el de la web
+	const invitacion = document.querySelector<HTMLAnchorElement>('[data-invitacion]');
+	obtenerInvitacion()
+		.then((enlace) => {
+			if (!invitacion || !enlace) return;
+			invitacion.href = enlace;
+			invitacion.hidden = false;
+		})
+		.catch(() => {}); // sin conexión se queda el de la web
 
 	const form = document.querySelector<HTMLFormElement>('[data-form-cancion]')!;
 	const lista = document.querySelector<HTMLOListElement>('[data-lista]')!;

@@ -2,6 +2,8 @@
 import * as admin from './datos';
 import type { CancionAdmin, JuegoAdmin } from './datos';
 import { textoJugadores, textoLugar } from '../juegos/datos';
+import { obtenerInvitacion } from '../spotify/datos';
+import fiesta from '../../data/fiesta.json';
 
 interface Ayudas {
 	/** Ejecuta algo con el botón bloqueado y avisa del resultado */
@@ -71,8 +73,21 @@ export function montarPropuestas(raiz: HTMLElement, { accion }: Ayudas) {
 		return li;
 	}
 
+	// Enlace de invitar a la lista: el guardado, o el de la web si no hay
+	const formInvitacion = $<HTMLFormElement>('[data-form-invitacion]');
+	const enlace = formInvitacion.elements.namedItem('enlace') as HTMLInputElement;
+	formInvitacion.addEventListener('submit', (ev) => {
+		ev.preventDefault();
+		void accion((ev as SubmitEvent).submitter as HTMLButtonElement, async () => {
+			await admin.guardarInvitacionSpotify(enlace.value.trim());
+			enlace.value = (await obtenerInvitacion()) ?? fiesta.spotify.invitacion ?? '';
+			return 'Guardado: ya sale en Canciones';
+		});
+	});
+
 	async function pintar() {
-		const { canciones, juegos } = await admin.propuestas();
+		const [{ canciones, juegos }, invitacion] = await Promise.all([admin.propuestas(), obtenerInvitacion().catch(() => null)]);
+		if (document.activeElement !== enlace) enlace.value = invitacion ?? fiesta.spotify.invitacion ?? '';
 		const pendientes = canciones.filter((c) => !c.anadida).length;
 		$('[data-cuenta-canciones]').textContent = canciones.length ? `(${pendientes} por meter de ${canciones.length})` : '';
 		$('[data-cuenta-juegos]').textContent = juegos.length ? `(${juegos.length})` : '';
