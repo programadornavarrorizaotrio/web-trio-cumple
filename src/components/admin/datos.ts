@@ -226,3 +226,7 @@ export function mensajeError(e: unknown): string {
 	};
 	return mensajes[codigo] ?? 'No se ha podido hacer. Comprueba la conexión e inténtalo otra vez.';
 }
+
+// ── Enlace de invitar a la lista de Spotify (supabase/migrations/…_spotify_invitacion.sql) ──
+/** Vacío: lo quita y vuelve el de la web. Error: 'datos' (no es un enlace de Spotify). */
+export const guardarInvitacionSpotify = (enlace: string) => rpcConClave<void>('admin_guardar_spotify_invitacion', { enlace });

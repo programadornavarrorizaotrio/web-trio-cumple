@@ -38,6 +38,14 @@ export async function proponerCancion(cancion: Cancion): Promise<Cancion[]> {
 	return nueva;
 }
 
+// Enlace de «Invitar colaboradores» de la lista (supabase/migrations/…_spotify_invitacion.sql): RPC
+// `spotify_invitacion(clave)`. Se cambia en /admin → Propuestas porque Spotify lo caduca a la semana.
+// null: no hay ninguno guardado (vale el de src/data/fiesta.json). Sin base de datos, también null.
+export async function obtenerInvitacion(): Promise<string | null> {
+	if (!usaBD()) return null;
+	return rpcConClave<string | null>('spotify_invitacion');
+}
+
 // Apodos (o el nombre, si no tienen) de los invitados que han confirmado que vienen, sin los tres
 // cumpleañeros (salen con su foto). RPC `listar_confirmados(clave)`. Sin registro en la base de datos, los confirmados del álbum de ejemplo.
 export async function obtenerConfirmados(): Promise<string[]> {

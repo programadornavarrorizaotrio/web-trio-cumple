@@ -2,12 +2,34 @@
 // "Propuestas" del admin: las canciones de quien no usa Spotify (para meterlas en la lista) y los juegos para
 // la fiesta (para ocultar alguno). Cuelga de Inicio, como «Mi ficha». La lógica, en propuestas.ts.
 import fiesta from '../../data/fiesta.json';
+import Button from '../common/Button.astro';
 
 const lista = `https://open.spotify.com/playlist/${fiesta.spotify.playlist}`;
 ---
 
 <section data-vista="propuestas" hidden class="space-y-6">
 	<button type="button" data-ir="inicio" class="py-1 text-sm font-bold text-granate">‹ Inicio</button>
+
+	<form data-form-invitacion class="space-y-3 rounded-xl bg-white p-4 shadow-chapa">
+		<div>
+			<h3 class="text-lg text-granate">Enlace de Spotify</h3>
+			<p class="mt-1 text-sm text-tinta-suave">
+				El del botón «Añadir en Spotify» de Canciones. Spotify lo caduca a la semana: sácalo en la lista → 👤+ «Invitar colaboradores» y pégalo aquí.
+			</p>
+		</div>
+		<label class="block text-sm font-bold"
+			>Enlace<input
+				name="enlace"
+				type="url"
+				inputmode="url"
+				maxlength="500"
+				autocomplete="off"
+				placeholder="https://open.spotify.com/playlist/…"
+				class="mt-1 block w-full min-w-0 rounded border-2 border-granate/25 bg-white px-3 py-2.5 font-normal text-tinta placeholder:text-tinta-suave/50 focus:border-granate focus:outline-none"
+			/></label
+		>
+		<Button type="submit" tamano="lg" class="w-full">Guardar enlace</Button>
+	</form>
 
 	<div>
 		<div class="flex items-baseline justify-between gap-3">
