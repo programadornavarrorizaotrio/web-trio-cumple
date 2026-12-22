@@ -3,6 +3,7 @@
 // Para elegir la carta de alguien en concreto: src/data/cartas.json (ver `CartaElegida`).
 import type { Cromo } from './tipos';
 import cartas from '../../data/cartas.json';
+import trio from '../../data/trio.json';
 
 // Cada tipo tiene varias habilidades y ataques: a cada invitado le toca uno de cada (también según su id).
 export const TIPOS = {
@@ -228,7 +229,7 @@ const ELEGIDAS = new Map<string, CartaElegida>(
 
 const conDecimales = (n: number, decimales: number) => n.toLocaleString('es-ES', { minimumFractionDigits: decimales, maximumFractionDigits: decimales });
 
-export function datosCarta(c: Pick<Cromo, 'id' | 'especial' | 'nombre' | 'carta'>): DatosCarta {
+export function datosCarta(c: Pick<Cromo, 'id' | 'numero' | 'especial' | 'nombre' | 'carta'>): DatosCarta {
 	const azar = aleatorio(c.id);
 	const entre = (min: number, max: number) => min + Math.floor(azar() * (max - min + 1));
 	const e: CartaElegida = { ...ELEGIDAS.get(normalizar(c.nombre)), ...c.carta };
@@ -267,7 +268,15 @@ export function datosCarta(c: Pick<Cromo, 'id' | 'especial' | 'nombre' | 'carta'
 		altura: conDecimales(e.altura ?? altura, 2),
 		peso: conDecimales(e.peso ?? peso, 1),
 		ilustrador: e.ilustrador ?? 'Ilus. Trio Feliz',
-		regla: e.regla ?? 'Regla de los cumpleañeros ex',
-		reglaTexto: e.reglaTexto ?? 'Cuando un cumpleañero ex se va a dormir, cada invitado coge 2 chupitos de Premio.',
+		// La otra carta ex es la del registro 67 (…_registro_67_ex.sql)
+		...(c.especial && !trio.some((p) => p.numero === c.numero)
+			? {
+					regla: e.regla ?? 'Regla del registro 67',
+					reglaTexto: e.reglaTexto ?? 'Cuando este invitado diga «six seven», todos hacen 🫴🫴. El último se bebe un chupito.',
+				}
+			: {
+					regla: e.regla ?? 'Regla de los cumpleañeros ex',
+					reglaTexto: e.reglaTexto ?? 'Cuando un cumpleañero ex se va a dormir, cada invitado coge 2 chupitos de Premio.',
+				}),
 	};
 }

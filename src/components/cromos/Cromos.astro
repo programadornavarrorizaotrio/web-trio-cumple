@@ -96,7 +96,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 				<EditarCarta />
 			</div>
 			<p data-descargar-error hidden role="alert" class="mt-2 text-center text-xs font-bold text-granate"></p>
-			<!-- Solo los cumpleañeros, con su propia carta delante -->
+			<!-- Solo las cartas ex (los cumpleañeros y el registro 67), con su propia carta delante -->
 			<label data-cambiar-foto hidden class="cambiar-foto">
 				<input data-cambiar-foto-archivo type="file" accept="image/*" class="sr-only" />
 				<span data-cambiar-foto-texto>📷 Cambiar mi foto</span>
@@ -875,7 +875,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		if (!c) return;
 		actual = c;
 		pintarCromo(tarjeta, c, total);
-		// Cambiar la foto después del registro: solo los cumpleañeros
+		// Cambiar la foto después del registro: solo las cartas ex (los cumpleañeros y el registro 67)
 		cambiarFoto.hidden = !yo?.especial || c !== yo;
 		voltear();
 		// Todas las fundas, también las de hojas que no se ven
@@ -1202,7 +1202,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	const inicial = yo ?? cromos.reduce<(typeof cromos)[number] | undefined>((min, c) => (!min || c.numero < min.numero ? c : min), undefined);
 	if (inicial) seleccionar(inicial.id);
 
-	// Cambiar la foto de su carta (solo cumpleañeros): se encuadra sobre la carta de verdad y se sube. Sin base de datos (pruebas),
+	// Cambiar la foto de su carta (solo las cartas ex): se encuadra sobre la carta de verdad y se sube. Sin base de datos (pruebas),
 	// se queda solo en esta pantalla.
 	const archivoFoto = cambiarFoto.querySelector<HTMLInputElement>('[data-cambiar-foto-archivo]')!;
 	const textoFoto = cambiarFoto.querySelector<HTMLElement>('[data-cambiar-foto-texto]')!;
