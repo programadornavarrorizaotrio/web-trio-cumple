@@ -1,0 +1,265 @@
+---
+// Aviso para todos cuando alguien se convierte en el registro número 67 (RPC el_67 en …_registro_67_ex.sql). Sale una vez
+// a cada persona, en cualquier página, la primera vez que entra después. Al propio 67 no: ya tuvo su celebración en
+// /registro. Sin base de datos no sale nunca.
+---
+
+<dialog data-aviso67 class="aviso67" aria-labelledby="aviso67-titulo">
+	<div data-aviso67-lluvia class="aviso67-lluvia" aria-hidden="true"></div>
+	<div class="aviso67-papel">
+		<p class="aviso67-cab">Aviso de la ventanilla</p>
+		<div class="aviso67-centro">
+			<span data-aviso67-foto class="aviso67-foto" aria-hidden="true"></span>
+			<span class="aviso67-sello" aria-hidden="true">Registro<strong>Nº 67</strong></span>
+		</div>
+		<h2 id="aviso67-titulo" class="aviso67-titulo">¡Ya tenemos al registro número 67!</h2>
+		<p class="aviso67-texto">
+			Six seven. <strong data-aviso67-nombre></strong><span data-aviso67-apodo></span> ha sido la persona número 67 en
+			registrarse: se lleva la carta <strong>«Registro 67»</strong> y su cromo pasa a ser <strong>ex</strong>, como el de
+			los cumpleañeros.
+		</p>
+		<div class="aviso67-botones">
+			<a href="/participantes" class="aviso67-boton aviso67-boton-sec">Ver el álbum</a>
+			<button type="button" data-aviso67-cerrar class="aviso67-boton" autofocus>🫴 Six seven</button>
+		</div>
+	</div>
+</dialog>
+
+<style>
+	.aviso67 {
+		max-width: none;
+		max-height: none;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		border: 0;
+		padding: 1rem;
+		background: transparent;
+		overflow: hidden;
+	}
+	.aviso67[open] {
+		display: grid;
+		place-items: center;
+	}
+	.aviso67::backdrop {
+		background: rgb(10 20 40 / 0.8);
+	}
+	.aviso67.temblor {
+		animation: aviso67-temblor 0.5s linear;
+	}
+	.aviso67-lluvia {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+	}
+	.aviso67-lluvia :global(span) {
+		position: absolute;
+		top: -3rem;
+		font-weight: 900;
+		color: #e9c14d;
+		text-shadow: 0 2px 0 #0006;
+		animation: aviso67-cae linear both;
+	}
+	.aviso67-papel {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		gap: 0.6rem;
+		width: min(100%, 22rem);
+		border-radius: 0.4rem;
+		background: #f7f1de;
+		padding: 1rem 1rem 1rem;
+		color: #3b3326;
+		box-shadow:
+			inset 0 0 0 0.2rem #e9c14d,
+			0 18px 40px #0008;
+		animation: aviso67-entra 0.35s ease-out;
+	}
+	.aviso67-cab {
+		border-bottom: 1px dashed #3b332666;
+		padding-bottom: 0.4rem;
+		text-align: center;
+		font-family: 'Space Mono', monospace;
+		font-size: 0.7rem;
+		font-weight: 700;
+		letter-spacing: 0.2em;
+		text-transform: uppercase;
+	}
+	.aviso67-centro {
+		position: relative;
+		display: grid;
+		place-items: center;
+		height: 8.5rem;
+	}
+	.aviso67-foto {
+		display: grid;
+		place-items: center;
+		width: 6.5rem;
+		height: 6.5rem;
+		overflow: hidden;
+		border-radius: 50%;
+		border: 4px solid #1d4a7a;
+		background: #e9c14d center / cover no-repeat;
+		font-size: 2.6rem;
+		font-weight: 900;
+		color: #1d4a7a;
+		box-shadow: 0 6px 16px #0004;
+		animation: aviso67-entra 0.4s ease-out 0.1s both;
+	}
+	.aviso67-sello {
+		position: absolute;
+		right: 0.2rem;
+		bottom: 0;
+		display: grid;
+		justify-items: center;
+		rotate: -12deg;
+		border: 5px double #c8102e;
+		border-radius: 0.5rem;
+		background: rgb(247 241 222 / 0.55);
+		padding: 0.1rem 0.7rem 0;
+		font-family: 'Archivo Variable', Arial, sans-serif;
+		font-size: 0.7rem;
+		font-weight: 700;
+		letter-spacing: 0.3em;
+		text-transform: uppercase;
+		color: #c8102e;
+		animation: aviso67-estampa 0.45s cubic-bezier(0.2, 1.6, 0.5, 1) 0.7s both;
+	}
+	.aviso67-sello strong {
+		font-size: 2.2rem;
+		line-height: 1;
+		letter-spacing: 0.02em;
+	}
+	.aviso67-titulo {
+		font-family: 'Archivo Variable', Arial, sans-serif;
+		text-align: center;
+		font-size: 1.3rem;
+		font-weight: 800;
+		line-height: 1.15;
+		color: #1d4a7a;
+	}
+	.aviso67-texto {
+		text-align: center;
+		font-size: 0.9rem;
+		line-height: 1.4;
+	}
+	.aviso67-botones {
+		display: flex;
+		gap: 0.5rem;
+		margin-top: 0.3rem;
+	}
+	.aviso67-boton {
+		display: grid;
+		flex: 1;
+		place-items: center;
+		min-height: 2.75rem;
+		border-radius: 0.5rem;
+		background: #c8102e;
+		font-weight: 800;
+		color: #fff;
+	}
+	.aviso67-boton-sec {
+		border: 2px solid #1d4a7a;
+		background: transparent;
+		color: #1d4a7a;
+	}
+	.aviso67-boton:active {
+		filter: brightness(0.9);
+	}
+	@keyframes aviso67-cae {
+		to {
+			transform: translateY(calc(100dvh + 6rem)) rotate(var(--giro, 0deg));
+		}
+	}
+	@keyframes aviso67-entra {
+		from {
+			opacity: 0;
+			transform: translateY(1rem) scale(0.95);
+		}
+	}
+	@keyframes aviso67-estampa {
+		from {
+			opacity: 0;
+			scale: 3;
+		}
+		to {
+			opacity: 0.92;
+			scale: 1;
+		}
+	}
+	@keyframes aviso67-temblor {
+		20%,
+		60% {
+			transform: translate(-4px, 2px);
+		}
+		40%,
+		80% {
+			transform: translate(4px, -2px);
+		}
+	}
+</style>
+
+<script>
+	import { rpcConClave, usaBD } from '../../lib/rpc';
+	import { leerSesion } from '../registro/sesion';
+	import { urlFoto } from './datos';
+
+	interface El67 {
+		id: string;
+		nombre: string;
+		apodo: string | null;
+		foto: string | null;
+	}
+
+	const sesion = leerSesion();
+	const visto = `trio-aviso-67:${sesion?.id ?? ''}`;
+	const yaVisto = () => {
+		try {
+			return localStorage.getItem(visto) === '1';
+		} catch {
+			return true;
+		}
+	};
+
+	async function avisar() {
+		if (!usaBD() || !sesion || yaVisto()) return;
+		const el67 = await rpcConClave<El67 | null>('el_67');
+		if (!el67) return;
+		localStorage.setItem(visto, '1');
+		// El propio 67 ya tuvo su celebración al registrarse
+		if (el67.id === sesion.id) return;
+
+		const dialogo = document.querySelector<HTMLDialogElement>('[data-aviso67]')!;
+		dialogo.querySelector('[data-aviso67-nombre]')!.textContent = el67.nombre;
+		dialogo.querySelector('[data-aviso67-apodo]')!.textContent = el67.apodo ? ` («${el67.apodo}»)` : '';
+		const foto = dialogo.querySelector<HTMLElement>('[data-aviso67-foto]')!;
+		const url = urlFoto(el67.foto);
+		if (url) foto.style.backgroundImage = `url("${url}")`;
+		else foto.textContent = el67.nombre.trim().charAt(0).toUpperCase();
+
+		const lluvia = dialogo.querySelector<HTMLElement>('[data-aviso67-lluvia]')!;
+		lluvia.replaceChildren();
+		if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			for (let i = 0; i < 40; i++) {
+				const n = document.createElement('span');
+				n.textContent = i % 5 ? '67' : '🫴';
+				n.style.cssText = `left:${Math.random() * 96}%;font-size:${1 + Math.random() * 1.8}rem;animation-duration:${2.6 + Math.random() * 2.4}s;animation-delay:${Math.random() * 2.5}s;--giro:${Math.round(Math.random() * 120 - 60)}deg`;
+				lluvia.append(n);
+			}
+		}
+		dialogo.showModal();
+		// El sello cae y la pantalla tiembla
+		setTimeout(() => {
+			dialogo.classList.remove('temblor');
+			void dialogo.offsetWidth;
+			dialogo.classList.add('temblor');
+			navigator.vibrate?.([67, 40, 67, 40, 200]);
+		}, 800);
+		const cerrar = () => dialogo.close();
+		dialogo.querySelector('[data-aviso67-cerrar]')!.addEventListener('click', cerrar, { once: true });
+		dialogo.addEventListener('click', (ev) => ev.target === dialogo && cerrar());
+	}
+
+	// Que no se pise con lo que carga la página: un momento después
+	setTimeout(() => void avisar().catch(() => {}), 1200);
+</script>
