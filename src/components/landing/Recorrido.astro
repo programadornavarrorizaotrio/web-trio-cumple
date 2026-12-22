@@ -1036,16 +1036,16 @@ const luciernagas = [
 			});
 		}
 
-		/** Lo que dice al volver. La tercera vez, si es la primera que lo consigue, se lleva el acabado empapado */
-		async function despedida(r: (typeof rondas)[number], tercera: boolean) {
-			if (!tercera) return r.vuelta;
+		/** La tercera vez, si es la primera que lo consigue, se lleva el acabado empapado. Devuelve si lo ha ganado ahora */
+		async function ganaEmpapado(tercera: boolean) {
+			if (!tercera) return false;
 			try {
-				if (await tocarNenufar()) return 'Vale, tú ganas. Te he dejado un sobre en Participantes. Y ahora, aire.';
+				return await tocarNenufar();
 			} catch {
-				// sin conexión o sin registrar: se queda en la broma
+				return false; // sin conexión o sin registrar: se queda en la broma
 			}
-			return r.vuelta;
 		}
+		const SOBRE = 'Te he dejado un sobre en Participantes.';
 
 		/** Nube de humo: a mitad, la ninja vuelve a ser la rana de siempre */
 		async function deshacerNinja() {
@@ -1065,7 +1065,7 @@ const luciernagas = [
 		async function caer(r: (typeof rondas)[number], tercera: boolean, evoluciona: boolean) {
 			ocupado = true;
 			decir(r.caida);
-			const vuelta = despedida(r, tercera);
+			const premio = ganaEmpapado(tercera);
 			hoja.animate(
 				[
 					{ transform: 'rotate(0)' },
@@ -1090,11 +1090,13 @@ const luciernagas = [
 			await caida.finished;
 			await espera(1500);
 
-			// Vuelve a subirse al nenúfar de un salto, empapada (o hecha una ninja)
+			// Vuelve a subirse al nenúfar de un salto, empapada (o hecha una ninja). Si acaba de ganar el acabado
+			// empapado, lo dice la ninja, que se queda más rato para que dé tiempo a leerlo
+			const sobre = await premio;
 			if (evoluciona) {
 				ponerNinja(true);
-				decir('Me has tirado tantas veces al agua que he evolucionado.');
-			} else decir(await vuelta, tercera ? 6500 : 3800);
+				decir(`Me has tirado tantas veces al agua que he evolucionado.${sobre ? ` ${SOBRE}` : ''}`);
+			} else decir(sobre ? `${r.vuelta} ${SOBRE}` : r.vuelta, sobre ? 6500 : 3800);
 			ranaEl.animate(
 				[
 					{ transform: 'translate(0, 5rem) scale(0.8)', opacity: 0, offset: 0 },
@@ -1108,9 +1110,9 @@ const luciernagas = [
 			salpicar();
 			await espera(900);
 			if (evoluciona) {
-				await espera(2800);
+				await espera(sobre ? 5500 : 2800);
 				await deshacerNinja();
-				decir(await vuelta, tercera ? 6500 : 3800);
+				decir(r.vuelta, 3800);
 			}
 			ocupado = false;
 		}
@@ -1131,7 +1133,7 @@ const luciernagas = [
 			toques = 0;
 			ronda++;
 			const tercera = ronda === rondas.length;
-			if (quieto) void despedida(r, tercera).then((t) => decir(t, tercera ? 6500 : 3500));
+			if (quieto) void ganaEmpapado(tercera).then((sobre) => decir(sobre ? `${r.vuelta} ${SOBRE}` : r.vuelta, sobre ? 6500 : 3500));
 			else caer(r, tercera, ronda % rondas.length === 0);
 		}
 		huevo.addEventListener('click', tocar);

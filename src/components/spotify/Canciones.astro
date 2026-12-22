@@ -88,6 +88,17 @@ const entrada = [
 							</a>
 						)
 					}
+					<!-- La web no ve lo que se añade en Spotify, así que se fía (carta Vinilo). Sale siempre que salga el
+					     enlace, también para quien ya añadió canciones antes de que existiera la carta -->
+					<div data-ya-metida hidden={!invitacion} class="mt-3">
+						<button
+							type="button"
+							class="rv-mono flex w-full items-center justify-center gap-2 border-2 border-dashed border-(--rv-verde) px-5 py-3.5 font-bold uppercase tracking-wider text-(--rv-verde) transition-colors hover:bg-(--rv-verde) hover:text-black active:bg-(--rv-verde) active:text-black disabled:pointer-events-none disabled:opacity-40"
+						>
+							✓ Ya he añadido una
+						</button>
+						<p data-ya-texto hidden role="status" class="rv-mono mt-2 text-center text-xs uppercase text-white/60"></p>
+					</div>
 				</div>
 
 				<!-- 02 · Propuestas sin Spotify -->
@@ -132,6 +143,29 @@ const entrada = [
 	</div>
 </section>
 
+<!-- La carta Vinilo: sale la primera vez que mete una canción en la lista -->
+<dialog
+	data-vinilo
+	aria-labelledby="vinilo-titulo"
+	class="rv m-auto w-[min(21rem,calc(100%-2rem))] overflow-visible border-2 border-(--rv-rosa) bg-(--rv-negro) px-5 pb-5 pt-5 text-center text-white shadow-[0_0_40px_rgb(255_47_214_/_0.45)] backdrop:bg-black/85"
+>
+	<p class="rv-mono text-xs font-bold uppercase tracking-[0.3em] text-(--rv-verde)">Carta nueva</p>
+	<div class="relative mx-auto mt-4 w-36" aria-hidden="true">
+		<div class="rv-disco"></div>
+		<span class="rv-disco-nota">♪</span><span class="rv-disco-nota">♫</span><span class="rv-disco-nota">♪</span>
+	</div>
+	<h2 id="vinilo-titulo" class="rv-cromo mt-5 text-4xl">¡Carta Vinilo!</h2>
+	<p class="rv-mono mt-3 text-sm">Por meter canciones en la lista. Ya está en tu colección: póntela en <b>Participantes → Tu carta</b>.</p>
+	<div class="mt-5 flex gap-2">
+		<a
+			href="/participantes"
+			class="rv-mono grid h-11 flex-1 place-items-center border-2 border-(--rv-rosa) bg-(--rv-rosa) font-bold uppercase text-black active:bg-black active:text-(--rv-rosa)"
+			>Ver mi carta</a
+		>
+		<button type="button" data-vinilo-cerrar class="rv-mono h-11 flex-1 border-2 border-white/40 font-bold uppercase text-white active:bg-white/10">Cerrar</button>
+	</div>
+</dialog>
+
 <template data-plantilla-cancion>
 	<li class="flex items-baseline gap-3 py-2.5">
 		<span data-num class="w-6 shrink-0 text-xs text-(--rv-rosa)"></span>
@@ -152,16 +186,44 @@ const entrada = [
 
 <script>
 	import { MAX_CANCIONES, misCanciones, proponerCancion, obtenerInvitacion, type Cancion } from './datos';
+	import { meterEnLista } from '../cromos/acabados';
 
 	// El enlace de «Añadir en Spotify» guardado en /admin manda sobre el de la web
 	const invitacion = document.querySelector<HTMLAnchorElement>('[data-invitacion]');
+	const yaMetida = document.querySelector<HTMLElement>('[data-ya-metida]')!;
 	obtenerInvitacion()
 		.then((enlace) => {
 			if (!invitacion || !enlace) return;
 			invitacion.href = enlace;
 			invitacion.hidden = false;
+			yaMetida.hidden = false;
 		})
 		.catch(() => {}); // sin conexión se queda el de la web
+
+	// --- La carta Vinilo ------------------------------------------------------------------------------------
+	const vinilo = document.querySelector<HTMLDialogElement>('[data-vinilo]')!;
+	vinilo.querySelector('[data-vinilo-cerrar]')!.addEventListener('click', () => vinilo.close());
+	vinilo.addEventListener('click', (ev) => ev.target === vinilo && vinilo.close());
+
+	/** Ha metido una canción: la primera vez gana la carta. Devuelve si la ha ganado ahora. */
+	async function cartaVinilo() {
+		const primera = await meterEnLista().catch(() => false);
+		if (primera) {
+			vinilo.showModal();
+			navigator.vibrate?.([40, 60, 120]);
+		}
+		return primera;
+	}
+
+	// El botón para decir que ya ha añadido una en Spotify
+	const yaBoton = yaMetida.querySelector('button')!;
+	const yaTexto = yaMetida.querySelector<HTMLElement>('[data-ya-texto]')!;
+	yaBoton.addEventListener('click', async () => {
+		yaBoton.disabled = true;
+		const primera = await cartaVinilo();
+		yaTexto.textContent = primera ? '¡Gracias! Que suene.' : 'Apuntado. La carta Vinilo ya la tenías.';
+		yaTexto.hidden = false;
+	});
 
 	const form = document.querySelector<HTMLFormElement>('[data-form-cancion]')!;
 	const lista = document.querySelector<HTMLOListElement>('[data-lista]')!;
@@ -209,6 +271,7 @@ const entrada = [
 				}),
 			);
 			form.reset();
+			cartaVinilo();
 		} catch (e) {
 			const codigo = e instanceof Error ? e.message : '';
 			error.textContent =

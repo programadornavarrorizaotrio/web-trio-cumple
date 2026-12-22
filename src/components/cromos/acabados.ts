@@ -2,7 +2,7 @@
 // cada invitado elige la que luce en el álbum. Los estilos, en acabados.css; la base, en …_acabados.sql.
 import { rpcConClave, usaBD } from '../../lib/rpc';
 
-export type AcabadoId = 'holo' | 'arcoiris' | 'dorado' | 'empapado' | 'n67' | 'fantasma' | 'ahumado' | 'vomitado' | 'registro67';
+export type AcabadoId = 'holo' | 'arcoiris' | 'dorado' | 'empapado' | 'n67' | 'fantasma' | 'ahumado' | 'vomitado' | 'registro67' | 'vinilo';
 
 export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	holo: { titulo: 'Holográfico', logro: 'Por llegar a Oro en la liga.' },
@@ -14,6 +14,7 @@ export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	ahumado: { titulo: 'Ahumada', logro: 'Por reservar en el estanco. Si anulas la reserva, se esfuma.' },
 	vomitado: { titulo: 'Vomitada', logro: 'Por poner a enriquIA en modo six seven. Ahora límpialo tú.' },
 	registro67: { titulo: 'Registro 67', logro: 'Por ser la persona número 67 en registrarse. Solo hay una.' },
+	vinilo: { titulo: 'Vinilo', logro: 'Por meter canciones en la lista de la fiesta. Que no suene siempre lo mismo.' },
 };
 
 /** Rangos que desbloquean un acabado (para avisar al subir) */
@@ -106,6 +107,11 @@ export async function decirPalabra(palabra: string): Promise<boolean> {
 /** RPC `vomitar_rana(clave)`: easter egg de enriquIA en modo six seven. Devuelve si es la primera vez. */
 export async function vomitarRana(): Promise<boolean> {
 	return usaBD() ? rpcConClave<boolean>('vomitar_rana') : darDemo('vomitado');
+}
+
+/** RPC `meter_en_lista(clave)`: ha metido una canción en la lista (Spotify o el formulario). Devuelve si es la primera vez. */
+export async function meterEnLista(): Promise<boolean> {
+	return usaBD() ? rpcConClave<boolean>('meter_en_lista') : darDemo('vinilo');
 }
 
 /**
