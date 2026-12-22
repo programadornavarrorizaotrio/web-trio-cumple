@@ -11,8 +11,8 @@ export interface Tema {
 	id: string;
 	/** Palabras (sin tildes, en minúscula) que apuntan a este tema. Cuantas más coincidan, mejor */
 	claves: string[];
-	/** Una o varias respuestas: si hay varias se elige una al azar */
-	respuesta: () => string | string[];
+	/** Una o varias respuestas: si hay varias se elige una al azar. Recibe la pregunta por si hay que afinar */
+	respuesta: (pregunta: string) => string | string[];
 	/** Preguntas que se sugieren después */
 	luego?: string[];
 }
@@ -39,7 +39,100 @@ const nombres = trio.map((t) => t.nombre);
 const listaTrio = `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}`;
 const masBarato = [...estanco].sort((a, b) => a.precio - b.precio)[0];
 
+// ── Cada uno de los cumpleañeros ──
+// Todo sale de su ficha (trio.json): si cambian algo ahí, enriquIA lo sabe. Para que sepa más cosas de alguno,
+// se añaden frases en EXTRA (con su slug).
+type Persona = (typeof trio)[number];
+
+/** Cómo se le llama además de su nombre (sin tildes, en minúscula) */
+const ALIAS: Record<string, string[]> = {
+	pencho: ['pencho', 'alejandro'],
+	fran: ['fran', 'negro'],
+	juan: ['juan', 'juanmi', 'juanito'],
+};
+
+/** Frases sueltas de cada uno, además de las que salen de la ficha */
+const EXTRA: Record<string, string[]> = {
+	pencho: [
+		'Pencho es el número 1 del álbum. No porque sea el mejor: porque llegó el primero y se lo pidió.',
+		'Si oyes música buena en la fiesta, ha sido Pencho. Si oyes música mala, también, pero no lo va a admitir.',
+		'Pencho terminó un máster de Teleco en 4 (4️⃣) años y aún no sabe arreglar el wifi de la fiesta. Lo he comprobado.',
+		'Pencho se define como la triple M. Yo añadiría una cuarta: Manco. Lo dice él, no yo.',
+		'Pencho programa y juega. A veces a la vez. Los resultados de lo segundo dicen que debería centrarse en lo primero.',
+		'Pencho es el más metrosexual del trío. Si ves a alguien tardando en el baño, ya sabes quién es.',
+	],
+	fran: [
+		'Fran es el cromo número 73. Ni 67 ni nada: 73. Siempre a su bola.',
+		'Fran estudia Repro: hace churumbeles por encargo. Si le preguntas a qué se dedica, prepárate para una charla de biología que no has pedido.',
+		'Según mis registros, Fran viene con permiso especial. Tratadle bien, que tiene que volver.',
+		'La última vez Fran fue el único superviviente. Este año van en equipo. Que Dios nos pille confesados.',
+		'Fran es lector empedernido. Si en la fiesta lo ves con un libro, no es timidez: es que vosotros sois menos interesantes.',
+		'Fran tiene permiso carcelario del Miras para venir. Si se porta bien, a lo mejor le dejan quedarse hasta el final.',
+	],
+	juan: [
+		'Juan es el cromo número 67. SIX SEVEN. No es casualidad: nada lo es. 🫴',
+		'A Juan le llaman Juanmi o Juanito. Las autoridades le llaman de otra forma, pero no lo puedo repetir.',
+		'Si en la fiesta alguien pregunta quién le ha dado otra cerveza a Juan, yo no he sido. Soy una rana.',
+		'Juan se describe como el primo subnormal. Yo no lo habría dicho mejor. Bueno, sí: lo habría dicho en six seven.',
+		'Juan es deportista masculino y escucha música poco masculina. El equilibrio perfecto.',
+		'Si ves a Juan con una cerveza, cuenta hasta 67 y mira si ya tiene otra.',
+	],
+};
+
+const sinEmoji = (s: string) => s.replace(/^[^\p{L}\p{N}]+/u, '').trim();
+const enLista = (cosas: string[]) => (cosas.length > 1 ? `${cosas.slice(0, -1).join(', ')} y ${cosas.at(-1)}` : (cosas[0] ?? ''));
+const hay = (pregunta: string, claves: string[]) => {
+	const texto = normalizar(pregunta);
+	return claves.some((c) => texto.includes(normalizar(c)));
+};
+
+function temaDe(t: Persona): Tema {
+	const otros = trio.filter((o) => o.slug !== t.slug).map((o) => o.nombre);
+	const aficiones = enLista(t.aficiones.map(sinEmoji).map((a) => a.toLowerCase()));
+	const general = [
+		`Lo que dice ${t.nombre} de sí mismo: «${t.descripcion}» Yo no añado nada. Bueno, sí: croac.`,
+		`${t.nombre}: ${t.edad} años, «${t.lema}» del trío y le va ${aficiones}. Tienes su ficha en el [inicio](/).`,
+		`Advertencia oficial sobre ${t.nombre}: ${t.advertencia.charAt(0).toLowerCase()}${t.advertencia.slice(1)}. Lo pone en su ficha, no lo digo yo.`,
+		...(EXTRA[t.slug] ?? []),
+	];
+	return {
+		id: t.slug,
+		claves: ALIAS[t.slug] ?? [t.slug],
+		respuesta: (pregunta) => {
+			if (hay(pregunta, ['edad', 'anos', 'cuantos anos', 'mayor', 'viejo', 'joven', 'cumple']))
+				return trio.every((o) => o.edad === t.edad)
+					? `${t.nombre} cumple ${t.edad}. Igual que ${enLista(otros)}: por eso lo celebran juntos y no tres veces. Una pena, la verdad.`
+					: `${t.nombre} cumple ${t.edad}. Lo demás es confidencial. Bueno, no: ${trio.filter((o) => o.slug !== t.slug).map((o) => `${o.nombre}, ${o.edad}`).join('; ')}.`;
+			if (hay(pregunta, ['aficion', 'aficiones', 'hobby', 'hobbies', 'gusta', 'le gusta', 'tiempo libre', 'hace', 'que hace', 'a que se dedica', 'trabaja', 'estudia']))
+				return [`Según mis datos, a ${t.nombre} le va: ${aficiones}.`, `Aficiones de ${t.nombre}: ${aficiones}. Las mías: el agua y el six seven.`];
+			if (hay(pregunta, ['lema', 'frase', 'papel', 'representa', 'que es en el trio', 'rol']))
+				return `En el trío, ${t.nombre} es «${t.lema}». ${trio.map((o) => `${o.nombre}, «${o.lema}»`).join('; ')}. Equilibrio perfecto.`;
+			if (hay(pregunta, ['cuidado', 'advertencia', 'peligro', 'peligroso', 'aviso', 'consejo', 'como tratarle', 'como tratarlo']))
+				return `Advertencia oficial sobre ${t.nombre}: ${t.advertencia.charAt(0).toLowerCase()}${t.advertencia.slice(1)}.`;
+			if (hay(pregunta, ['cromo', 'numero', 'carta', 'album']))
+				return `${t.nombre} es el cromo número ${t.numero} del álbum. Búscalo en [participantes](/participantes).`;
+			if (hay(pregunta, ['como es', 'quien es', 'describe', 'descripcion', 'presenta', 'hablame', 'cuentame', 'que sabes']))
+				return [`Lo que dice ${t.nombre} de sí mismo: «${t.descripcion}»`, ...(EXTRA[t.slug] ?? [])];
+			return general;
+		},
+		luego: [`¿Qué aficiones tiene ${t.nombre}?`, `¿Cuál es el lema de ${t.nombre}?`, ...otros.map((o) => `Háblame de ${o}`)],
+	};
+}
+
+/** De qué cumpleañeros habla la pregunta (por su slug). Para la carta «Cotilla» */
+export function trioNombrado(pregunta: string): string[] {
+	return trio.filter((t) => hay(pregunta, ALIAS[t.slug] ?? [t.slug])).map((t) => t.slug);
+}
+
+/** Lo que dice enriquIA cuando ya le han preguntado por los tres (carta «Cotilla») */
+export const COTILLA = [
+	'Ya me has preguntado por los tres, {nombre}. Eres una cotilla de manual. Te he dejado un sobre en [participantes](/participantes) para que lo luzcas.',
+	'Pencho, Fran y Juan: lo sabes todo. Esto ya es acoso informativo, {nombre}. Tienes un sobre en [participantes](/participantes).',
+];
+
 export const TEMAS: Tema[] = [
+	// Los primeros: si la pregunta nombra a uno de los tres, en un empate gana hablar de él
+	...trio.map(temaDe),
 	{
 		id: 'saludo',
 		claves: ['hola', 'buenas', 'hey', 'ey', 'holi', 'saludos', 'que tal', 'buenos dias', 'buenas tardes', 'buenas noches'],
@@ -109,11 +202,20 @@ export const TEMAS: Tema[] = [
 		],
 	},
 	{
+		id: 'trio-mejor',
+		claves: ['el mejor', 'mejor del trio', 'mas guapo', 'el mas', 'favorito', 'primos', 'primo', 'familia'],
+		respuesta: () => [
+			'¿El mejor del trío? Pencho dice que Pencho, Fran dice que Fran y Juan está pidiendo otra cerveza.',
+			'Dos son primos y el tercero dice que también. Yo no me meto en asuntos de familia.',
+		],
+		luego: [...trio.map((t) => `Háblame de ${t.nombre}`)],
+	},
+	{
 		id: 'trio',
-		claves: ['quien cumple', 'cumpleaneros', 'cumpleanero', 'trio', 'pencho', 'fran', 'juan', 'juanmi', 'quienes sois', 'edad', 'anos'],
+		claves: ['quien cumple', 'cumpleaneros', 'cumpleanero', 'trio', 'quienes sois', 'edad', 'anos'],
 		respuesta: () =>
 			`Cumplen ${listaTrio}. Tienes sus fichas en el [inicio](/). Mi análisis: ${trio.map((t) => `${t.nombre}, ${t.lema.toLowerCase()}`).join('; ')}.`,
-		luego: ['¿Qué les regalo?', '¿Cuándo es la fiesta?'],
+		luego: [...trio.map((t) => `Háblame de ${t.nombre}`), '¿Qué les regalo?'],
 	},
 	{
 		id: 'canciones',
@@ -331,6 +433,9 @@ export const VOMITADA = [
 
 /** Lo que contesta, en lugar de lo normal, según el tema de la pregunta */
 const MALO_TEMAS: Record<string, string[]> = {
+	pencho: ['¿Pencho? Le he cambiado la playlist por 67 horas de six seven. De nada.', 'Pencho no existe. Es Fran con peluca.'],
+	fran: ['¿Fran? Ha vuelto a la cárcel. Por six seven.', 'Fran me ha pedido que no te cuente nada. Me ha pagado en moscas.'],
+	juan: ['Juan es el 67. Juan es el elegido. Juan es six seven. 🫴', 'No le des otra cerveza a Juan. Dámela a mí.'],
 	saludo: ['Ah, eres tú. ¿Qué quieres ahora?', 'Hola no. Six seven.', 'Ah, tú otra vez. Qué ilusión. (Mentira.)'],
 	fecha: [
 		'La fiesta es el martes a las 6:07 de la mañana. Ven en pijama. (Si no te fías, mira el contador de la portada. No te fíes.)',
@@ -439,8 +544,12 @@ export const NO_SE = [
 ];
 
 /** Lo que se ve al abrir el chat por primera vez */
-export const BIENVENIDA = '¡Hola, {nombre}! Soy enriquIA, el asistente oficial del Trio Feliz 🐸✨ Pregúntame lo que quieras sobre la fiesta.';
-export const SUGERENCIAS = ['¿Cuándo es la fiesta?', '¿Dónde es?', '¿Qué es el estanco?', '¿Eres una IA?'];
+export const BIENVENIDA =
+	'¡Hola, {nombre}! Soy enriquIA, el asistente oficial del Trio Feliz 🐸✨ Novedad: me he vuelto más inteligente y ahora puedo responder muchas más preguntas, sobre todo de Pencho, Fran y Juan. Pregúntame lo que quieras.';
+/** Las primeras: el 67 delante (el easter egg) y los tres cumpleañeros mezclados con lo de la fiesta */
+export const SUGERENCIAS = ['67', '¿Quién es Pencho?', '¿Cuándo es la fiesta?', '¿Qué le gusta a Juan?', '¿Cuántos años tiene Fran?'];
+/** Las de después de una respuesta que no trae las suyas */
+export const SUGERENCIAS_OTRAS = ['67', '¿A qué hora?', 'Háblame de Fran', '¿Qué hago en la web?', '¿Quién es Juan?', '¿Cuál es el lema de Pencho?'];
 
 /** Frases mientras "piensa" */
 export const PENSANDO = [
