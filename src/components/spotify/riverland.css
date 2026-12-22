@@ -352,3 +352,64 @@
 		opacity: 0.8;
 	}
 }
+
+/* --- Aviso de la carta Vinilo (Canciones.astro) --- */
+
+/* Un disco que gira, con la galleta rosa y notas que salen */
+.rv-disco {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 1;
+	border-radius: 50%;
+	background:
+		radial-gradient(circle, #0b0b0b 0 4%, var(--rv-rosa) 4% 30%, #3a0b33 30% 31.5%, transparent 31.5%),
+		conic-gradient(transparent, rgb(255 255 255 / 0.22) 6%, transparent 14%, transparent 50%, rgb(255 255 255 / 0.22) 56%, transparent 64%),
+		repeating-radial-gradient(circle, #111 0 2px, #2a2a2a 2px 3px);
+	box-shadow: 0 0 22px rgb(255 47 214 / 0.5);
+	animation: rv-disco-gira 2.4s linear infinite;
+}
+.rv-disco-nota {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	color: var(--rv-verde);
+	font-size: 1.6rem;
+	text-shadow: 0 0 8px var(--rv-verde);
+	opacity: 0;
+	animation: rv-disco-nota 2.4s ease-out infinite;
+}
+.rv-disco-nota:nth-of-type(2) {
+	color: var(--rv-cromo);
+	animation-delay: 0.8s;
+	--rv-nota-x: -5.5rem;
+}
+.rv-disco-nota:nth-of-type(3) {
+	animation-delay: 1.6s;
+	--rv-nota-x: 1rem;
+}
+@keyframes rv-disco-gira {
+	to {
+		rotate: 360deg;
+	}
+}
+/* Las notas salen del centro del disco y suben */
+@keyframes rv-disco-nota {
+	0% {
+		opacity: 0;
+		transform: translate(-50%, -50%) scale(0.6);
+	}
+	20% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		transform: translate(calc(-50% + var(--rv-nota-x, 4.5rem)), -6rem) scale(1.2);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rv-disco,
+	.rv-disco-nota {
+		animation: none;
+	}
+}

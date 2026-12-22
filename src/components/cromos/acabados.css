@@ -422,3 +422,71 @@
 		opacity: 0.8;
 	}
 }
+
+/* ── Vinilo (meter canciones en la lista) ── */
+/* Marco de disco negro con surcos, la carta entera con surcos tenues (como si fuera el disco, centrado en la foto),
+   un velo rosa de la lista y notas musicales encima (notas.svg), semitransparentes como los demás. En la carta
+   grande el reflejo del disco gira en su capa (::after) y las notas flotan en la suya (::before), las dos con
+   transform, sin repintar; en las pequeñas, quietos. */
+:root .cromo.cromo.cromo[data-acabado='vinilo'] {
+	background:
+		radial-gradient(circle at 50% 30%, transparent 30%, rgb(0 0 0 / 0.35) 100%),
+		repeating-radial-gradient(circle at 50% 30%, #111 0 0.12rem, #262626 0.12rem 0.2rem),
+		#141414;
+	box-shadow: inset 0 0 0 0.1rem rgb(245 63 201 / 0.55);
+}
+:root .cromo.cromo.cromo[data-acabado='vinilo'] > .cara,
+:root .cromo.cromo.cromo[data-acabado='vinilo'] > .mini-cara,
+:root .cromo.cromo.cromo[data-acabado='vinilo'] > .muestra-foto {
+	filter: saturate(1.12) contrast(1.06);
+}
+/* Surcos tenues sobre la cara, el velo rosa abajo y el reflejo quieto (en las pequeñas) */
+:root .cromo.cromo.cromo.mini[data-acabado='vinilo']::after {
+	background:
+		url('./acabados/notas.svg') center / 100% 100% no-repeat,
+		conic-gradient(from 30deg at 50% 30%, transparent, rgb(255 255 255 / 0.22) 6%, transparent 14%, transparent 50%, rgb(255 255 255 / 0.22) 56%, transparent 64%),
+		repeating-radial-gradient(circle at 50% 30%, rgb(255 255 255 / 0.07) 0 1px, transparent 1px 4px),
+		linear-gradient(180deg, rgb(245 63 201 / 0.06), rgb(28 6 32 / 0.32));
+	mix-blend-mode: normal;
+	opacity: 0.62;
+}
+:root .cromo.cromo.cromo[data-acabado='vinilo'] > .brillo {
+	overflow: hidden;
+	background:
+		repeating-radial-gradient(circle at 50% 30%, rgb(255 255 255 / 0.06) 0 1px, transparent 1px 5px),
+		linear-gradient(180deg, rgb(245 63 201 / 0.05), rgb(28 6 32 / 0.3));
+	mix-blend-mode: normal;
+	opacity: 1;
+}
+:root .cromo.cromo.cromo[data-acabado='vinilo'] > .brillo::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	background: url('./acabados/notas.svg') center / 100% 100% no-repeat;
+	opacity: 0.6;
+	will-change: transform;
+	animation: ac-notas 6s ease-in-out infinite;
+}
+/* El reflejo del disco: un cuadrado más grande que la carta, centrado en la foto, que gira */
+:root .cromo.cromo.cromo[data-acabado='vinilo'] > .brillo::after {
+	content: '';
+	position: absolute;
+	left: -50%;
+	top: calc(30% - 100cqw);
+	width: 200%;
+	aspect-ratio: 1;
+	background: conic-gradient(transparent, rgb(255 255 255 / 0.2) 6%, transparent 14%, transparent 50%, rgb(255 255 255 / 0.2) 56%, transparent 64%);
+	will-change: transform;
+	animation: ac-gira 9s linear infinite;
+}
+@keyframes ac-notas {
+	50% {
+		transform: translateY(-0.45rem) rotate(0.6deg);
+	}
+}
+@keyframes ac-gira {
+	to {
+		transform: rotate(360deg);
+	}
+}
