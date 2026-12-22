@@ -1,7 +1,8 @@
 // Lanzador común de minijuegos: pantalla de instrucciones → partida → resultado.
 // Cada minijuego es un módulo que exporta `instrucciones` y `jugar`; aquí solo se registra cuál es cuál.
 import { registrarPartida, modoPrueba, type MinijuegoId, type Rango, MINIJUEGOS } from './liga';
-import { RANGOS_CON_ACABADO } from '../cromos/acabados';
+import { RANGOS_CON_ACABADO, premioLudopata } from '../cromos/acabados';
+import { mostrarCartaNueva } from '../cromos/cartaNueva';
 
 export interface Resultado {
 	/** Puntos de la partida (la liga los acota al máximo del minijuego) */
@@ -143,5 +144,7 @@ export async function lanzar(id: MinijuegoId) {
 			banner.classList.add('anima');
 			navigator.vibrate?.(fin === 'victoria' ? [40, 60, 40, 60, 120] : [200, 80, 200]);
 		}
+		// La carta Ludópata: al completar una partida de cada juego (lo comprueba la base; en modo prueba, no)
+		if (!modoPrueba() && !aviso) void premioLudopata().then((nueva) => nueva && mostrarCartaNueva('ludopata'), () => {});
 	};
 }

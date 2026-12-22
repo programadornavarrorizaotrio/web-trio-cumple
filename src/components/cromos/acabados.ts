@@ -2,7 +2,7 @@
 // cada invitado elige la que luce en el álbum. Los estilos, en acabados.css; la base, en …_acabados.sql.
 import { rpcConClave, usaBD } from '../../lib/rpc';
 
-export type AcabadoId = 'holo' | 'arcoiris' | 'dorado' | 'empapado' | 'n67' | 'fantasma' | 'ahumado' | 'vomitado' | 'registro67' | 'vinilo';
+export type AcabadoId = 'holo' | 'arcoiris' | 'dorado' | 'empapado' | 'n67' | 'fantasma' | 'ahumado' | 'vomitado' | 'registro67' | 'vinilo' | 'dados' | 'flash' | 'ludopata' | 'cotilla';
 
 export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	holo: { titulo: 'Holográfico', logro: 'Por llegar a Oro en la liga.' },
@@ -15,6 +15,10 @@ export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	vomitado: { titulo: 'Vomitada', logro: 'Por poner a enriquIA en modo six seven. Ahora límpialo tú.' },
 	registro67: { titulo: 'Registro 67', logro: 'Por ser la persona número 67 en registrarse. Solo hay una.' },
 	vinilo: { titulo: 'Vinilo', logro: 'Por meter canciones en la lista de la fiesta. Que no suene siempre lo mismo.' },
+	dados: { titulo: 'Dados', logro: 'Por proponer un juego para la fiesta. Que no todo sea bailar.' },
+	flash: { titulo: 'Flash', logro: 'Por subir una foto a Tuenti. Ahora a etiquetar.' },
+	ludopata: { titulo: 'Ludópata', logro: 'Por jugar al menos una vez a cada juego de la liga. ¿Lo dejamos ya?' },
+	cotilla: { titulo: 'Cotilla', logro: 'Por preguntarle a enriquIA por los tres cumpleañeros. Ya lo sabes todo.' },
 };
 
 /** Rangos que desbloquean un acabado (para avisar al subir) */
@@ -112,6 +116,29 @@ export async function vomitarRana(): Promise<boolean> {
 /** RPC `meter_en_lista(clave)`: ha metido una canción en la lista (Spotify o el formulario). Devuelve si es la primera vez. */
 export async function meterEnLista(): Promise<boolean> {
 	return usaBD() ? rpcConClave<boolean>('meter_en_lista') : darDemo('vinilo');
+}
+
+/** RPC `premio_juego(clave)`: ha propuesto un juego (la base lo comprueba). Devuelve si es la primera vez que gana la carta. */
+export async function premioJuego(): Promise<boolean> {
+	return usaBD() ? rpcConClave<boolean>('premio_juego') : darDemo('dados');
+}
+
+/** RPC `premio_foto(clave)`: ha subido una foto a Tuenti (la base lo comprueba). Devuelve si es la primera vez que gana la carta. */
+export async function premioFoto(): Promise<boolean> {
+	return usaBD() ? rpcConClave<boolean>('premio_foto') : darDemo('flash');
+}
+
+/**
+ * RPC `premio_ludopata(clave)`: si ya ha jugado al menos una vez a cada minijuego disponible (la base lo comprueba
+ * con la liga). Devuelve si es la primera vez que gana la carta. Sin base de datos, nunca.
+ */
+export async function premioLudopata(): Promise<boolean> {
+	return usaBD() ? rpcConClave<boolean>('premio_ludopata') : false;
+}
+
+/** RPC `cotillear(clave)`: ha preguntado a enriquIA por los tres cumpleañeros (lo cuenta el navegador). Devuelve si es la primera vez. */
+export async function cotillear(): Promise<boolean> {
+	return usaBD() ? rpcConClave<boolean>('cotillear') : darDemo('cotilla');
 }
 
 /**

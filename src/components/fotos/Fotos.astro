@@ -465,6 +465,8 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 		type Persona,
 	} from './datos';
 	import { reducirImagen } from './imagen';
+	import { premioFoto } from '../cromos/acabados';
+	import { mostrarCartaNueva } from '../cromos/cartaNueva';
 	import { EXIGIR_REGISTRO } from '../registro/sesion';
 	import { hayBD, usaBD } from '../../lib/rpc';
 
@@ -1173,6 +1175,8 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 			aviso.textContent = bien === 1 ? '✓ Foto publicada en el muro' : `✓ ${bien} fotos publicadas en el muro`;
 			$('[data-muro-caja]').scrollIntoView({ behavior: 'smooth', block: 'start' });
 		}
+		// La carta Flash: la primera vez que sube una foto
+		if (bien) void premioFoto().then((nueva) => nueva && mostrarCartaNueva('flash'), () => {});
 	});
 
 	// ─────────── Visor ───────────

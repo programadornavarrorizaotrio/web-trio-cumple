@@ -17,7 +17,7 @@ const perjudicado = (await getImage({ src: cuerpo67, width: 440, format: 'webp' 
 
 <div class="eq" data-enriquia data-avatar={avatar} data-avatar-malo={avatar67} data-perjudicado={perjudicado}>
 	<p class="eq-gancho" data-eq-gancho hidden>
-		<span>¿Dudas sobre la fiesta? Pregúntame ✨</span>
+		<span>¡Me he vuelto más inteligente! Pregúntame por Pencho, Fran y Juan ✨</span>
 		<button type="button" class="eq-gancho-x" data-eq-gancho-x aria-label="Cerrar aviso">✕</button>
 	</p>
 
@@ -65,12 +65,15 @@ const perjudicado = (await getImage({ src: cuerpo67, width: 440, format: 'webp' 
 
 <script>
 	import { leerSesion } from '../registro/sesion';
-	import { vomitarRana } from '../cromos/acabados';
+	import { vomitarRana, cotillear } from '../cromos/acabados';
 	import {
 		alAzar,
 		BIENVENIDA,
 		EXCUSAS,
 		buscarTema,
+		COTILLA,
+		SUGERENCIAS_OTRAS,
+		trioNombrado,
 		contarSixSeven,
 		MALA_VALORACION,
 		NO_SE,
@@ -270,7 +273,7 @@ const perjudicado = (await getImage({ src: cuerpo67, width: 440, format: 'webp' 
 
 			historial.push({ de: 'ia', texto });
 			guardar();
-			ponerSugerencias(luego ?? (modo67 ? SUGERENCIAS_MALAS : alAzar([SUGERENCIAS, ['¿A qué hora?', '¿Qué hago en la web?', 'Six seven']])));
+			ponerSugerencias(luego ?? (modo67 ? SUGERENCIAS_MALAS : alAzar([SUGERENCIAS, SUGERENCIAS_OTRAS])));
 			bloquear(false);
 		}
 
@@ -386,6 +389,7 @@ const perjudicado = (await getImage({ src: cuerpo67, width: 440, format: 'webp' 
 			entrada.value = '';
 			abajo();
 
+			apuntarCotilla(texto);
 			const n = contarSixSeven(texto);
 			racha = n ? racha + n : 0;
 
@@ -422,8 +426,38 @@ const perjudicado = (await getImage({ src: cuerpo67, width: 440, format: 'webp' 
 
 			const tema = buscarTema(texto);
 			if (!tema) return responder(alAzar(NO_SE), SUGERENCIAS);
-			const r = tema.respuesta();
+			const r = tema.respuesta(texto);
 			await responder(Array.isArray(r) ? alAzar(r) : r, tema.luego);
+			await avisarCotilla();
+		}
+
+		// La carta «Cotilla»: preguntar por los tres cumpleañeros (en este móvil, por perfil). Cuenta aunque esté en
+		// modo six seven; la carta se da en la siguiente respuesta normal.
+		const CLAVE_COTILLA = `trio-cotilla:${leerSesion()?.id ?? ''}`;
+		function apuntarCotilla(texto: string) {
+			const nombrados = trioNombrado(texto);
+			if (!nombrados.length) return;
+			try {
+				const ya = new Set<string>(JSON.parse(localStorage.getItem(CLAVE_COTILLA) ?? '[]'));
+				nombrados.forEach((n) => ya.add(n));
+				localStorage.setItem(CLAVE_COTILLA, JSON.stringify([...ya]));
+			} catch {
+				// sin almacenamiento: no se cuenta
+			}
+		}
+		async function avisarCotilla() {
+			let ya: string[] = [];
+			try {
+				ya = JSON.parse(localStorage.getItem(CLAVE_COTILLA) ?? '[]');
+				if (ya.includes('dada')) return;
+			} catch {
+				return;
+			}
+			if (ya.length < 3) return;
+			const nueva = await cotillear().catch(() => null);
+			if (nueva === null) return; // sin conexión: se intenta en la próxima respuesta
+			localStorage.setItem(CLAVE_COTILLA, JSON.stringify([...ya, 'dada']));
+			if (nueva) await responder(alAzar(COTILLA), SUGERENCIAS, { pulgares: false });
 		}
 
 		function empezar() {

@@ -50,7 +50,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		</div>
 	</header>
 
-	<div class="mt-6 lg:grid lg:grid-cols-[27rem_1fr] lg:items-start lg:gap-10">
+	<div class="mt-6 lg:grid lg:grid-cols-[27rem_minmax(0,1fr)] lg:items-start lg:gap-10">
 		<!-- Carta destacada sobre el tapete -->
 		<div data-foco class="tapete scroll-mt-20 lg:sticky lg:top-20">
 			<div data-inclinar class="inclinar">
@@ -104,7 +104,8 @@ const simbolo = imagenTema('cartas', 'simbolo');
 			<p data-cambiar-foto-aviso hidden role="status" class="mt-2 text-center text-xs font-bold text-granate"></p>
 		</div>
 
-		<div class="mt-8 lg:mt-0">
+		<!-- min-w-0: que nada de dentro (la fila de versiones, que crece con cada acabado) ensanche la columna -->
+		<div class="mt-8 min-w-0 lg:mt-0">
 			<!-- Versiones de la carta propia -->
 			<Acabados />
 

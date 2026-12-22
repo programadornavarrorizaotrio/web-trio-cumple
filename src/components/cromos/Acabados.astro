@@ -78,6 +78,16 @@ const poses = Object.fromEntries(
 		width: 4.6rem;
 		text-align: center;
 	}
+	/* En ordenador hay sitio: en vez de deslizar de lado (sin barra, no se ve que hay más), las versiones bajan de línea */
+	@media (min-width: 1024px) {
+		.acabados-lista {
+			flex-wrap: wrap;
+			overflow-x: visible;
+		}
+		.acabados-lista li {
+			width: 4.1rem;
+		}
+	}
 	.muestra-boton {
 		display: block;
 		width: 100%;
