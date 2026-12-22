@@ -149,7 +149,19 @@ export const ranaCallar = (mensaje: number) => rpcConClave<void>('admin_rana_cal
 export interface AcabadosAdmin {
 	/** La palabra secreta del álbum, o null si no hay */
 	palabra: string | null;
-	conseguidos: { id: AcabadoId; cuantos: number }[];
+	/** Por acabado, en el orden de la colección. Sin contar a los admins (los tienen todos). */
+	conseguidos: { id: AcabadoId; cuantos: number; quienes: QuienTieneAcabado[] }[];
+}
+
+export interface QuienTieneAcabado {
+	nombre: string;
+	apodo: string | null;
+	/** Ya ha abierto el sobre */
+	visto: boolean;
+	/** Lo lleva puesto en el álbum */
+	puesto: boolean;
+	/** Cuándo lo consiguió (ISO) */
+	en: string;
 }
 
 export const acabados = () => rpcConClave<AcabadosAdmin>('admin_acabados');
