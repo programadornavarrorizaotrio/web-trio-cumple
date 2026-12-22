@@ -541,10 +541,11 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 	}
 
 	// --- El Gran Six Seven: 67 cosas cayendo, el 67 gigante con las manitas y la pantalla temblando ---
-	const VISTO_67 = 'trio-gran-67';
+	// Una vez por perfil: si en el mismo móvil entra otra persona, también la ve
+	const visto67 = () => `trio-gran-67:${yo.id}`;
 	const yaVisto67 = () => {
 		try {
-			return localStorage.getItem(VISTO_67) === '1';
+			return localStorage.getItem(visto67()) === '1';
 		} catch {
 			return false;
 		}
@@ -561,7 +562,7 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 	}
 	function granSixSeven() {
 		try {
-			localStorage.setItem(VISTO_67, '1');
+			localStorage.setItem(visto67(), '1');
 		} catch {
 			// sin almacenamiento: se verá otra vez, tampoco pasa nada
 		}
@@ -706,11 +707,11 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 		];
 		const sixSevens = textos.reduce((n, t) => n + (t.match(SIX_SEVEN)?.length ?? 0), 0);
 		const marcador = $('[data-contador-67]');
-		const antes = Number(marcador.textContent);
 		$('[data-barra-67]').classList.toggle('barra-67-oro', sixSevens >= 67);
 		$('[data-repetir-67]').hidden = sixSevens < 67;
-		// Justo al llegar a 67: la gran celebración, una vez por dispositivo (luego se puede repetir desde la barra)
-		if (sixSevens === 67 && antes !== 67 && !yaVisto67()) granSixSeven();
+		// Al llegar a 67 (o si ya se ha pasado y aún no la ha visto): la gran celebración, una vez por perfil
+		// (luego se puede repetir desde la barra)
+		if (sixSevens >= 67 && !yaVisto67()) granSixSeven();
 		if (marcador.textContent !== String(sixSevens) && marcador.textContent !== '0') {
 			marcador.classList.remove('six-seven-salta');
 			void marcador.offsetWidth; // para que la animación vuelva a empezar
