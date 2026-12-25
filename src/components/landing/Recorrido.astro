@@ -1,13 +1,17 @@
 ---
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import fiesta from '../../data/fiesta.json';
 import { mapaLugar, nombreLugar } from '../../lib/lugar';
 import saluda from '../../assets/mascota/saluda.png';
+// El 25 de diciembre saluda vestida de Papá Noel (se cambia en el navegador: la página es la misma todo el año)
+import saludaNavidad from '../../assets/mascota/saluda-navidad.png';
 // Huevo de Pascua: la rana ninja que sale del agua cada tres caídas (ver el script del final)
 import ninja from '../../assets/mascota/greninja.png';
 import reloj from '../../assets/mascota/reloj.png';
 import mapa from '../../assets/mascota/mapa.png';
 import Contador from './Contador.astro';
+
+const navidad = await getImage({ src: saludaNavidad, widths: [300, 460, 640], format: 'webp' });
 
 // La portada son TRES SECCIONES normales, una debajo de otra, con el scroll de siempre (nada de
 // páginas fijas ni scroll secuestrado):
@@ -67,7 +71,7 @@ const luciernagas = [
 				<ellipse cx="60" cy="31" rx="56" ry="19" fill="rgb(6 40 38 / 0.6)"></ellipse>
 				<path d="M60 25L115 21.5A56 20 0 1 0 115 28.5Z" fill="url(#hoja-1)" stroke="#14502f" stroke-width="1.2"></path>
 			</svg>
-			<div class="rana">
+			<div class="rana" data-navidad-src={navidad.src} data-navidad-srcset={navidad.srcSet.attribute}>
 				<div class="flota">
 					<Image
 						src={saluda}
@@ -1149,7 +1153,18 @@ const luciernagas = [
 	// móvil; cuando B4 lo conecte a la BD no hay que cambiar nada aquí). Se actualiza al cargar y cada
 	// vez que la sección 3 vuelve a verse (por si ha confirmado más abajo, en la sección de asistencia).
 	import { obtenerAsistencia } from '../rsvp/datos';
-	import { tocarNenufar } from '../cromos/acabados';
+	import { esNavidad, tocarNenufar } from '../cromos/acabados';
+
+	// Navidad: hoy la rana que saluda va de Papá Noel
+	if (esNavidad()) {
+		const rana = rec?.querySelector<HTMLElement>('.rana[data-navidad-src]');
+		const img = rana?.querySelector<HTMLImageElement>('img:not(.ninja)');
+		if (rana && img) {
+			img.srcset = rana.dataset.navidadSrcset!;
+			img.src = rana.dataset.navidadSrc!;
+			img.alt = 'La rana de juguete con corbata, vestida de Papá Noel con gorro, barba y un saco de regalos, que te saluda';
+		}
+	}
 
 	const f2 = rec?.querySelector<HTMLElement>('.f2');
 	async function actualizarBocadillo() {

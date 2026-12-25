@@ -8,14 +8,27 @@ import cara from '../../assets/enriquia/avatar.png';
 import cara67 from '../../assets/enriquia/avatar-perjudicado.png';
 // La rana entera y perjudicada: sale en el chat al entrar en el modo six seven
 import cuerpo67 from '../../assets/mascota/perjudicado.png';
+// El 25 de diciembre, las dos vestidas de Papá Noel (se elige en el navegador: la página es la misma todo el año)
+import cara67Navidad from '../../assets/enriquia/avatar-perjudicado-navidad.png';
+import cuerpo67Navidad from '../../assets/mascota/perjudicado-navidad.png';
 import './enriquia.css';
 
 const avatar = (await getImage({ src: cara, width: 128, height: 128, format: 'webp' })).src;
 const avatar67 = (await getImage({ src: cara67, width: 128, height: 128, format: 'webp' })).src;
 const perjudicado = (await getImage({ src: cuerpo67, width: 440, format: 'webp' })).src;
+const avatar67Navidad = (await getImage({ src: cara67Navidad, width: 128, height: 128, format: 'webp' })).src;
+const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, format: 'webp' })).src;
 ---
 
-<div class="eq" data-enriquia data-avatar={avatar} data-avatar-malo={avatar67} data-perjudicado={perjudicado}>
+<div
+	class="eq"
+	data-enriquia
+	data-avatar={avatar}
+	data-avatar-malo={avatar67}
+	data-perjudicado={perjudicado}
+	data-avatar-malo-navidad={avatar67Navidad}
+	data-perjudicado-navidad={perjudicadoNavidad}
+>
 	<p class="eq-gancho" data-eq-gancho hidden>
 		<span>¡Me he vuelto más inteligente! Pregúntame por Pencho, Fran y Juan ✨</span>
 		<button type="button" class="eq-gancho-x" data-eq-gancho-x aria-label="Cerrar aviso">✕</button>
@@ -65,7 +78,7 @@ const perjudicado = (await getImage({ src: cuerpo67, width: 440, format: 'webp' 
 
 <script>
 	import { leerSesion } from '../registro/sesion';
-	import { vomitarRana, cotillear } from '../cromos/acabados';
+	import { vomitarRana, cotillear, esNavidad } from '../cromos/acabados';
 	import {
 		alAzar,
 		BIENVENIDA,
@@ -92,8 +105,10 @@ const perjudicado = (await getImage({ src: cuerpo67, width: 440, format: 'webp' 
 	if (raiz) {
 		const $ = <T extends HTMLElement = HTMLElement>(sel: string) => raiz.querySelector<T>(sel)!;
 		const AVATAR = raiz.dataset.avatar!;
-		const AVATAR_67 = raiz.dataset.avatarMalo!;
-		const PERJUDICADO = raiz.dataset.perjudicado!;
+		// En Navidad, el modo six seven va de Papá Noel perjudicado
+		const navidad = esNavidad();
+		const AVATAR_67 = navidad ? raiz.dataset.avatarMaloNavidad! : raiz.dataset.avatarMalo!;
+		const PERJUDICADO = navidad ? raiz.dataset.perjudicadoNavidad! : raiz.dataset.perjudicado!;
 		let avatar = AVATAR;
 		const boton = $<HTMLButtonElement>('[data-eq-abrir]');
 		const panel = $('[data-eq-panel]');

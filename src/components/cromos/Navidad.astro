@@ -1,15 +1,27 @@
 ---
 // Regalo de Navidad: el 25 de diciembre, a todo el que entra en la web (en cualquier página) le cae la carta
-// «Navidad» (RPC premio_navidad en …_acabado_navidad.sql, que comprueba la fecha en el servidor). La primera vez sale
-// esto: nieve, un regalo que tiembla y, al tocarlo, la carta que sale de dentro. El resto del año no hace nada.
+// «Navidad» (RPC premio_navidad en …_acabado_navidad.sql, que comprueba la fecha en el servidor). La primera vez,
+// Enrique vestido de Papá Noel se la trae: nieve, su «¡Jo, jo, jo!», un regalo que tiembla y, al abrirlo, Enrique
+// da un salto y sale la carta. El resto del año no hace nada.
+import { getImage } from 'astro:assets';
 import '../cromos/acabados.css';
+import noel from '../../assets/mascota/saluda-navidad.png';
+
+const enrique = (await getImage({ src: noel, width: 320, format: 'webp' })).src;
 ---
 
 <dialog data-navidad class="navidad" aria-labelledby="navidad-titulo">
 	<div data-navidad-nieve class="navidad-nieve" aria-hidden="true"></div>
 	<div class="navidad-centro">
-		<p class="navidad-cab">25 de diciembre</p>
-		<h2 id="navidad-titulo" class="navidad-titulo">¡Feliz Navidad!</h2>
+		<div class="navidad-noel">
+			<img src={enrique} alt="Enrique vestido de Papá Noel, saludando, con un saco de regalos" width="320" height="423" class="navidad-noel-img" />
+			<div class="navidad-noel-habla">
+				<h2 id="navidad-titulo" class="navidad-titulo">¡Jo, jo, jo!</h2>
+				<p class="navidad-bocadillo">
+					Como has sido un buen invitado, Enrique te ha traído por Navidad una skin nueva de carta. ¡Feliz Navidad!
+				</p>
+			</div>
+		</div>
 
 		<div class="navidad-escena">
 			<button type="button" data-navidad-regalo class="navidad-regalo" aria-label="Abrir el regalo">
@@ -22,7 +34,7 @@ import '../cromos/acabados.css';
 			</span>
 		</div>
 
-		<p data-navidad-antes class="navidad-texto">Papá Noel te ha dejado algo. <strong>Toca el regalo para abrirlo.</strong></p>
+		<p data-navidad-antes class="navidad-texto"><strong>Toca el regalo para abrirlo.</strong></p>
 		<div data-navidad-despues hidden class="navidad-despues">
 			<p class="navidad-texto">
 				<strong class="navidad-oro">Carta Navidad.</strong> Solo la tienen los que han entrado hoy. Póntela en{' '}
@@ -76,6 +88,64 @@ import '../cromos/acabados.css';
 		width: min(100%, 21rem);
 		text-align: center;
 	}
+	.navidad-noel {
+		display: flex;
+		align-items: center;
+		gap: 0.7rem;
+		margin-bottom: 0.4rem;
+		text-align: left;
+		animation: navidad-entra 0.5s ease-out both;
+	}
+	.navidad-noel-img {
+		flex: none;
+		width: 7.5rem;
+		height: auto;
+		filter: drop-shadow(0 8px 10px rgb(0 0 0 / 0.5));
+		transform-origin: 50% 100%;
+		animation: navidad-saluda 2.4s ease-in-out infinite;
+	}
+	.navidad-noel-habla {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+	/* Al abrir el regalo, Enrique da un salto de alegría */
+	.abierto .navidad-noel-img {
+		animation: navidad-salta 0.7s cubic-bezier(0.3, 0, 0.4, 1) 0.2s 2;
+	}
+	@keyframes navidad-salta {
+		0%,
+		100% {
+			transform: none;
+		}
+		40% {
+			transform: translateY(-1.4rem) rotate(-6deg) scale(1.05);
+		}
+		70% {
+			transform: translateY(0) scale(1.03, 0.95);
+		}
+	}
+	@keyframes navidad-saluda {
+		0%,
+		100% {
+			transform: rotate(0);
+		}
+		50% {
+			transform: rotate(-3deg) translateY(-2px);
+		}
+	}
+	.navidad-bocadillo {
+		position: relative;
+		border-radius: 1rem 1rem 1rem 0.25rem;
+		text-align: left;
+		background: #fff6e8;
+		padding: 0.55rem 0.75rem;
+		font-size: 0.85rem;
+		font-weight: 800;
+		line-height: 1.3;
+		color: #7a0a16;
+		box-shadow: 0 4px 0 rgb(0 0 0 / 0.25);
+	}
 	.navidad-cab {
 		font-family: 'Space Mono', monospace;
 		font-size: 0.7rem;
@@ -86,7 +156,9 @@ import '../cromos/acabados.css';
 	}
 	.navidad-titulo {
 		font-family: 'Archivo Variable', Arial, sans-serif;
-		font-size: 2.3rem;
+		font-size: 1.6rem;
+		white-space: nowrap;
+		text-align: left;
 		font-weight: 900;
 		line-height: 1;
 		color: #fff;
@@ -285,6 +357,7 @@ import '../cromos/acabados.css';
 
 <script>
 	import { premioNavidad } from './acabados';
+	import { EXIGIR_REGISTRO } from '../registro/sesion';
 
 	const dialogo = document.querySelector<HTMLDialogElement>('[data-navidad]')!;
 
@@ -325,8 +398,13 @@ import '../cromos/acabados.css';
 		}
 	});
 
+	// En local y en las previews, `?regalo=navidad` lo enseña sin pedir la carta a la base de datos
+	const probar =
+		(import.meta.env.DEV || !EXIGIR_REGISTRO) && new URLSearchParams(location.search).get('regalo') === 'navidad';
+
 	// Un momento después de cargar, para no pisarse con lo que pinta la página
 	setTimeout(() => {
+		if (probar) return mostrar();
 		premioNavidad().then((nueva) => nueva && mostrar(), () => {});
 	}, 1000);
 </script>
