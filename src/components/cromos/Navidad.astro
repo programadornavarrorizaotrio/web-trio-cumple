@@ -1,0 +1,332 @@
+---
+// Regalo de Navidad: el 25 de diciembre, a todo el que entra en la web (en cualquier página) le cae la carta
+// «Navidad» (RPC premio_navidad en …_acabado_navidad.sql, que comprueba la fecha en el servidor). La primera vez sale
+// esto: nieve, un regalo que tiembla y, al tocarlo, la carta que sale de dentro. El resto del año no hace nada.
+import '../cromos/acabados.css';
+---
+
+<dialog data-navidad class="navidad" aria-labelledby="navidad-titulo">
+	<div data-navidad-nieve class="navidad-nieve" aria-hidden="true"></div>
+	<div class="navidad-centro">
+		<p class="navidad-cab">25 de diciembre</p>
+		<h2 id="navidad-titulo" class="navidad-titulo">¡Feliz Navidad!</h2>
+
+		<div class="navidad-escena">
+			<button type="button" data-navidad-regalo class="navidad-regalo" aria-label="Abrir el regalo">
+				<span class="navidad-tapa"><span class="navidad-lazo" aria-hidden="true">🎀</span></span>
+				<span class="navidad-caja"></span>
+			</button>
+			<span class="navidad-destello" aria-hidden="true"></span>
+			<span class="navidad-carta" aria-hidden="true">
+				<span class="cn-muestra cromo mini" data-acabado="navidad"><span class="cn-cara muestra-foto">🎅</span></span>
+			</span>
+		</div>
+
+		<p data-navidad-antes class="navidad-texto">Papá Noel te ha dejado algo. <strong>Toca el regalo para abrirlo.</strong></p>
+		<div data-navidad-despues hidden class="navidad-despues">
+			<p class="navidad-texto">
+				<strong class="navidad-oro">Carta Navidad.</strong> Solo la tienen los que han entrado hoy. Póntela en{' '}
+				<b>Participantes → Tu carta</b>.
+			</p>
+			<div class="navidad-botones">
+				<a href="/participantes" class="navidad-boton">Ver mi carta</a>
+				<button type="button" data-navidad-cerrar class="navidad-boton navidad-boton-sec">Cerrar</button>
+			</div>
+		</div>
+	</div>
+</dialog>
+
+<style>
+	.navidad {
+		max-width: none;
+		max-height: none;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		border: 0;
+		padding: 1rem;
+		background: transparent;
+		overflow: hidden;
+		color: #fff;
+	}
+	.navidad[open] {
+		display: grid;
+		place-items: center;
+	}
+	.navidad::backdrop {
+		background: radial-gradient(ellipse at 50% 30%, #12355c, #06121f 75%);
+	}
+	.navidad-nieve {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+	}
+	.navidad-nieve :global(span) {
+		position: absolute;
+		top: -2rem;
+		color: #fff;
+		animation: navidad-cae linear infinite both;
+	}
+	.navidad-centro {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.5rem;
+		width: min(100%, 21rem);
+		text-align: center;
+	}
+	.navidad-cab {
+		font-family: 'Space Mono', monospace;
+		font-size: 0.7rem;
+		font-weight: 700;
+		letter-spacing: 0.25em;
+		text-transform: uppercase;
+		color: #f1c94a;
+	}
+	.navidad-titulo {
+		font-family: 'Archivo Variable', Arial, sans-serif;
+		font-size: 2.3rem;
+		font-weight: 900;
+		line-height: 1;
+		color: #fff;
+		text-shadow:
+			0 0 18px rgb(241 201 74 / 0.6),
+			0 3px 0 #b30f22;
+		animation: navidad-entra 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+	}
+	.navidad-escena {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 100%;
+		height: 13rem;
+		margin-top: 0.5rem;
+	}
+	.navidad-escena > * {
+		grid-area: 1 / 1;
+	}
+	.navidad-regalo {
+		position: relative;
+		display: block;
+		width: 8rem;
+		height: 8rem;
+		cursor: pointer;
+		animation: navidad-tiembla 1.6s ease-in-out infinite;
+		-webkit-tap-highlight-color: transparent;
+	}
+	.navidad-caja {
+		position: absolute;
+		inset: 2.2rem 0.4rem 0;
+		border-radius: 0.3rem;
+		background:
+			linear-gradient(90deg, transparent 43%, #f1c94a 43% 57%, transparent 57%),
+			linear-gradient(160deg, #e0263a, #a30d1e);
+		box-shadow: 0 10px 24px #0008;
+	}
+	.navidad-tapa {
+		position: absolute;
+		inset: 1.2rem 0 auto;
+		z-index: 1;
+		height: 1.5rem;
+		border-radius: 0.3rem;
+		background:
+			linear-gradient(90deg, transparent 43%, #f1c94a 43% 57%, transparent 57%),
+			linear-gradient(160deg, #f03a4e, #b81226);
+		box-shadow: 0 3px 6px #0005;
+	}
+	.navidad-lazo {
+		position: absolute;
+		left: 50%;
+		bottom: 0.7rem;
+		translate: -50% 0;
+		font-size: 2.6rem;
+		line-height: 1;
+	}
+	.navidad-destello {
+		width: 1rem;
+		height: 1rem;
+		border-radius: 50%;
+		background: radial-gradient(circle, #fff 0, rgb(241 201 74 / 0.8) 30%, transparent 70%);
+		opacity: 0;
+		pointer-events: none;
+	}
+	.navidad-carta {
+		width: 7.5rem;
+		opacity: 0;
+		pointer-events: none;
+	}
+	/* Al abrirlo: la tapa sale volando, la caja se hunde, destello y sube la carta */
+	.abierto .navidad-regalo {
+		animation: none;
+		pointer-events: none;
+	}
+	.abierto .navidad-tapa {
+		animation: navidad-tapa 0.7s cubic-bezier(0.3, 0, 0.6, 1) forwards;
+	}
+	.abierto .navidad-caja {
+		animation: navidad-caja 0.6s ease-in 0.35s forwards;
+	}
+	.abierto .navidad-destello {
+		animation: navidad-destello 0.9s ease-out 0.3s;
+	}
+	.abierto .navidad-carta {
+		animation: navidad-carta 0.8s cubic-bezier(0.2, 1.4, 0.4, 1) 0.45s forwards;
+	}
+	.navidad-oro {
+		color: #f1c94a;
+	}
+	.navidad-regalo:focus {
+		outline: none;
+	}
+	.navidad-texto {
+		font-size: 0.95rem;
+		line-height: 1.4;
+	}
+	.navidad-despues {
+		display: flex;
+		flex-direction: column;
+		gap: 0.8rem;
+		animation: navidad-entra 0.5s ease-out both;
+	}
+	.navidad-despues[hidden] {
+		display: none;
+	}
+	.navidad-botones {
+		display: flex;
+		gap: 0.5rem;
+	}
+	.navidad-boton {
+		display: grid;
+		flex: 1;
+		place-items: center;
+		min-height: 2.75rem;
+		border-radius: 0.5rem;
+		background: #f1c94a;
+		font-weight: 800;
+		color: #4a0710;
+	}
+	.navidad-boton-sec {
+		border: 2px solid rgb(255 255 255 / 0.5);
+		background: transparent;
+		color: #fff;
+	}
+	.navidad-boton:active {
+		filter: brightness(0.9);
+	}
+	@keyframes navidad-cae {
+		to {
+			transform: translate(var(--viento, 0), calc(100dvh + 4rem)) rotate(var(--giro, 0deg));
+		}
+	}
+	@keyframes navidad-entra {
+		from {
+			opacity: 0;
+			transform: translateY(0.8rem) scale(0.9);
+		}
+	}
+	@keyframes navidad-tiembla {
+		0%,
+		55%,
+		100% {
+			transform: none;
+		}
+		62% {
+			transform: rotate(-7deg) translateY(-3px);
+		}
+		70% {
+			transform: rotate(6deg) translateY(-6px);
+		}
+		78% {
+			transform: rotate(-4deg) translateY(-2px);
+		}
+		86% {
+			transform: rotate(2deg);
+		}
+	}
+	@keyframes navidad-tapa {
+		to {
+			transform: translate(3rem, -9rem) rotate(40deg);
+			opacity: 0;
+		}
+	}
+	@keyframes navidad-caja {
+		to {
+			transform: translateY(2rem) scale(0.8);
+			opacity: 0;
+		}
+	}
+	@keyframes navidad-destello {
+		0% {
+			opacity: 1;
+			transform: scale(1);
+		}
+		100% {
+			opacity: 0;
+			transform: scale(22);
+		}
+	}
+	@keyframes navidad-carta {
+		from {
+			opacity: 0;
+			transform: translateY(3rem) scale(0.3) rotate(-12deg);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.navidad-regalo {
+			animation: none;
+		}
+	}
+</style>
+
+<script>
+	import { premioNavidad } from './acabados';
+
+	const dialogo = document.querySelector<HTMLDialogElement>('[data-navidad]')!;
+
+	function nevar() {
+		const nieve = dialogo.querySelector<HTMLElement>('[data-navidad-nieve]')!;
+		nieve.replaceChildren();
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		for (let i = 0; i < 45; i++) {
+			const copo = document.createElement('span');
+			copo.textContent = i % 3 ? '•' : '❄';
+			copo.style.cssText = `left:${Math.random() * 100}%;font-size:${0.5 + Math.random() * (i % 3 ? 0.9 : 1.4)}rem;opacity:${0.5 + Math.random() * 0.5};animation-duration:${5 + Math.random() * 6}s;animation-delay:${-Math.random() * 10}s;--viento:${Math.round(Math.random() * 60 - 30)}px;--giro:${Math.round(Math.random() * 360)}deg`;
+			nieve.append(copo);
+		}
+	}
+
+	function abrir() {
+		if (dialogo.classList.contains('abierto')) return;
+		dialogo.classList.add('abierto');
+		navigator.vibrate?.([30, 50, 30, 50, 120]);
+		dialogo.querySelector<HTMLElement>('[data-navidad-antes]')!.hidden = true;
+		setTimeout(() => {
+			dialogo.querySelector<HTMLElement>('[data-navidad-despues]')!.hidden = false;
+		}, 1100);
+	}
+
+	function mostrar() {
+		nevar();
+		dialogo.showModal();
+	}
+
+	dialogo.querySelector('[data-navidad-regalo]')!.addEventListener('click', abrir);
+	dialogo.querySelector('[data-navidad-cerrar]')!.addEventListener('click', () => dialogo.close());
+	// Esc con el regalo sin abrir: que no se quede sin verlo
+	dialogo.addEventListener('cancel', (ev) => {
+		if (!dialogo.classList.contains('abierto')) {
+			ev.preventDefault();
+			abrir();
+		}
+	});
+
+	// Un momento después de cargar, para no pisarse con lo que pinta la página
+	setTimeout(() => {
+		premioNavidad().then((nueva) => nueva && mostrar(), () => {});
+	}, 1000);
+</script>
