@@ -10,6 +10,7 @@ import OtroDispositivo from '../components/registro/OtroDispositivo.astro';
 import RanaHabla from '../components/rana/RanaHabla.astro';
 import EnriquIA from '../components/enriquia/EnriquIA.astro';
 import Aviso67 from '../components/cromos/Aviso67.astro';
+import Navidad from '../components/cromos/Navidad.astro';
 import { CLAVE_SESION, EXIGIR_REGISTRO } from '../components/registro/sesion';
 import { getImage } from 'astro:assets';
 import { imagenTema, temaDeRuta, TEMAS, type Tema } from './temas';
@@ -124,6 +125,8 @@ const base = Astro.site ?? Astro.url;
 		{!publica && tema !== 'admin' && <EnriquIA />}
 		<!-- «¡Ya tenemos al registro número 67!»: una vez a cada uno -->
 		{!publica && tema !== 'admin' && <Aviso67 />}
+		<!-- Regalo de Navidad: la carta «Navidad» para todos los que entran el 25 de diciembre -->
+		{!publica && tema !== 'admin' && <Navidad />}
 
 		<script>
 			import { leerSesion, borrarSesion, EXIGIR_REGISTRO } from '../components/registro/sesion';

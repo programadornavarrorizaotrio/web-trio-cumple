@@ -1,5 +1,5 @@
 // Rellena "Tu carta" (Acabados.astro): la colección de acabados, el sobre de los nuevos y la palabra secreta.
-import { ACABADOS, acabadosVistos, decirPalabra, misAcabados, ponerAcabado, type AcabadoId, type CasillaAcabado } from './acabados';
+import { ACABADOS, acabadosVistos, decirPalabra, esNavidad, misAcabados, ponerAcabado, type AcabadoId, type CasillaAcabado } from './acabados';
 import { inicial } from './pintar';
 import { abrirSobre } from './sobre';
 import type { Cromo } from './tipos';
@@ -24,6 +24,7 @@ function bloqueo(id: AcabadoId | undefined): string | null {
 		if (ligaAntes) return `Tiene que ver con la liga de juegos, que empieza el ${diaAbre(ABREN)}.`;
 		if (ligaCerrada()) return 'Tenía que ver con la liga de juegos, que ya ha terminado.';
 	}
+	if (id === 'navidad' && !esNavidad()) return 'Solo se podía conseguir el día de Navidad.';
 	if ((id === 'holo' || id === 'arcoiris' || id === 'dorado') && ligaAntes) return `La liga empieza el ${diaAbre(ABREN)}.`;
 	return null;
 }

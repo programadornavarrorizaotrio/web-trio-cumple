@@ -2,7 +2,7 @@
 // cada invitado elige la que luce en el álbum. Los estilos, en acabados.css; la base, en …_acabados.sql.
 import { rpcConClave, usaBD } from '../../lib/rpc';
 
-export type AcabadoId = 'holo' | 'arcoiris' | 'dorado' | 'empapado' | 'n67' | 'fantasma' | 'ahumado' | 'vomitado' | 'registro67' | 'vinilo' | 'dados' | 'flash' | 'ludopata' | 'cotilla';
+export type AcabadoId = 'holo' | 'arcoiris' | 'dorado' | 'empapado' | 'n67' | 'fantasma' | 'ahumado' | 'vomitado' | 'registro67' | 'vinilo' | 'dados' | 'flash' | 'ludopata' | 'cotilla' | 'navidad';
 
 export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	holo: { titulo: 'Holográfico', logro: 'Por llegar a Oro en la liga.' },
@@ -19,6 +19,7 @@ export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	flash: { titulo: 'Flash', logro: 'Por subir una foto a Tuenti. Ahora a etiquetar.' },
 	ludopata: { titulo: 'Ludópata', logro: 'Por jugar al menos una vez a cada juego de la liga. ¿Lo dejamos ya?' },
 	cotilla: { titulo: 'Cotilla', logro: 'Por preguntarle a enriquIA por los tres cumpleañeros. Ya lo sabes todo.' },
+	navidad: { titulo: 'Navidad', logro: 'Por pasarte por la web el día de Navidad. Regalo de Papá Noel: solo la tienen los que entraron el 25.' },
 };
 
 /** Rangos que desbloquean un acabado (para avisar al subir) */
@@ -139,6 +140,20 @@ export async function premioLudopata(): Promise<boolean> {
 /** RPC `cotillear(clave)`: ha preguntado a enriquIA por los tres cumpleañeros (lo cuenta el navegador). Devuelve si es la primera vez. */
 export async function cotillear(): Promise<boolean> {
 	return usaBD() ? rpcConClave<boolean>('cotillear') : darDemo('cotilla');
+}
+
+/** Hoy es Navidad (25 de diciembre, en Madrid) */
+export function esNavidad(): boolean {
+	return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', month: '2-digit', day: '2-digit' }).format(new Date()) === '12-25';
+}
+
+/**
+ * RPC `premio_navidad(clave)`: la carta de Navidad, para todos los que entran el 25 de diciembre (la fecha la
+ * comprueba la base, no el móvil). Devuelve si es la primera vez. Sin base de datos, solo si hoy es Navidad.
+ */
+export async function premioNavidad(): Promise<boolean> {
+	if (usaBD()) return rpcConClave<boolean>('premio_navidad');
+	return esNavidad() ? darDemo('navidad') : false;
 }
 
 /**
