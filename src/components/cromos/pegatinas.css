@@ -1,0 +1,41 @@
+/* Pegatinas del cromo (pegatinas.ts). Van en una capa por encima de la carta y de su acabado, en tres sitios fijos
+ * de las esquinas de la foto: no tapan el nombre, los ataques ni, casi nunca, la cara. En % de la carta, así valen
+ * igual en la grande y en las pequeñas del álbum. */
+.pegatina {
+	display: block;
+	aspect-ratio: 1;
+}
+.pegatina svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+.pegatinas {
+	position: absolute;
+	inset: 0;
+	z-index: 4;
+	pointer-events: none;
+}
+.pegatinas .pegatina {
+	position: absolute;
+	width: 17%;
+}
+.pegatinas [data-hueco='1'] {
+	top: 11.5%;
+	right: 6.5%;
+	transform: rotate(11deg);
+}
+.pegatinas [data-hueco='2'] {
+	top: 34%;
+	left: 6.5%;
+	transform: rotate(-12deg);
+}
+.pegatinas [data-hueco='3'] {
+	top: 34%;
+	right: 6.5%;
+	transform: rotate(8deg);
+}
+/* En las pequeñas, algo más grandes para que se reconozcan */
+.mini > .pegatinas .pegatina {
+	width: 23%;
+}

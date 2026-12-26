@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import Cromo from './Cromo.astro';
 import FotosDemo from './FotosDemo.astro';
 import Acabados from './Acabados.astro';
+import Pegatinas from './Pegatinas.astro';
 import Sobre from './Sobre.astro';
 import Encuadre from './Encuadre.astro';
 import EditarCarta from './EditarCarta.astro';
@@ -108,6 +109,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		<div class="mt-8 min-w-0 lg:mt-0">
 			<!-- Versiones de la carta propia -->
 			<Acabados />
+			<Pegatinas />
 
 			<!-- Filtros: conseguidas / faltan y tipo -->
 			<div class="filtros">
@@ -837,6 +839,9 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	import { ajustarTexto, energia, pintarCromo, pintarFoto } from './pintar';
 	import { datosCarta } from './tiposCarta';
 	import { montarAcabados } from './acabadosPanel';
+	import { montarPegatinas } from './pegatinasPanel';
+	import { mostrarPegatinaNueva } from './cartaNueva';
+	import { contarVistos, ganarPegatina, pintarPegatinas } from './pegatinas';
 	import { montarEditarCarta } from './editarCarta';
 	import { descargarElemento } from './capturar';
 	import { invitadoActual } from '../registro/sesion';
@@ -885,6 +890,17 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		if (desplazar && foco.getBoundingClientRect().top < 0) foco.scrollIntoView({ behavior: 'smooth', block: 'start' });
 	}
 
+	// Secreto: abrir la carta de todos los demás da la pegatina «Fisgón» (con el álbum casi vacío no tiene gracia)
+	const ajenas = cromos.filter((c) => c !== yo).map((c) => c.id);
+	const abierta = contarVistos('trio-cartas-vistas', () => ajenas);
+	let refrescarPegatinas = async () => {};
+	async function fisgar(id: string) {
+		if (!abierta(id) || !yo || ajenas.length < 10) return;
+		if (!(await ganarPegatina('fisgon'))) return;
+		await mostrarPegatinaNueva('fisgon', { enAlbum: true });
+		await refrescarPegatinas();
+	}
+
 	// Una carta por número del álbum
 	const minis = new Map<string, HTMLButtonElement>();
 	const fundas = Array.from({ length: total }, (_, i) => {
@@ -909,7 +925,11 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		li.querySelector('[data-c-ps]')!.textContent = String(carta.ps);
 		li.querySelector('[data-c-tipo]')!.replaceChildren(energia(carta.tipo));
 		pintarFoto(li.querySelector('img')!, li.querySelector<HTMLElement>('[data-c-inicial]')!, c);
-		boton.addEventListener('click', () => seleccionar(c.id, true));
+		pintarPegatinas(boton, c.pegatinas);
+		boton.addEventListener('click', () => {
+			seleccionar(c.id, true);
+			void fisgar(c.id);
+		});
 		minis.set(c.id, boton);
 		return li;
 	});
@@ -1187,7 +1207,11 @@ const simbolo = imagenTema('cartas', 'simbolo');
 			await descargarElemento(tarjeta, {
 				archivo: `carta-${nombre || actual.numero}.png`,
 				ancho: '27rem',
-				ajustar: (copia) => copia.classList.remove('entra'),
+				ajustar: (copia) => {
+					copia.classList.remove('entra');
+					// Sin foto, la librería intentaría incrustar una imagen vacía y fallaría la descarga entera
+					copia.querySelector('[data-c-foto][hidden]')?.remove();
+				},
 				aPng: cartaAPng,
 			});
 		} catch {
@@ -1288,7 +1312,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 
 	// "Tu carta": las versiones que ha conseguido y cuál luce
 	if (yo) {
-		void montarAcabados({
+		const acabadosListos = montarAcabados({
 			yo,
 			probar: (acabado) => {
 				if (actual !== yo) seleccionar(yo.id, true);
@@ -1304,6 +1328,20 @@ const simbolo = imagenTema('cartas', 'simbolo');
 				}
 				if (actual === yo) pintarCromo(tarjeta, yo, total);
 			},
+		});
+		// "Pegatinas": las nuevas se enseñan después del sobre, para que no salgan las dos cosas a la vez
+		const pegatinasListas = montarPegatinas({
+			puestas: (huecos) => {
+				yo.pegatinas = huecos;
+				const mini = minis.get(yo.id);
+				if (mini) pintarPegatinas(mini, huecos);
+				if (actual !== yo) seleccionar(yo.id);
+				else pintarPegatinas(tarjeta, huecos);
+			},
+		});
+		void Promise.all([pegatinasListas, acabadosListos]).then(([refrescar]) => {
+			refrescarPegatinas = refrescar;
+			return refrescar();
 		});
 	}
 </script>

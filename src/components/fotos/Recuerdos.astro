@@ -196,6 +196,8 @@ const claseDato = 'dato';
 </dialog>
 
 <script>
+	import { contarVistos, ganarPegatina } from '../cromos/pegatinas';
+	import { mostrarPegatinaNueva } from '../cromos/cartaNueva';
 	import { obtenerRecuerdos, anio, type Recuerdo } from './recuerdos';
 
 	const raiz = document.querySelector<HTMLElement>('[data-recuerdos]');
@@ -257,12 +259,22 @@ const claseDato = 'dato';
 		const actualVisor = () => Math.round(pista.scrollLeft / Math.max(1, pista.clientWidth));
 		const pintarCuenta = () => (cuenta.textContent = `· ${actualVisor() + 1} de ${total}`);
 
+		// Secreto: ver en grande las fotos de todas las ediciones da la pegatina «Nostálgico» (al cerrar el visor)
+		const todas = [...raiz.querySelectorAll<HTMLElement>('[data-album-edicion]')].flatMap((a) =>
+			[...a.querySelectorAll('[data-abrir]')].map((_, i) => `${a.dataset.albumEdicion}-${i}`),
+		);
+		const vista = contarVistos('trio-recuerdos-vistos', () => todas);
+		let edicion = '';
+		let completo = false;
+		const apuntarVista = () => (completo = vista(`${edicion}-${actualVisor()}`));
+
 		raiz.addEventListener('click', (ev) => {
 			const boton = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-abrir]');
 			if (!boton) return;
 			const album = boton.closest<HTMLElement>('[data-album-edicion]')!;
 			const grandes = [...album.querySelectorAll<HTMLButtonElement>('[data-abrir]')].map((b) => b.dataset.grande!);
 			total = grandes.length;
+			edicion = album.dataset.albumEdicion!;
 			visor.setAttribute('style', album.getAttribute('style') ?? '');
 			visor.querySelector('[data-visor-edicion]')!.textContent = `${album.dataset.albumEdicion}ª edición`;
 			pista.replaceChildren(
@@ -282,12 +294,17 @@ const claseDato = 'dato';
 			visor.showModal();
 			pista.scrollTo({ left: Number(boton.dataset.abrir) * pista.clientWidth, behavior: 'instant' });
 			pintarCuenta();
+			apuntarVista();
 		});
 
 		let espera: number | undefined;
 		pista.addEventListener('scroll', () => {
 			cancelAnimationFrame(espera!);
-			espera = requestAnimationFrame(pintarCuenta);
+			espera = requestAnimationFrame(() => {
+				if (!visor.open) return;
+				pintarCuenta();
+				apuntarVista();
+			});
 		});
 		const mover = (paso: number) => pista.scrollTo({ left: (actualVisor() + paso) * pista.clientWidth, behavior: 'smooth' });
 		visor.querySelectorAll<HTMLButtonElement>('[data-visor-mover]').forEach((b) => b.addEventListener('click', () => mover(Number(b.dataset.visorMover))));
@@ -300,7 +317,12 @@ const claseDato = 'dato';
 		pista.addEventListener('click', (ev) => {
 			if ((ev.target as HTMLElement).tagName !== 'IMG') visor.close();
 		});
-		visor.addEventListener('close', () => pista.replaceChildren());
+		visor.addEventListener('close', async () => {
+			pista.replaceChildren();
+			if (!completo) return;
+			completo = false;
+			if (await ganarPegatina('nostalgico')) void mostrarPegatinaNueva('nostalgico');
+		});
 	}
 </script>
 
