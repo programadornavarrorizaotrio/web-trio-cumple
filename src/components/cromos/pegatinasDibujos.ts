@@ -71,6 +71,10 @@ export const DIBUJOS: Record<PegatinaId, string> = {
 		<circle cx="48" cy="52" r="11.5" fill="none" stroke="${NEGRO}" stroke-width="15"/><path d="M60 39v19" stroke="${NEGRO}" stroke-width="15" stroke-linecap="round"/>
 		<path d="M64 62c3 8 14 6 15-7 2-18-12-32-30-32-19 0-33 14-33 32s14 31 32 31c7 0 13-2 18-5" fill="none" stroke="#fff" stroke-width="7.500" stroke-linecap="round"/>
 		<circle cx="48" cy="52" r="11.5" fill="none" stroke="#fff" stroke-width="7.500"/><path d="M60 39v19" stroke="#fff" stroke-width="7.500" stroke-linecap="round"/></g>`,
+	// El destello de Claude: doce rayos de largo desigual
+	claude: `${redonda('#f4ede1')}
+		<path d="M50 51L50 18M50 51L62.7 27.2M50 51L77.4 34.5M50 51L74.9 49.3M50 51L79.4 66M50 51L64.8 74.7M50 51L51.1 82M50 51L37.8 74M50 51L21.7 68M50 51L23 51.9M50 51L22.9 36M50 51L35.6 27" stroke="${NEGRO}" stroke-width="12" stroke-linecap="round"/>
+		<path d="M50 51L50 18M50 51L62.7 27.2M50 51L77.4 34.5M50 51L74.9 49.3M50 51L79.4 66M50 51L64.8 74.7M50 51L51.1 82M50 51L37.8 74M50 51L21.7 68M50 51L23 51.9M50 51L22.9 36M50 51L35.6 27" stroke="#d97757" stroke-width="7" stroke-linecap="round"/><circle cx="50" cy="51" r="6" fill="#d97757"/>`,
 };
 // ── La medalla del campeón de cada minijuego ──
 // Oro con corona; dentro, el juego. El lienzo es algo más alto (0 -14 100 114) para que quepa la corona.
