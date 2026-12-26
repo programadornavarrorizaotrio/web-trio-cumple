@@ -2,12 +2,13 @@
 // cada invitado elige la que luce en el álbum. Los estilos, en acabados.css; la base, en …_acabados.sql.
 import { rpcConClave, usaBD } from '../../lib/rpc';
 
-export type AcabadoId = 'holo' | 'arcoiris' | 'dorado' | 'empapado' | 'n67' | 'fantasma' | 'ahumado' | 'vomitado' | 'registro67' | 'vinilo' | 'dados' | 'flash' | 'ludopata' | 'cotilla' | 'navidad';
+export type AcabadoId = 'dorado' | 'holo' | 'arcoiris' | 'challenger' | 'empapado' | 'n67' | 'fantasma' | 'ahumado' | 'vomitado' | 'registro67' | 'vinilo' | 'dados' | 'flash' | 'ludopata' | 'cotilla' | 'navidad';
 
 export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
-	holo: { titulo: 'Holográfico', logro: 'Por llegar a Oro en la liga.' },
-	arcoiris: { titulo: 'Arcoíris', logro: 'Por llegar a Diamante en la liga.' },
-	dorado: { titulo: 'Dorado', logro: 'Por llegar a Challenger. Casi nada.' },
+	dorado: { titulo: 'Dorada', logro: 'Por llegar a Oro en la liga.' },
+	holo: { titulo: 'Holográfica', logro: 'Por llegar a Diamante en la liga.' },
+	arcoiris: { titulo: 'Arcoíris', logro: 'Por llegar a Gran Maestro. Casi todos los días aquí, ¿eh?' },
+	challenger: { titulo: 'Challenger', logro: 'Por llegar a Challenger. Casi nada.' },
 	empapado: { titulo: 'Empapado', logro: 'Por tirar a la rana al agua tres veces. No se te puede decir nada.' },
 	n67: { titulo: 'Six Seven', logro: 'Por apostar al 67 en la ruleta y que saliera.' },
 	fantasma: { titulo: 'Fantasma', logro: 'Por saber la palabra secreta.' },
@@ -21,9 +22,6 @@ export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	cotilla: { titulo: 'Cotilla', logro: 'Por preguntarle a enriquIA por los tres cumpleañeros. Ya lo sabes todo.' },
 	navidad: { titulo: 'Navidad', logro: 'Por pasarte por la web el día de Navidad. Regalo de Papá Noel: solo la tienen los que entraron el 25.' },
 };
-
-/** Rangos que desbloquean un acabado (para avisar al subir) */
-export const RANGOS_CON_ACABADO = ['Oro', 'Diamante', 'Challenger'];
 
 /** Una casilla de la colección: o se sabe cuál es, o es un easter egg sin descubrir */
 export type CasillaAcabado =
@@ -57,7 +55,7 @@ export function darDemo(id: AcabadoId) {
 	guardarDemo({ ...d, conseguidos: [...d.conseguidos, id] });
 	return true;
 }
-const RANGO_DEMO: Partial<Record<AcabadoId, [string, number]>> = { holo: ['Oro', 150], arcoiris: ['Diamante', 470], dorado: ['Challenger', 2500] };
+const RANGO_DEMO: Partial<Record<AcabadoId, [string, number]>> = { dorado: ['Oro', 150], holo: ['Diamante', 470], arcoiris: ['Gran Maestro', 950], challenger: ['Challenger', 2500] };
 
 /** El acabado que lleva puesto el invitado de ejemplo */
 export const acabadoDemo = () => leerDemo().puesto;

@@ -25,7 +25,7 @@ function bloqueo(id: AcabadoId | undefined): string | null {
 		if (ligaCerrada()) return 'Tenía que ver con la liga de juegos, que ya ha terminado.';
 	}
 	if (id === 'navidad' && !esNavidad()) return 'Solo se podía conseguir el día de Navidad.';
-	if ((id === 'holo' || id === 'arcoiris' || id === 'dorado') && ligaAntes) return `La liga empieza el ${diaAbre(ABREN)}.`;
+	if ((id === 'dorado' || id === 'holo' || id === 'arcoiris' || id === 'challenger') && ligaAntes) return `La liga empieza el ${diaAbre(ABREN)}.`;
 	return null;
 }
 

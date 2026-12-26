@@ -29,7 +29,8 @@ export async function encuadrar(archivo: File, cromo: Cromo): Promise<Blob | nul
 	const url = URL.createObjectURL(archivo);
 
 	// La carta con la foto puesta, para saber dónde va. La original se queda invisible ocupando su sitio
-	pintarCromo(carta, { ...cromo, foto: url }, undefined, { animar: false });
+	// (la Challenger va a foto completa: se encuadra con la normal, que es como se ve en las demás versiones)
+	pintarCromo(carta, { ...cromo, foto: url, acabado: cromo.acabado === 'challenger' ? null : cromo.acabado }, undefined, { animar: false });
 	const original = carta.querySelector<HTMLImageElement>('[data-c-foto]')!;
 	original.style.visibility = 'hidden';
 	const ventana = document.createElement('div');

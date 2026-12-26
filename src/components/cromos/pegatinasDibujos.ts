@@ -41,6 +41,30 @@ export const DIBUJOS: Record<PegatinaId, string> = {
 		<path d="M27 24l46-4 4 56-46 4z" fill="#fffdf5" stroke="${NEGRO}" stroke-width="3" stroke-linejoin="round"/><path d="M33 30l35-3 2.500 34-35 3z" fill="#c98b4b"/>
 		<path d="M51 57c-13-8-14-19-7-20 4 0 6 3 7 5 0-3 2-6 6-6 7 0 8 12-6 21z" fill="#e2293b" stroke="${NEGRO}" stroke-width="2" stroke-linejoin="round"/>
 		<path d="M40 72l28-2" stroke="#9aa0a8" stroke-width="3" stroke-linecap="round"/>`,
+	minion: `${redonda('#5b7bd5')}
+		<path d="M24 80c0-20 8-30 26-30s26 10 26 30a42 42 0 0 1-52 0z" fill="#3c4fa3" stroke="${NEGRO}" stroke-width="3" stroke-linejoin="round"/>
+		<path d="M22 47c0-20 11-31 28-31s28 11 28 31c0 5-3 8-8 8H30c-5 0-8-3-8-8z" fill="#8a94a6" stroke="${NEGRO}" stroke-width="3"/>
+		<path d="M30 46c0-9 8-14 20-14s20 5 20 14-8 15-20 15-20-6-20-15z" fill="#2a2140"/><circle cx="41" cy="46" r="5" fill="#ffe08a"/><circle cx="59" cy="46" r="5" fill="#ffe08a"/>
+		<path d="M50 16v14" stroke="${NEGRO}" stroke-width="3"/><path d="M72 84V44" stroke="${NEGRO}" stroke-width="7" stroke-linecap="round"/><path d="M72 82V46" stroke="#a5713f" stroke-width="3" stroke-linecap="round"/><path d="M59 42c4-9 22-9 26 0-5 5-21 5-26 0z" fill="#d5dae2" stroke="${NEGRO}" stroke-width="3" stroke-linejoin="round"/>`,
+	'primera-sangre': `${redonda('#ffd9d2')}
+		<path d="M50 14c14 19 23 29 23 43a23 23 0 0 1-46 0c0-14 9-24 23-43z" fill="#d3172e" stroke="${NEGRO}" stroke-width="3.500" stroke-linejoin="round"/>
+		<path d="M36 56c0 8 4 13 10 15" fill="none" stroke="#ff8a94" stroke-width="4" stroke-linecap="round"/>
+		<path d="M44 47l9-6v28M45 69h16" fill="none" stroke="${NEGRO}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 47l9-6v28M45 69h16" fill="none" stroke="#fff" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/>`,
+	pentakill: `${redonda('#1c2a5e')}
+		<path d="M50 50L42 9h16zM50 50L86 29l5 15zM50 50l30 28-13 9zM50 50L33 87l-13-9zM50 50L9 44l5-15z" fill="#36c5d8"/>
+		<path d="M50 20l9 19 21 3-15 15 4 21-19-10-19 10 4-21-15-15 21-3z" fill="#ffc93c" stroke="${NEGRO}" stroke-width="3.500" stroke-linejoin="round"/>
+		<path d="M58 43H45l-1 10c9-3 15 1 14 7-1 7-10 8-15 3" fill="none" stroke="${NEGRO}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`,
+	tryhard: `${redonda('#27b27a')}
+		<circle cx="50" cy="54" r="29" fill="#ffd166" stroke="${NEGRO}" stroke-width="3"/>
+		<path d="M22 47c3-15 14-23 28-23s25 8 28 23c-18-7-38-7-56 0z" fill="#e2293b" stroke="${NEGRO}" stroke-width="3" stroke-linejoin="round"/><path d="M76 42l13-5-4 9 6 6-14-3" fill="#e2293b" stroke="${NEGRO}" stroke-width="3" stroke-linejoin="round"/>
+		<path d="M32 51l12 5M68 51l-12 5" stroke="${NEGRO}" stroke-width="4" stroke-linecap="round"/><circle cx="40" cy="60" r="3.500" fill="${NEGRO}"/><circle cx="60" cy="60" r="3.500" fill="${NEGRO}"/>
+		<path d="M39 69h22v7H39z" fill="#fff" stroke="${NEGRO}" stroke-width="2.500" stroke-linejoin="round"/><path d="M46 69v7M54 69v7" stroke="${NEGRO}" stroke-width="2"/>
+		<path d="M24 54c4 6 6 8 6 12a6 6 0 0 1-12 0c0-4 2-6 6-12z" fill="#7fd8ff" stroke="${NEGRO}" stroke-width="2.500"/>`,
+	'toca-cesped': `${redonda('#9bdcf7')}
+		<circle cx="74" cy="27" r="9" fill="#ffd23f"/>
+		<path d="M10 64a42 42 0 0 0 80 0z" fill="#4caf3f"/>
+		<path d="M41 12h20v24l9 3c4 1 5 4 4 8l-4 13H42L29 47c-3-4 2-8 6-5l6 5z" fill="#ffd0a3" stroke="${NEGRO}" stroke-width="3" stroke-linejoin="round"/><path d="M50 60V49M59 60V49" stroke="${NEGRO}" stroke-width="2.500" stroke-linecap="round"/><path d="M39 8h24v13H39z" fill="#7b4bd1" stroke="${NEGRO}" stroke-width="3" stroke-linejoin="round"/>
+		<path d="M13 71l5-17 5 13 6-17 6 15 6-14 6 15 6-15 6 14 6-16 6 17 5-13 6 15-6 9H18z" fill="#6fd14f" stroke="${NEGRO}" stroke-width="2.500" stroke-linejoin="round"/>`,
 };
 
 // ── La medalla del campeón de cada minijuego ──

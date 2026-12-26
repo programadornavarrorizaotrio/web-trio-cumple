@@ -23,7 +23,7 @@
 	pointer-events: none;
 }
 
-/* ── Holográfico (Oro) ── */
+/* ── Holográfica (Diamante) ── */
 :root .cromo.cromo.cromo[data-acabado='holo'] {
 	background: linear-gradient(135deg, #d9f1ff, #f3d6ff 28%, #fff4c2 52%, #cdfcec 76%, #dbe2ff);
 }
@@ -58,7 +58,7 @@
 	}
 }
 
-/* ── Arcoíris (Diamante) ── */
+/* ── Arcoíris (Gran Maestro) ── */
 :root .cromo.cromo.cromo[data-acabado='arcoiris'] {
 	background: conic-gradient(from var(--ac-giro) at 50% 50%, #ff5f8f, #ffb04a, #fff06a, #5fe08a, #4fc3ff, #a678ff, #ff5f8f);
 	animation: ac-giro 8s linear infinite;
@@ -92,7 +92,7 @@
 	}
 }
 
-/* ── Dorado (Challenger) ── */
+/* ── Dorada (Oro) ── */
 :root .cromo.cromo.cromo[data-acabado='dorado'] {
 	background: linear-gradient(135deg, #8a5a10, #ffe9a0 18%, #c8912a 36%, #fff3c4 52%, #b07a1c 70%, #ffe08a 86%, #8a5a10);
 }
