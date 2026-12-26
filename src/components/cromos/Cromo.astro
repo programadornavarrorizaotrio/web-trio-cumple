@@ -34,6 +34,8 @@ const estiloEnergias = energias
 	<div class="cara">
 		<!-- Cabecera -->
 		<span class="fase">Básico</span>
+		<!-- Donde las cartas de verdad ponen «Evoluciona de…» -->
+		<p data-c-duo hidden class="duo"><span class="duo-letras">♥ Dúo con</span> <span data-c-duo-apodo class="duo-apodo"></span></p>
 		<div class="cabecera">
 			<p data-c-apodo lang="es" class="nombre"></p>
 			<span data-c-especial hidden class="marca-ex">ex</span>
@@ -142,6 +144,29 @@ const estiloEnergias = energias
 		font-style: italic;
 		text-transform: uppercase;
 		text-shadow: 0 0.15cqw 0 #fff;
+	}
+	.duo {
+		top: 5.5cqw;
+		left: 0.8cqw;
+		width: 16cqw;
+		line-height: 1.1;
+	}
+	.duo[hidden] {
+		display: none;
+	}
+	.duo-letras {
+		display: block;
+		font-size: 1.75cqw;
+		font-weight: 600;
+	}
+	.duo-apodo {
+		display: block;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		font-size: 2.5cqw;
+		font-weight: 700;
+		font-style: italic;
 	}
 	.cabecera {
 		top: 0;
@@ -512,6 +537,7 @@ const estiloEnergias = energias
 		z-index: 2;
 	}
 	.cromo.es-especial .cabecera,
+	.cromo.es-especial .duo,
 	.cromo.es-especial .cuerpo,
 	.cromo.es-especial .barra,
 	.cromo.es-especial .pie {
