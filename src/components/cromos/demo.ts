@@ -120,7 +120,9 @@ export async function demoAlbum(): Promise<Album> {
 		const asiste = i.id === yo ? (asistenciaPropia() ?? datos.asiste ?? true) : (datos.asiste ?? true);
 		return asiste ? [{ ...aCromo(i, datos), acabado: i.id === yo ? acabadoDemo() : null, pegatinas: i.id === yo ? pegatinasDemo() : null, carta: i.id === yo ? cartaDemo() : null }] : [];
 	});
-	return { cromos, total: INVITADOS.length };
+	// De ejemplo: los que ya venían, del último número al primero, y detrás los registrados en este móvil
+	const registro = [...cromos.filter((c) => !locales[c.id]).reverse(), ...cromos.filter((c) => locales[c.id])].map((c) => c.id);
+	return { cromos, registro, total: INVITADOS.length };
 }
 
 // La carta que ha editado el invitado actual (en la base de datos sería `invitados.carta`)
