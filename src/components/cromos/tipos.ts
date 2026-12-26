@@ -22,6 +22,8 @@ export interface Cromo {
 	pegatinas?: Huecos | null;
 	/** Los minijuegos en los que va primero (medalla de campeón). No viene con el cromo: lo añade el álbum (datos.ts) */
 	campeon?: string[];
+	/** Con quién hace dúo (duos.ts), si también está en el álbum. No viene con el cromo: lo añade el álbum (datos.ts) */
+	duo?: { id: string; apodo: string } | null;
 	/** Lo que ha cambiado él mismo de su carta (tipo, PS, ataque…). Null: todo al azar */
 	carta?: CartaElegida | null;
 }

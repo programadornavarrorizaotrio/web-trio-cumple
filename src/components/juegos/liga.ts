@@ -755,7 +755,7 @@ export function ligaCerrada(): boolean {
 
 export type Requisito =
 	| { tipo: 'rango'; rango: string }
-	| { tipo: 'podio'; hasta: number }
+	| { tipo: 'podio'; desde?: number; hasta: number }
 	| { tipo: 'equipo' };
 
 export interface Premio {
@@ -778,10 +778,9 @@ export interface PremioEstado extends Premio {
 }
 
 const PREMIOS: Premio[] = [
-	{ id: 'rango-plata', titulo: 'Rango Plata', descripcion: 'Premio por anunciar.', requisito: { tipo: 'rango', rango: 'Plata' } },
-	{ id: 'rango-oro', titulo: 'Rango Oro', descripcion: 'Premio por anunciar.', requisito: { tipo: 'rango', rango: 'Oro' } },
-	{ id: 'podio', titulo: 'Podio de la liga', descripcion: 'Premio por anunciar. Para los 3 primeros al cierre.', requisito: { tipo: 'podio', hasta: 3 } },
+	{ id: 'rango-challenger', titulo: 'Llegar a Challenger', descripcion: 'Premio por anunciar.', requisito: { tipo: 'rango', rango: 'Challenger' } },
 	{ id: 'campeon', titulo: 'Campeón de la liga', descripcion: 'Premio por anunciar. Para el primero al cierre.', requisito: { tipo: 'podio', hasta: 1 } },
+	{ id: 'podio', titulo: 'Podio de la liga', descripcion: 'Premio por anunciar. Para el segundo y el tercero al cierre.', requisito: { tipo: 'podio', desde: 2, hasta: 3 } },
 	{ id: 'equipo', titulo: 'Equipo ganador', descripcion: 'Premio por anunciar. Para todo el equipo que gane.', requisito: { tipo: 'equipo' } },
 ];
 
@@ -824,7 +823,7 @@ export async function premios(): Promise<PremioEstado[]> {
 			if (!cerrada) {
 				estado = 'en-juego';
 				detalle = `Vas el ${ordinal(puesto)}. Se decide al cierre de la liga.`;
-			} else if (puesto > 0 && puesto <= r.hasta) {
+			} else if (puesto >= (r.desde ?? 1) && puesto <= r.hasta) {
 				estado = 'conseguido';
 				detalle = `Terminaste el ${ordinal(puesto)}.`;
 			} else {
