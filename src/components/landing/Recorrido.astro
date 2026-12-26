@@ -966,11 +966,19 @@ const luciernagas = [
 			normal.hidden = si;
 		}
 
+		// Una por caída. Al volver a subirse, la rana pica para que la sigan tirando: es la pista de la pegatina
+		// «Pesado», que sale a la sexta. La última se repite de ahí en adelante y deja claro que ya no hay más.
 		const rondas = [
-			{ avisos: ['¡Eh! ¡Que no se toca!', 'Te lo advierto: una más y me caigo.'], caida: '¡NOOOO…!', vuelta: 'Ya te vale. Mira cómo me has puesto.' },
-			{ avisos: ['¿En serio? ¿Otra vez?', 'Ni se te ocurra.'], caida: '¡¡¡TE ODIOOO…!!!', vuelta: 'Me mudo a otro nenúfar. Este está gafado.' },
-			{ avisos: ['Esto es acoso a una rana.', 'Que no. Que no. Que no.'], caida: '¡PLOOOF!', vuelta: 'Vale, tú ganas. Disfruta del nenúfar.' },
+			{ avisos: ['¡Eh! ¡Que no se toca!', 'Te lo advierto: una más y me caigo.'], caida: '¡NOOOO…!', vuelta: 'Ya te vale. A que no te atreves a repetirlo.' },
+			{ avisos: ['¿En serio? ¿Otra vez?', 'Ni se te ocurra.'], caida: '¡¡¡TE ODIOOO…!!!', vuelta: '¿Eso es todo? Mi abuela empuja más fuerte.' },
+			{ avisos: ['Esto es acoso a una rana.', 'Que no. Que no. Que no.'], caida: '¡PLOOOF!', vuelta: 'Aquí se rinden todos. Tú también, ¿no?' },
+			{ avisos: ['Anda, si sigues aquí.', 'Los pesados de verdad no paran ahora.'], caida: '¡OTRA VEZ NOOO…!', vuelta: 'Vas cogiéndole el truco. No pares ahora…' },
+			{ avisos: ['Estoy llamando a mi abogado.', 'Comunica. Aprovecha.'], caida: '¡GLU, GLU, GLU…!', vuelta: 'Uf, qué cerca estás. Una más y no respondo.' },
+			{ avisos: ['Piénsatelo bien…', 'Venga, que lo estás deseando.'], caida: '¡¡¡PESADOOO…!!!', vuelta: 'Enhorabuena: no conozco a nadie más pesado.' },
+			{ avisos: ['Ya no hay más premios, ¿eh?', 'Esto ya es vicio.'], caida: '¡Y DALEEE…!', vuelta: 'En serio, ya está. Vete a jugar a la liga.' },
 		];
+		const CAIDAS_EMPAPADO = 3;
+		const CAIDAS_PESADO = 6;
 		let toques = 0;
 		let ronda = 0;
 		let ocupado = false;
@@ -1123,7 +1131,7 @@ const luciernagas = [
 
 		function tocar() {
 			if (ocupado) return;
-			const r = rondas[ronda % rondas.length];
+			const r = rondas[Math.min(ronda, rondas.length - 1)];
 			toques++;
 			// Si dejas de tocar un rato, se le pasa el susto
 			clearTimeout(enfriarEn);
@@ -1136,15 +1144,15 @@ const luciernagas = [
 			}
 			toques = 0;
 			ronda++;
-			const tercera = ronda === rondas.length;
+			const tercera = ronda === CAIDAS_EMPAPADO;
 			// Secreto: seguir tirándola después de la carta «Empapada», hasta seis veces, da la pegatina «Pesado»
-			if (ronda === rondas.length * 2) {
+			if (ronda === CAIDAS_PESADO) {
 				void Promise.all([ganarPegatina('pesado'), espera(quieto ? 0 : 7500)]).then(([nueva]) => {
 					if (nueva) void mostrarPegatinaNueva('pesado');
 				});
 			}
 			if (quieto) void ganaEmpapado(tercera).then((sobre) => decir(sobre ? `${r.vuelta} ${SOBRE}` : r.vuelta, sobre ? 6500 : 3500));
-			else caer(r, tercera, ronda % rondas.length === 0);
+			else caer(r, tercera, ronda % 3 === 0);
 		}
 		huevo.addEventListener('click', tocar);
 		huevo.addEventListener('keydown', (e) => {
