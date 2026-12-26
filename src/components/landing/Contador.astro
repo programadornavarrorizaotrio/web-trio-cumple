@@ -45,6 +45,27 @@ const unidades = [
 		text-shadow: 0 2px 0 rgb(6 28 20 / 0.7);
 	}
 
+	/* «67−4», «67−12»: más pequeño para que quepa en la caja, con la misma altura que las demás */
+	.numero[data-largo='4'],
+	.numero[data-largo='5'] {
+		font-size: 1.45rem;
+		line-height: 2.25rem;
+		letter-spacing: -0.03em;
+	}
+	.numero[data-largo='5'] {
+		font-size: 1.15rem;
+	}
+	@media (width >= 40rem) {
+		.numero[data-largo='4'],
+		.numero[data-largo='5'] {
+			font-size: 2.4rem;
+			line-height: 3rem;
+		}
+		.numero[data-largo='5'] {
+			font-size: 2rem;
+		}
+	}
+
 	/* ── El día del 67 ── */
 	.dia-67 [data-caja='dias'] {
 		border-color: #ffd400;
@@ -174,7 +195,11 @@ const unidades = [
 
 			const s = Math.floor(restante / 1000);
 			const dias = Math.floor(s / 86_400);
-			campos.dias.textContent = String(dias);
+			// Siempre 67: los días se cuentan como 67 menos lo que sobra (o más lo que falte, si quedan más de 67)
+			const resto = 67 - dias;
+			campos.dias.textContent = resto === 0 ? '67' : resto > 0 ? `67−${resto}` : `67+${-resto}`;
+			campos.dias.setAttribute('aria-label', String(dias));
+			campos.dias.dataset.largo = String(campos.dias.textContent.length);
 			dia67(dias === 67);
 			campos.horas.textContent = dos(Math.floor((s % 86_400) / 3600));
 			campos.minutos.textContent = dos(Math.floor((s % 3600) / 60));
