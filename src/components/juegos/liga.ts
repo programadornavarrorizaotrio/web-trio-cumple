@@ -363,6 +363,27 @@ function marcadorLocal(todas: FilaRanking[]): MarcadorEquipo[] {
 	}).sort((a, b) => b.puntos - a.puntos);
 }
 
+export interface MejoresMinijuego {
+	minijuego: MinijuegoId;
+	/** Hasta tres, del mejor al peor. `puntos`: lo sacado en ese juego en toda la liga (en el casino, el neto) */
+	mejores: { nombre: string; equipo: EquipoId; puntos: number; yo: boolean }[];
+}
+
+// RPC `mejores_minijuegos(clave)`: los tres que más LP han sacado en cada juego.
+export async function mejoresMinijuegos(): Promise<MejoresMinijuego[]> {
+	if (usaBD()) return (await rpcConClave<MejoresMinijuego[] | null>('mejores_minijuegos')) ?? [];
+	const l = leerLocal();
+	const yo = invitadoActual();
+	return MINIJUEGOS.filter((m) => m.disponible).map((m, i) => {
+		// De ejemplo, a cada juego le toca una parte distinta de los puntos de cada uno
+		const mejores = EJEMPLO.map((e, k) => ({ nombre: e.nombre, equipo: e.equipo, puntos: Math.round((e.puntos * (1 + ((i * 3 + k * 5) % 7))) / 20), yo: false }));
+		// El casino simulado no distingue ruleta de blackjack: ahí lo propio no sale
+		const mios = Object.values(l.partidas).reduce((s, dia) => s + (dia[m.id] ?? 0), 0);
+		if (yo && l.equipo) mejores.push({ nombre: yo.nombre, equipo: l.equipo, puntos: mios, yo: true });
+		return { minijuego: m.id, mejores: mejores.filter((x) => x.puntos > 0).sort((a, b) => b.puntos - a.puntos).slice(0, 3) };
+	});
+}
+
 export interface Tirada {
 	a: number;
 	b: number;
