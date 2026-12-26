@@ -989,7 +989,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	import { montarAcabados } from './acabadosPanel';
 	import { montarPegatinas } from './pegatinasPanel';
 	import { mostrarPegatinaNueva } from './cartaNueva';
-	import { contarVistos, ganarPegatina, pintarPegatinas } from './pegatinas';
+	import { contarVistos, darDemo, ganarPegatina, pintarPegatinas } from './pegatinas';
 	import { duoEstrenado, misPeticiones, porEstrenar, quitarDuo, retirarPeticion, type Peticiones } from './duos';
 	import { elegirDuo, responderPeticion } from './pedirDuo';
 	import { juntarCartas } from './juntarCartas';
@@ -998,7 +998,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	import { invitadoActual } from '../registro/sesion';
 	import { puedeCambiarFoto, subirFoto } from '../registro/datos';
 	import { encuadrar } from './encuadre';
-	import { usaBD } from '../../lib/rpc';
+	import { precargar, usaBD } from '../../lib/rpc';
 	import { cartaAPng } from './descargar';
 
 	const album = document.querySelector<HTMLElement>('[data-album]')!;
@@ -1008,6 +1008,8 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	const plantilla = (nombre: string) =>
 		document.querySelector<HTMLTemplateElement>(`[data-plantilla-${nombre}]`)!.content.firstElementChild!;
 
+	// Lo tuyo se pide a la vez que el álbum, aunque se use después (antes iba en cadena)
+	precargar('mis_acabados', 'mis_pegatinas', 'mis_peticiones_duo');
 	const { cromos, total, registro = [] } = await obtenerAlbum();
 	const porNumero = new Map(cromos.map((c) => [c.numero, c]));
 	// La carta del propio invitado (si ya está en el álbum)
@@ -1592,6 +1594,9 @@ const simbolo = imagenTema('cartas', 'simbolo');
 			// Las muestras de «Tu carta» (las que ya tenían foto)
 			document.querySelectorAll<HTMLImageElement>('[data-acabados] img.muestra-foto').forEach((img) => foto && (img.src = foto));
 			avisar('¡Foto cambiada!');
+			// Pegatina «Nuevo look»: la da la base al cambiarla con permiso; si es nueva, sale el sobre
+			if (!usaBD()) darDemo('nuevo-look');
+			void refrescarPegatinas();
 		} catch (e) {
 			const codigo = e instanceof Error ? e.message : '';
 			avisar(

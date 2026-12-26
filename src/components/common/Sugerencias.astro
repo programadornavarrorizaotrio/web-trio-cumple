@@ -1,0 +1,77 @@
+---
+// Buzón de sugerencias: hoja con un cuadro de texto. Se abre con cualquier `data-abrir-hoja="hoja-sugerencias"`
+// (está en el menú). Lo que se manda lo leen los organizadores en /admin → Inicio → Sugerencias.
+import Hoja from './Hoja.astro';
+import Button from './Button.astro';
+import { MAX_SUGERENCIA } from './sugerencias';
+---
+
+<Hoja id="hoja-sugerencias" titulo="hoja-sugerencias-titulo">
+	<form data-sugerencias class="space-y-4 p-5 pt-7">
+		<div>
+			<h2 id="hoja-sugerencias-titulo" class="rotulo text-2xl text-granate">Buzón de sugerencias</h2>
+			<p class="mt-1 text-sm text-tinta-suave">¿Una idea para la fiesta o para la web? ¿Algo que no funciona? Lo leen los organizadores.</p>
+		</div>
+		<label class="block">
+			<span class="sr-only">Tu sugerencia</span>
+			<textarea
+				name="texto"
+				required
+				rows="5"
+				maxlength={MAX_SUGERENCIA}
+				placeholder="Estaría guay que…"
+				class="block w-full resize-y rounded border-2 border-granate/25 bg-white px-3 py-3 text-tinta placeholder:text-tinta-suave/50 focus:border-granate focus:outline-none"
+			></textarea>
+			<span data-sugerencias-cuenta class="mt-1 block text-right text-xs text-tinta-suave">0/{MAX_SUGERENCIA}</span>
+		</label>
+		<p data-sugerencias-aviso role="status" class="text-sm font-bold empty:hidden"></p>
+		<div class="flex items-center justify-between gap-3">
+			<button type="button" data-sugerencias-cerrar class="py-2 text-sm font-bold text-tinta-suave underline">Cerrar</button>
+			<Button type="submit" variante="granate">Enviar</Button>
+		</div>
+	</form>
+</Hoja>
+
+<script>
+	import { enviarSugerencia, GANADA_BUZON, MAX_SUGERENCIA } from './sugerencias';
+
+	const hoja = document.getElementById('hoja-sugerencias') as HTMLDialogElement | null;
+	const form = hoja?.querySelector<HTMLFormElement>('[data-sugerencias]');
+	if (hoja && form) {
+		const texto = form.elements.namedItem('texto') as HTMLTextAreaElement;
+		const cuenta = form.querySelector<HTMLElement>('[data-sugerencias-cuenta]')!;
+		const aviso = form.querySelector<HTMLElement>('[data-sugerencias-aviso]')!;
+		const enviar = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+		const avisar = (t: string, bien: boolean) => {
+			aviso.textContent = t;
+			aviso.className = `text-sm font-bold empty:hidden ${bien ? 'text-[#2f7a3b]' : 'text-granate'}`;
+		};
+		texto.addEventListener('input', () => (cuenta.textContent = `${texto.value.length}/${MAX_SUGERENCIA}`));
+		form.querySelector('[data-sugerencias-cerrar]')!.addEventListener('click', () => hoja.close());
+		hoja.addEventListener('close', () => avisar('', true));
+		form.addEventListener('submit', async (ev) => {
+			ev.preventDefault();
+			if (!texto.value.trim()) return;
+			enviar.disabled = true;
+			try {
+				const pegatina = await enviarSugerencia(texto.value);
+				texto.value = '';
+				cuenta.textContent = `0/${MAX_SUGERENCIA}`;
+				avisar(`¡Recibida! Gracias, la leerán los organizadores.${pegatina ? ` ${GANADA_BUZON.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')}` : ''}`, true);
+				hoja.dispatchEvent(new CustomEvent('sugerencia-enviada', { detail: { pegatina } }));
+			} catch (e) {
+				const codigo = e instanceof Error ? e.message : '';
+				avisar(
+					codigo === 'demasiados'
+						? 'Has mandado muchas seguidas. Espera un rato.'
+						: codigo === 'sesion'
+							? 'Tienes que estar registrado para mandarla.'
+							: 'No se ha podido enviar. Comprueba la conexión y vuelve a probar.',
+					false,
+				);
+			} finally {
+				enviar.disabled = false;
+			}
+		});
+	}
+</script>

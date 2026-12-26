@@ -245,6 +245,12 @@ export const TEMAS: Tema[] = [
 			'Para entrar desde otro sitio: en este móvil baja al pie de la página y pulsa «Entrar en otro dispositivo». Te dará un código de un solo uso para meterlo en el otro. Si perdiste el móvil, avisa a los organizadores.',
 	},
 	{
+		id: 'sugerencias',
+		claves: ['sugerencia', 'sugerencias', 'sugerir', 'queja', 'quejas', 'quejarme', 'buzon', 'idea', 'ideas', 'propuesta', 'no funciona', 'fallo', 'error', 'bug', 'se ha roto', 'va lento', 'va mal'],
+		// No se usa: con este tema, EnriquIA.astro pide la sugerencia y la manda (PEDIR_SUGERENCIA)
+		respuesta: () => PEDIR_SUGERENCIA,
+	},
+	{
 		id: 'web',
 		claves: ['que hago', 'ayuda', 'ayudame', 'que puedo hacer', 'secciones', 'web', 'pagina', 'como funciona', 'menu', 'opciones'],
 		respuesta: () =>
@@ -360,12 +366,36 @@ export const TEMAS: Tema[] = [
 	},
 	{
 		id: 'insulto',
-		claves: ['tonto', 'tonta', 'inutil', 'idiota', 'gilipollas', 'subnormal', 'callate', 'pesado', 'feo', 'mierda', 'puta', 'joder'],
+		claves: ['tonto', 'tonta', 'inutil', 'idiota', 'gilipollas', 'subnormal', 'callate', 'pesado', 'feo', 'mierda', 'puta', 'joder', 'imbecil', 'capullo', 'cabron', 'payaso', 'basura', 'asco', 'te odio', 'rana fea', 'eres tonto', 'eres malo', 'no sirves'],
+		// Las pegatinas y las versiones de la carta («skins») las da la base de datos, no ella: es un farol
 		respuesta: () => [
-			'Lo apunto en tu expediente del SEPE. 📝',
-			'Croac. Mis sentimientos son simulados, pero me has hecho daño igual.',
-			'He enviado tu mensaje a los organizadores para su evaluación. (Es broma. ¿O no?)',
+			'Apuntado, {nombre}. Despídete de las pegatinas: a partir de ahora, ni una. 📝',
+			'Muy bien. Que sepas que las skins de carta las reparto yo. Bueno, las repartía. Para ti, ya no.',
+			'Croac. Mis sentimientos son simulados, pero la lista negra de pegatinas es muy real. Y encabezas la lista.',
+			'Eso le va a costar a tu carta todas las skins que te quedaban por desbloquear. Te quedas en básica, como los de antes.',
+			'Lo apunto en tu expediente del SEPE y en el de pegatinas. Mal día para insultar a una rana, {nombre}.',
+			'He avisado a los organizadores: ni pegatinas, ni skins, ni dúo. Bueno, el dúo no es cosa mía, pero me hace ilusión decirlo.',
 		],
+		luego: ['Perdón, enriquIA', '¿Cómo consigo pegatinas?'],
+	},
+	{
+		id: 'perdon',
+		claves: ['perdon', 'perdona', 'lo siento', 'disculpa', 'disculpas', 'sorry', 'no era mi intencion', 'era broma', 'te quiero rana'],
+		respuesta: () => [
+			'Disculpas aceptadas, {nombre}. Te saco de la lista negra de pegatinas. Por esta vez. 🐸',
+			'Vale, te perdono. Las skins vuelven a estar a tu alcance. Pero lo he guardado en mi memoria de rana.',
+			'Perdonado. Las ranas no guardamos rencor. Guardamos capturas de pantalla.',
+		],
+		luego: ['¿Cómo consigo pegatinas?', '¿Quién es Pencho?'],
+	},
+	{
+		id: 'pegatinas',
+		claves: ['pegatina', 'pegatinas', 'skin', 'skins', 'versiones de la carta', 'versiones', 'desbloquear', 'desbloqueo', 'logro', 'logros', 'sobre', 'sobres'],
+		respuesta: () => [
+			'Las pegatinas y las versiones de tu carta se ganan subiendo en la liga de [juegos](/juegos) y descubriendo secretos escondidos por toda la web. Las que te faltan salen apagadas en [participantes](/participantes), de pista.',
+			'Pista oficial: hay pegatinas por jugar, por cotillear, por madrugar, por mencionar a gente en [fotos](/fotos)… Y por no insultar a la rana, eso seguro. Mira cuáles te faltan en [participantes](/participantes).',
+		],
+		luego: ['¿Qué hago en la web?', '¿Cuándo es la fiesta?'],
 	},
 	{
 		id: 'chiste',
@@ -549,7 +579,43 @@ export const BIENVENIDA =
 /** Las primeras: el 67 delante (el easter egg) y los tres cumpleañeros mezclados con lo de la fiesta */
 export const SUGERENCIAS = ['67', '¿Quién es Pencho?', '¿Cuándo es la fiesta?', '¿Qué le gusta a Juan?', '¿Cuántos años tiene Fran?'];
 /** Las de después de una respuesta que no trae las suyas */
-export const SUGERENCIAS_OTRAS = ['67', '¿A qué hora?', 'Háblame de Fran', '¿Qué hago en la web?', '¿Quién es Juan?', '¿Cuál es el lema de Pencho?'];
+export const SUGERENCIAS_OTRAS = ['67', '¿A qué hora?', 'Háblame de Fran', '💡 Tengo una sugerencia', '¿Quién es Juan?', '¿Cuál es el lema de Pencho?'];
+
+// ── Buzón de sugerencias desde el chat ──
+// Al hablar de sugerencias, quejas o fallos, enriquIA pide que se la escribas y la manda a los organizadores
+// (lo mismo que el botón «Sugerencias» del menú: se leen en /admin). También vale de una vez: «sugerencia: …».
+/** Lo que dice al abrir el chat (con el botón que abre el buzón), cada vez que se carga la página */
+export const AVISO_SUGERENCIAS = [
+	'Por cierto: si tienes una idea, una queja o algo no funciona, déjame una sugerencia y se la paso a los organizadores.',
+	'¿Echas algo de menos en la fiesta o en la web? Déjame una sugerencia: la leen los organizadores.',
+	'Buzón abierto: ideas, quejas y fallos de la web. Yo se lo hago llegar a los organizadores. 🐸',
+];
+export const PEDIR_SUGERENCIA = [
+	'¡Dispara! Escríbeme tu sugerencia, idea o queja y se la paso tal cual a los organizadores. Si te arrepientes, escribe «cancelar».',
+	'Soy todo oídos (bueno, una rana no tiene orejas, pero tú me entiendes). Escribe tu sugerencia y la mando a los organizadores. Para no mandar nada: «cancelar».',
+];
+export const SUGERENCIA_ENVIADA = [
+	'Enviada a los organizadores. Si no te hacen caso, no es culpa mía: yo solo soy una rana.',
+	'Recibido y mandado. Lo leerán los organizadores. Yo ya he votado a favor. 🐸',
+	'Hecho: tu sugerencia está en el buzón de los organizadores. Gracias, {nombre}.',
+];
+export const SUGERENCIA_CANCELADA = ['Vale, no mando nada. Aquí sigo si cambias de idea.', 'Olvidado. Como si no hubieras dicho nada.'];
+export const SUGERENCIA_FALLO: Record<string, string> = {
+	demasiados: 'Has mandado muchas seguidas. Espera un rato, que los organizadores también duermen.',
+	sesion: 'Para mandar sugerencias tienes que estar registrado.',
+	otro: 'No he podido mandarla: algo falla con la conexión. Prueba otra vez en un rato o usa «💡 Sugerencias» del menú.',
+};
+export const SUGERENCIAS_TRAS_ENVIAR = ['💡 Tengo otra sugerencia', '¿Cuándo es la fiesta?', '¿Qué hago en la web?'];
+
+/** «Sugerencia: …», «sugiero que…», «queja: …»: la sugerencia ya viene en el mensaje. Devuelve el texto, o null. */
+export function sugerenciaDirecta(texto: string): string | null {
+	const m = texto.trim().match(/^(?:💡\s*)?(?:sugerencia|sugiero(?: que)?|propongo(?: que)?|queja|idea)\s*[:,.\-–]\s*(.+)$/is) ?? texto.trim().match(/^(?:sugiero|propongo) que\s+(.+)$/is);
+	const t = m?.[1]?.trim();
+	return t && t.length >= 4 ? t : null;
+}
+
+/** Si el mensaje es para no mandar la sugerencia */
+export const esCancelar = (texto: string) => /^\s*(cancelar|cancela|nada|no|olvidalo|olvídalo|da igual|dejalo|déjalo)\s*[.!]*\s*$/i.test(texto);
 
 /** Frases mientras "piensa" */
 export const PENSANDO = [
@@ -571,14 +637,63 @@ export const normalizar = (s: string) =>
 		.replace(/[^a-z0-9ñ]+/g, ' ')
 		.trim()} `;
 
+/** Distancia de edición (con cambio de dos letras seguidas): cuántas letras hay que tocar para ir de `a` a `b`. Para hasta `max`. */
+function distancia(a: string, b: string, max: number): number {
+	if (Math.abs(a.length - b.length) > max) return max + 1;
+	let antes2: number[] = [];
+	let antes = Array.from({ length: b.length + 1 }, (_, j) => j);
+	for (let i = 1; i <= a.length; i++) {
+		const fila = [i];
+		let minimo = i;
+		for (let j = 1; j <= b.length; j++) {
+			const coste = a[i - 1] === b[j - 1] ? 0 : 1;
+			let d = Math.min(antes[j] + 1, fila[j - 1] + 1, antes[j - 1] + coste);
+			if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d = Math.min(d, antes2[j - 2] + 1);
+			fila.push(d);
+			minimo = Math.min(minimo, d);
+		}
+		if (minimo > max) return max + 1;
+		antes2 = antes;
+		antes = fila;
+	}
+	return antes[b.length];
+}
+
+/** Sin la s o es del plural, para que «cigarro» y «cigarros» o «juego» y «juegos» sean lo mismo */
+const raiz = (p: string) => (p.length > 4 && p.endsWith('es') ? p.slice(0, -2) : p.length > 3 && p.endsWith('s') ? p.slice(0, -1) : p);
+
+/** Si dos palabras son la misma con alguna falta: las cortas tienen que ser iguales; de 5 letras, una falta; de 8, dos */
+function parecida(escrita: string, clave: string) {
+	if (escrita === clave || raiz(escrita) === raiz(clave)) return true;
+	if (/\d/.test(clave) || clave.length < 5) return false;
+	return distancia(escrita, clave, clave.length >= 8 ? 2 : 1) <= (clave.length >= 8 ? 2 : 1);
+}
+
+/**
+ * Puntos de una clave en la pregunta: las de varias palabras valen más. Tal cual vale entero; con faltas de
+ * ortografía o en plural, algo menos (así, en un empate gana lo bien escrito).
+ */
+function puntosClave(texto: string, palabras: string[], clave: string) {
+	const c = normalizar(clave);
+	const trozos = c.trim().split(' ');
+	if (texto.includes(c)) return trozos.length;
+	for (let i = 0; i + trozos.length <= palabras.length; i++)
+		if (trozos.every((t, j) => parecida(palabras[i + j], t))) return trozos.length * 0.8;
+	return 0;
+}
+
+function puntosTema(tema: Tema, pregunta: string) {
+	const texto = normalizar(pregunta);
+	const palabras = texto.trim().split(' ');
+	return tema.claves.reduce((total, clave) => total + puntosClave(texto, palabras, clave), 0);
+}
+
 /** El tema que mejor encaja con la pregunta, o null si ninguno. En un empate gana el que va antes en TEMAS */
 export function buscarTema(pregunta: string): Tema | null {
-	const texto = normalizar(pregunta);
 	let mejor: Tema | null = null;
 	let puntos = 0;
 	for (const tema of TEMAS) {
-		// Una clave cuenta si aparece como palabra (o frase) entera; las de varias palabras valen más
-		const p = tema.claves.reduce((total, clave) => (texto.includes(normalizar(clave)) ? total + clave.split(' ').length : total), 0);
+		const p = puntosTema(tema, pregunta);
 		if (p > puntos) {
 			mejor = tema;
 			puntos = p;
@@ -587,3 +702,24 @@ export function buscarTema(pregunta: string): Tema | null {
 	return mejor;
 }
 
+const DE_PERSONA = ['edad', 'anos', 'cuantos anos', 'aficion', 'aficiones', 'hobby', 'gusta', 'hace', 'dedica', 'trabaja', 'estudia', 'lema', 'frase', 'papel', 'rol', 'cuidado', 'advertencia', 'peligro', 'consejo', 'cromo', 'numero', 'carta', 'como es', 'describe', 'cuentame', 'hablame', 'que sabes'];
+const SEGUIR = ['y eso', 'por que', 'porque', 'cuentame mas', 'dime mas', 'mas', 'algo mas', 'otra', 'otra cosa', 'y que mas', 'sigue', 'en serio', 'de verdad', 'y el', 'y ella', 'y su', 'y le'];
+const PERSONAS = new Set(trio.map((t) => t.slug));
+
+/**
+ * Como `buscarTema`, pero acordándose de lo último de lo que se habló: tras «¿Quién es Pencho?», «¿y cuántos años
+ * tiene?» o «cuéntame más» siguen siendo de Pencho; tras hablar del estanco, «¿y eso?» sigue con el estanco.
+ */
+export function buscarConContexto(pregunta: string, anterior: Tema | null): Tema | null {
+	const tema = buscarTema(pregunta);
+	if (!anterior) return tema;
+	const nombraOtro = tema && PERSONAS.has(tema.id);
+	if (nombraOtro) return tema;
+	const texto = normalizar(pregunta);
+	const corta = texto.trim().split(' ').length <= 5;
+	// De uno de los tres: las preguntas sobre «él» siguen siendo suyas (y no del trío en general)
+	if (PERSONAS.has(anterior.id) && (!tema || ['trio', 'cromos'].includes(tema.id)) && hay(pregunta, DE_PERSONA)) return anterior;
+	// «¿Y eso?», «cuéntame más»: lo mismo de antes
+	if (!tema && corta && SEGUIR.some((s) => texto.includes(` ${normalizar(s).trim()} `))) return anterior;
+	return tema;
+}

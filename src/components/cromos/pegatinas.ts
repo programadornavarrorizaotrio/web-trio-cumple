@@ -7,7 +7,7 @@ import type { Cromo } from './tipos';
 import { REGALOS_RANGO, pegatinaDeRango } from './regalosRango';
 import './pegatinas.css';
 
-export type PegatinaId = 'buho' | 'rayado' | 'arruinado' | 'diablillo' | 'pesado' | 'fisgon' | 'nostalgico' | 'minion' | 'primera-sangre' | 'pentakill' | 'tryhard' | 'toca-cesped' | 'paparazzi' | 'claude';
+export type PegatinaId = 'buho' | 'rayado' | 'arruinado' | 'diablillo' | 'pesado' | 'fisgon' | 'nostalgico' | 'minion' | 'primera-sangre' | 'pentakill' | 'tryhard' | 'toca-cesped' | 'paparazzi' | 'claude' | 'buzon' | 'nuevo-look';
 /** Los tres sitios de la carta, en orden; null: vacío */
 export type Huecos = (PegatinaId | null)[];
 
@@ -26,6 +26,8 @@ export const PEGATINAS: Record<PegatinaId, { titulo: string; logro: string }> = 
 	'toca-cesped': { titulo: 'Toca césped', logro: 'Por llegar a Maestro en la liga. Sal a la calle un rato.' },
 	paparazzi: { titulo: 'Paparazzi', logro: 'Por etiquetar o mencionar a 3 personas distintas en Tuenti. Nadie está a salvo.' },
 	claude: { titulo: 'Claude', logro: 'Por nombrar o mencionar a Claude en Tuenti. Te lo agradece.' },
+	buzon: { titulo: 'Buzón', logro: 'Por dejarle una sugerencia a enriquIA. Los organizadores te leen (a veces).' },
+	'nuevo-look': { titulo: 'Nuevo look', logro: 'Por cambiar la foto de tu carta. Con permiso de los organizadores, que esto no es Instagram.' },
 };
 
 /** Una casilla de la colección: o la tiene, o es un secreto sin descubrir (se ve el dibujo, de pista), o (con `rango`) se gana en ese rango */
@@ -77,7 +79,7 @@ function leerDemo(): Demo {
 	}
 }
 const guardarDemo = (d: Demo) => localStorage.setItem(CLAVE_DEMO, JSON.stringify(d));
-function darDemo(id: PegatinaId, vista = false) {
+export function darDemo(id: PegatinaId, vista = false) {
 	const d = leerDemo();
 	if (d[id]) return false;
 	guardarDemo({ ...d, [id]: { vista, hueco: null } });

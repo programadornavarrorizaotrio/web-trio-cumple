@@ -324,6 +324,24 @@ body:has(.rana-habla:not([hidden])) .eq:not(.abierto) {
 	opacity: 0.25;
 }
 
+/* El botón del buzón de sugerencias, debajo del mensaje que lo ofrece */
+.eq-fila-sugerencia {
+	width: 100%;
+	padding-left: 2.3rem;
+}
+.eq-fila-sugerencia button {
+	min-height: 2.5rem;
+	border-radius: 9999px;
+	background: var(--eq-verde);
+	padding: 0.45rem 1rem;
+	color: #fff;
+	font-size: 0.85rem;
+	font-weight: 800;
+}
+.eq-fila-sugerencia button:active {
+	transform: translateY(1px);
+}
+
 .eq-sugerencias {
 	display: flex;
 	gap: 0.4rem;

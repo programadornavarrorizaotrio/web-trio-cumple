@@ -75,6 +75,19 @@ export const DIBUJOS: Record<PegatinaId, string> = {
 	claude: `${redonda('#f4ede1')}
 		<path d="M50 51L50 18M50 51L62.7 27.2M50 51L77.4 34.5M50 51L74.9 49.3M50 51L79.4 66M50 51L64.8 74.7M50 51L51.1 82M50 51L37.8 74M50 51L21.7 68M50 51L23 51.9M50 51L22.9 36M50 51L35.6 27" stroke="${NEGRO}" stroke-width="12" stroke-linecap="round"/>
 		<path d="M50 51L50 18M50 51L62.7 27.2M50 51L77.4 34.5M50 51L74.9 49.3M50 51L79.4 66M50 51L64.8 74.7M50 51L51.1 82M50 51L37.8 74M50 51L21.7 68M50 51L23 51.9M50 51L22.9 36M50 51L35.6 27" stroke="#d97757" stroke-width="7" stroke-linecap="round"/><circle cx="50" cy="51" r="6" fill="#d97757"/>`,
+	// Un buzón rojo con una carta entrando
+	buzon: `${redonda('#8fd3f4')}
+		<path d="M45 68h8v18h-8z" fill="#8a5230" stroke="${NEGRO}" stroke-width="3" stroke-linejoin="round"/>
+		<path d="M24 44a14 14 0 0 1 14-14h26a14 14 0 0 1 14 14v26H24z" fill="#e2293b" stroke="${NEGRO}" stroke-width="3" stroke-linejoin="round"/>
+		<path d="M38 30a14 14 0 0 1 14 14v26" fill="none" stroke="${NEGRO}" stroke-width="3"/><path d="M28 45h18" stroke="${NEGRO}" stroke-width="4" stroke-linecap="round"/>
+		<path d="M66 34V18l12 4-12 5" fill="#ffd23f" stroke="${NEGRO}" stroke-width="3" stroke-linejoin="round"/>
+		<g transform="rotate(-12 37 38)"><rect x="27" y="22" width="20" height="14" rx="1.5" fill="#fff" stroke="${NEGRO}" stroke-width="2.5"/><path d="M27.5 23l9.5 7 9.5-7" fill="none" stroke="${NEGRO}" stroke-width="2" stroke-linejoin="round"/></g>`,
+	// Una polaroid nueva, con gafas de sol
+	'nuevo-look': `${redonda('#ff8fc7')}
+		<g transform="rotate(-8 50 52)"><rect x="28" y="22" width="44" height="54" rx="2" fill="#fff" stroke="${NEGRO}" stroke-width="3"/><rect x="33" y="27" width="34" height="34" fill="#5ab0e8"/>
+		<circle cx="50" cy="46" r="11" fill="#ffd9b0" stroke="${NEGRO}" stroke-width="2.5"/><path d="M38 61c2-6 7-8 12-8s10 2 12 8z" fill="#3a3a8c"/>
+		<path d="M40 43h8v5h-8zM52 43h8v5h-8zM48 45h4" fill="${NEGRO}" stroke="${NEGRO}" stroke-width="1.5" stroke-linejoin="round"/><path d="M45 52q5 4 10 0" fill="none" stroke="${NEGRO}" stroke-width="2" stroke-linecap="round"/></g>
+		<path d="M76 22l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM22 62l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#ffd23f" stroke="${NEGRO}" stroke-width="1.5" stroke-linejoin="round"/>`,
 };
 // ── La medalla del campeón de cada minijuego ──
 // Oro con corona; dentro, el juego. El lienzo es algo más alto (0 -14 100 114) para que quepa la corona.

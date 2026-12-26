@@ -14,6 +14,7 @@ import caraNavidad from '../../assets/enriquia/avatar-navidad.png';
 import cara67Navidad from '../../assets/enriquia/avatar-perjudicado-navidad.png';
 import cuerpo67Navidad from '../../assets/mascota/perjudicado-navidad.png';
 import './enriquia.css';
+import Sugerencias from '../common/Sugerencias.astro';
 
 const avatar = (await getImage({ src: cara, width: 128, height: 128, format: 'webp' })).src;
 const avatar67 = (await getImage({ src: cara67, width: 128, height: 128, format: 'webp' })).src;
@@ -22,6 +23,9 @@ const avatarNavidad = (await getImage({ src: caraNavidad, width: 128, height: 12
 const avatar67Navidad = (await getImage({ src: cara67Navidad, width: 128, height: 128, format: 'webp' })).src;
 const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, format: 'webp' })).src;
 ---
+
+<!-- El buzón de sugerencias: lo abre el botón que enriquIA ofrece al abrir el chat -->
+<Sugerencias />
 
 <div
 	class="eq"
@@ -87,7 +91,7 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 		alAzar,
 		BIENVENIDA,
 		EXCUSAS,
-		buscarTema,
+		buscarConContexto,
 		COTILLA,
 		SUGERENCIAS_OTRAS,
 		trioNombrado,
@@ -101,7 +105,16 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 		SUGERENCIAS,
 		SUGERENCIAS_MALAS,
 		VOMITADA,
+		AVISO_SUGERENCIAS,
+		PEDIR_SUGERENCIA,
+		SUGERENCIA_ENVIADA,
+		SUGERENCIA_CANCELADA,
+		SUGERENCIA_FALLO,
+		SUGERENCIAS_TRAS_ENVIAR,
+		sugerenciaDirecta,
+		esCancelar,
 	} from './respuestas';
+	import { enviarSugerencia, GANADA_BUZON } from '../common/sugerencias';
 
 	type Mensaje = { de: 'yo' | 'ia'; texto: string };
 
@@ -242,6 +255,33 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 			);
 		}
 
+		// De qué se habló la última vez: «¿y cuántos años tiene?» sigue con la misma persona (ver buscarConContexto)
+		let ultimoTema: ReturnType<typeof buscarConContexto> = null;
+		// Lo último que ha dicho, para no repetirse mientras tenga otras cosas que decir
+		const dichas: string[] = [];
+		function sinRepetir(opciones: string[]) {
+			const nuevas = opciones.filter((o) => !dichas.includes(o));
+			const elegida = alAzar(nuevas.length ? nuevas : opciones);
+			dichas.push(elegida);
+			if (dichas.length > 30) dichas.shift();
+			return elegida;
+		}
+
+		// Tras pedir una sugerencia, el siguiente mensaje es la sugerencia
+		let esperandoSugerencia = false;
+		const placeholderNormal = entrada.placeholder;
+		/** Una pregunta de las de siempre (corta y con tema claro), no una sugerencia: «¿a qué hora es?» */
+		const pareceOtraPregunta = (texto: string) => texto.includes('?') && texto.length < 40 && buscarConContexto(texto, null) !== null;
+		async function mandarSugerencia(texto: string) {
+			try {
+				const pegatina = await enviarSugerencia(texto);
+				await responder(`${alAzar(SUGERENCIA_ENVIADA)}${pegatina ? ` ${GANADA_BUZON}` : ''}`, SUGERENCIAS_TRAS_ENVIAR, { pulgares: false });
+			} catch (e) {
+				const codigo = e instanceof Error ? e.message : '';
+				await responder(SUGERENCIA_FALLO[codigo] ?? SUGERENCIA_FALLO.otro, SUGERENCIAS, { pulgares: false });
+			}
+		}
+
 		let ocupado = false;
 		function bloquear(si: boolean) {
 			ocupado = si;
@@ -250,7 +290,11 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 		}
 
 		/** Hace como que piensa y luego escribe la respuesta palabra a palabra */
-		async function responder(texto: string, luego?: string[], { pulgares = true } = {}) {
+		async function responder(
+			texto: string,
+			luego?: string[],
+			{ pulgares = true, guardarlo = true, boton }: { pulgares?: boolean; guardarlo?: boolean; boton?: HTMLElement } = {},
+		) {
 			bloquear(true);
 			sugerencias.replaceChildren();
 			texto = personalizar(texto);
@@ -287,11 +331,14 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 				}
 			}
 			cursor.remove();
+			if (boton) li.querySelector('.eq-texto')!.after(boton);
 			if (pulgares) valorar(li);
 			abajo();
 
-			historial.push({ de: 'ia', texto });
-			guardar();
+			if (guardarlo) {
+				historial.push({ de: 'ia', texto });
+				guardar();
+			}
 			ponerSugerencias(luego ?? (modo67 ? SUGERENCIAS_MALAS : alAzar([SUGERENCIAS, SUGERENCIAS_OTRAS])));
 			bloquear(false);
 		}
@@ -409,6 +456,17 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 			entrada.value = '';
 			abajo();
 
+			// Buzón de sugerencias: lo que se escribe después de pedirla (o «sugerencia: …» de una vez) va a los organizadores
+			const directa = sugerenciaDirecta(texto);
+			if (esperandoSugerencia || directa) {
+				const pendiente = esperandoSugerencia;
+				esperandoSugerencia = false;
+				entrada.placeholder = placeholderNormal;
+				if (pendiente && !directa && esCancelar(texto)) return responder(alAzar(SUGERENCIA_CANCELADA), SUGERENCIAS);
+				// Si en vez de la sugerencia pregunta otra cosa (pidió el buzón sin querer), se le contesta normal
+				if (directa || !pareceOtraPregunta(texto)) return mandarSugerencia(directa ?? texto);
+			}
+
 			apuntarCotilla(texto);
 			const n = contarSixSeven(texto);
 			racha = n ? racha + n : 0;
@@ -444,10 +502,17 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 				return;
 			}
 
-			const tema = buscarTema(texto);
+			const tema = buscarConContexto(texto, ultimoTema);
 			if (!tema) return responder(alAzar(NO_SE), SUGERENCIAS);
+			ultimoTema = tema;
+			if (tema.id === 'sugerencias') {
+				await responder(alAzar(PEDIR_SUGERENCIA), ['Cancelar'], { pulgares: false });
+				esperandoSugerencia = true;
+				entrada.placeholder = 'Escribe tu sugerencia…';
+				return;
+			}
 			const r = tema.respuesta(texto);
-			await responder(Array.isArray(r) ? alAzar(r) : r, tema.luego);
+			await responder(sinRepetir(Array.isArray(r) ? r : [r]), tema.luego);
 			await avisarCotilla();
 		}
 
@@ -487,7 +552,29 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 			// Si venía del modo six seven, vuelve a ser normal y se excusa como puede
 			const veniaDeMalo = modo67;
 			quitarModo67();
-			void responder(veniaDeMalo ? alAzar(EXCUSAS) : BIENVENIDA, SUGERENCIAS, { pulgares: false });
+			return responder(veniaDeMalo ? alAzar(EXCUSAS) : BIENVENIDA, SUGERENCIAS, { pulgares: false });
+		}
+
+		/**
+		 * Buzón de sugerencias: cada vez que se abre el chat tras cargar la página, lo recuerda con un botón que abre
+		 * el buzón (Sugerencias.astro). No se guarda en la conversación: al recargar, lo vuelve a decir.
+		 */
+		// Lo mandado desde el buzón (el modal) se celebra también en el chat
+		document.getElementById('hoja-sugerencias')?.addEventListener('sugerencia-enviada', (e) => {
+			const { pegatina } = (e as CustomEvent<{ pegatina: boolean }>).detail;
+			const esperarLibre = () => (ocupado ? setTimeout(esperarLibre, 300) : void responder(`${alAzar(SUGERENCIA_ENVIADA)}${pegatina ? ` ${GANADA_BUZON}` : ''}`, SUGERENCIAS_TRAS_ENVIAR, { pulgares: false }));
+			esperarLibre();
+		});
+
+		function avisarSugerencias() {
+			const fila = document.createElement('div');
+			fila.className = 'eq-fila-sugerencia';
+			const b = document.createElement('button');
+			b.type = 'button';
+			b.textContent = '💡 Dejar una sugerencia';
+			b.addEventListener('click', () => (document.getElementById('hoja-sugerencias') as HTMLDialogElement | null)?.showModal());
+			fila.append(b);
+			return responder(alAzar(AVISO_SUGERENCIAS), undefined, { pulgares: false, guardarlo: false, boton: fila });
 		}
 
 		let empezado = false;
@@ -504,7 +591,8 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 					historial.forEach((m, i) => pintar(m, i));
 					ponerSugerencias(modo67 ? SUGERENCIAS_MALAS : SUGERENCIAS);
 					abajo();
-				} else empezar();
+					void avisarSugerencias();
+				} else void empezar().then(avisarSugerencias);
 			}
 			// En el móvil no se abre el teclado solo: taparía la conversación
 			if (matchMedia('(pointer: fine)').matches) entrada.focus();
@@ -518,7 +606,7 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 
 		boton.addEventListener('click', () => (panel.hidden ? abrir() : cerrar()));
 		$('[data-eq-cerrar]').addEventListener('click', cerrar);
-		$('[data-eq-nueva]').addEventListener('click', () => !ocupado && empezar());
+		$('[data-eq-nueva]').addEventListener('click', () => !ocupado && void empezar());
 		form.addEventListener('submit', (e) => {
 			e.preventDefault();
 			void preguntar(entrada.value);

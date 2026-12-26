@@ -641,7 +641,15 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 	raiz.querySelectorAll<HTMLElement>('[data-estado]').forEach((el) => (el.hidden = el.dataset.estado !== estado));
 	raiz.querySelectorAll<HTMLElement>('[data-social]').forEach((el) => (el.hidden = sinSesion));
 
+	// Todo lo de la base se pide a la vez, al empezar (en cadena eran cuatro viajes seguidos al servidor)
+	const pCarga = sinSesion
+		? null
+		: Promise.all([estado === 'abierto' || estado === 'cerrado' ? listarFotos() : Promise.resolve([]), listarGente(), listarEstados()] as const);
+	pCarga?.catch(() => {});
 	const yo: Perfil = sinSesion ? { id: '', nombre: '', foto: null } : await perfilActual();
+	// (sin base de datos, los de ejemplo salen de los estados de ejemplo, que se ponen luego: se piden al final)
+	const pAvisos = !sinSesion && usaBD() ? misMenciones(yo) : null;
+	pAvisos?.catch(() => {});
 	$('[data-mi-nombre]').textContent = yo.nombre;
 	pintarAvatar($('[data-avatar="yo"]'), yo);
 	// Visitas a tu perfil: inventadas (no se cuentan), pero siempre acaban en 67. Fijas para cada persona.
@@ -1128,9 +1136,9 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 	// ─────────── Carga ───────────
 	if (!sinSesion) {
 		$('[data-muro-caja]').hidden = false;
-		[fotos, gente] = await Promise.all([estado === 'abierto' || estado === 'cerrado' ? listarFotos() : Promise.resolve([]), listarGente()]);
+		[fotos, gente, estados] = await pCarga!;
 		adornarEjemplo(fotos, gente, yo);
-		estados = await listarEstados();
+		if (!usaBD()) estados = await listarEstados();
 		$('[data-gente-total]').textContent = String(gente.length);
 		$('[data-conectados]').textContent = String(gente.filter((p) => p.conectado).length);
 		pintarGente();
@@ -1191,7 +1199,7 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 	$('[data-avisos-vistos]').addEventListener('click', () => vistas([...avisos]));
 
 	if (!sinSesion) {
-		avisos = await misMenciones(yo);
+		avisos = await (pAvisos ?? misMenciones(yo));
 		pintarAvisos();
 	}
 
