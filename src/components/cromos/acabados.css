@@ -800,6 +800,67 @@
 	}
 }
 
+/* ── Romántica (tener dúo) ── */
+/* Marco rosa con corazones de papel y un filo rojo y dorado. Encima, la guirnalda de corazones que laten
+   (romantico.svg, que anima sus latidos) y, en la carta grande, corazones que suben
+   (corazones.svg, que se repite en vertical: sin costura). */
+:root .cromo.cromo.cromo[data-acabado='romantico'] {
+	background:
+		radial-gradient(ellipse at 50% 30%, rgb(255 255 255 / 0.18), transparent 60%),
+		repeating-linear-gradient(135deg, rgb(255 255 255 / 0.07) 0 6px, transparent 6px 14px),
+		#d6336c;
+	box-shadow:
+		inset 0 0 0 0.16rem #8c1238,
+		inset 0 0 0 0.28rem #f1c94a;
+}
+:root .cromo.cromo.cromo[data-acabado='romantico'] > .cara,
+:root .cromo.cromo.cromo[data-acabado='romantico'] > .mini-cara,
+:root .cromo.cromo.cromo[data-acabado='romantico'] > .muestra-foto {
+	filter: saturate(1.1) sepia(0.08);
+}
+:root .cromo.cromo.cromo.mini[data-acabado='romantico']::after {
+	background:
+		url('./acabados/romantico.svg') center / 100% 100% no-repeat,
+		url('./acabados/corazones.svg') center / 100% 100% no-repeat,
+		linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(214 51 108 / 0.18));
+	mix-blend-mode: normal;
+	opacity: 0.92;
+}
+:root .cromo.cromo.cromo[data-acabado='romantico'] > .brillo {
+	overflow: hidden;
+	background: radial-gradient(farthest-corner at var(--rx, 50%) var(--ry, 30%), rgb(255 214 228 / 0.28), transparent 55%);
+	mix-blend-mode: normal;
+	opacity: 1;
+}
+:root .cromo.cromo.cromo[data-acabado='romantico'] > .brillo::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	background: url('./acabados/romantico.svg') center / 100% 100% no-repeat;
+	opacity: 0.95;
+}
+:root .cromo.cromo.cromo[data-acabado='romantico'] > .brillo::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	background: url('./acabados/corazones.svg') 0 0 / 100% 100% repeat-y;
+	opacity: 0.8;
+	animation: ac-suben 11s linear infinite;
+}
+/* Como la nieve, pero hacia arriba */
+@keyframes ac-suben {
+	to {
+		background-position: 0 -139.68cqw;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	:root .cromo.cromo.cromo[data-acabado='romantico'] > .brillo::after {
+		animation: none;
+	}
+}
+
 /* ── Que los dibujos no tapen el nombre ni los ataques ── */
 /* Sobre la cabecera (nombre y PS) y el cuerpo (habilidad y ataque), los dibujos del acabado (gotas, vómito, sellos,
    notas, dados, destellos, fichas, bocadillos) se quedan casi transparentes, con una máscara de esas zonas (medidas en %
@@ -808,12 +869,12 @@
    tinte van en la misma capa (::after), así que ahí se aclaran los dos. En las muestras de «Tu carta» no hay texto.
    Los bordes de las zonas van difuminados (feGaussianBlur) para que el dibujo se aclare poco a poco y no se vea el
    corte. Un acabado nuevo con dibujos se añade a las dos listas. */
-:root .cromo.carta:is([data-acabado='empapado'], [data-acabado='vomitado'], [data-acabado='vinilo'], [data-acabado='dados'], [data-acabado='flash'], [data-acabado='ludopata'], [data-acabado='cotilla'], [data-acabado='navidad']) > .brillo::before,
-:root .cromo.carta[data-acabado='navidad'] > .brillo::after {
+:root .cromo.carta:is([data-acabado='empapado'], [data-acabado='vomitado'], [data-acabado='vinilo'], [data-acabado='dados'], [data-acabado='flash'], [data-acabado='ludopata'], [data-acabado='cotilla'], [data-acabado='navidad'], [data-acabado='romantico']) > .brillo::before,
+:root .cromo.carta:is([data-acabado='navidad'], [data-acabado='romantico']) > .brillo::after {
 	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cfilter id='d' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='2.2'/%3E%3C/filter%3E%3Cmask id='m'%3E%3Crect width='100' height='100' fill='%23fff'/%3E%3Cg fill='%23333' filter='url%28%23d%29'%3E%3Crect x='18' y='1.5' width='80' height='8.5' rx='3'/%3E%3Crect x='5' y='53' width='90' height='29' rx='3'/%3E%3C/g%3E%3C/mask%3E%3Crect width='100' height='100' mask='url%28%23m%29'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
 	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cfilter id='d' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='2.2'/%3E%3C/filter%3E%3Cmask id='m'%3E%3Crect width='100' height='100' fill='%23fff'/%3E%3Cg fill='%23333' filter='url%28%23d%29'%3E%3Crect x='18' y='1.5' width='80' height='8.5' rx='3'/%3E%3Crect x='5' y='53' width='90' height='29' rx='3'/%3E%3C/g%3E%3C/mask%3E%3Crect width='100' height='100' mask='url%28%23m%29'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
 }
-:root .cromo.mini:not(.muestra, .cn-muestra, .ad-muestra):is([data-acabado='empapado'], [data-acabado='vomitado'], [data-acabado='vinilo'], [data-acabado='dados'], [data-acabado='flash'], [data-acabado='ludopata'], [data-acabado='cotilla'], [data-acabado='navidad'])::after {
+:root .cromo.mini:not(.muestra, .cn-muestra, .ad-muestra):is([data-acabado='empapado'], [data-acabado='vomitado'], [data-acabado='vinilo'], [data-acabado='dados'], [data-acabado='flash'], [data-acabado='ludopata'], [data-acabado='cotilla'], [data-acabado='navidad'], [data-acabado='romantico'])::after {
 	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cfilter id='d' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='1.5'/%3E%3C/filter%3E%3Cmask id='m'%3E%3Crect width='100' height='100' fill='%23fff'/%3E%3Cg fill='%23333' filter='url%28%23d%29'%3E%3Crect x='9' y='5.5' width='78' height='10' rx='3'/%3E%3C/g%3E%3C/mask%3E%3Crect width='100' height='100' mask='url%28%23m%29'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
 	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cfilter id='d' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='1.5'/%3E%3C/filter%3E%3Cmask id='m'%3E%3Crect width='100' height='100' fill='%23fff'/%3E%3Cg fill='%23333' filter='url%28%23d%29'%3E%3Crect x='9' y='5.5' width='78' height='10' rx='3'/%3E%3C/g%3E%3C/mask%3E%3Crect width='100' height='100' mask='url%28%23m%29'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
 }

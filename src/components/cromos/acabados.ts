@@ -2,7 +2,7 @@
 // cada invitado elige la que luce en el álbum. Los estilos, en acabados.css; la base, en …_acabados.sql.
 import { rpcConClave, usaBD } from '../../lib/rpc';
 
-export type AcabadoId = 'dorado' | 'holo' | 'arcoiris' | 'challenger' | 'empapado' | 'n67' | 'fantasma' | 'ahumado' | 'vomitado' | 'registro67' | 'vinilo' | 'dados' | 'flash' | 'ludopata' | 'cotilla' | 'navidad';
+export type AcabadoId = 'dorado' | 'holo' | 'arcoiris' | 'challenger' | 'empapado' | 'n67' | 'fantasma' | 'ahumado' | 'vomitado' | 'registro67' | 'vinilo' | 'dados' | 'flash' | 'ludopata' | 'cotilla' | 'navidad' | 'romantico';
 
 export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	dorado: { titulo: 'Dorada', logro: 'Por llegar a Oro en la liga.' },
@@ -21,6 +21,7 @@ export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	ludopata: { titulo: 'Ludópata', logro: 'Por jugar al menos una vez a cada juego de la liga. ¿Lo dejamos ya?' },
 	cotilla: { titulo: 'Cotilla', logro: 'Por preguntarle a enriquIA por los tres cumpleañeros. Ya lo sabes todo.' },
 	navidad: { titulo: 'Navidad', logro: 'Por pasarte por la web el día de Navidad. Regalo de Papá Noel: solo la tienen los que entraron el 25.' },
+	romantico: { titulo: 'Romántica', logro: 'Por tener dúo en el álbum. Que dure más que la fiesta.' },
 };
 
 /** Una casilla de la colección: o se sabe cuál es, o es un easter egg sin descubrir */
