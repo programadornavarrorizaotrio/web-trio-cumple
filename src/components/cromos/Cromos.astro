@@ -127,8 +127,12 @@ const simbolo = imagenTema('cartas', 'simbolo');
 			<Acabados />
 			<Pegatinas />
 
-			<!-- Filtros: conseguidas / faltan y tipo -->
+			<!-- Orden del álbum y filtros: conseguidas / faltan y tipo -->
 			<div class="filtros">
+				<div data-ordenar hidden class="segmentos segmentos-dos" role="group" aria-label="Ordenar">
+					<button type="button" data-orden="" aria-pressed="true">Por número</button>
+					<button type="button" data-orden="registro" aria-pressed="false">Por registro</button>
+				</div>
 				<div class="segmentos" role="group" aria-label="Mostrar">
 					<button type="button" data-estado="" aria-pressed="true">Todas</button>
 					<button type="button" data-estado="si" aria-pressed="false">Conseguidas</button>
@@ -440,6 +444,12 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		padding: 0.25rem;
 		border-radius: 9999px;
 		background: #f0f0f0;
+	}
+	.segmentos-dos {
+		grid-template-columns: repeat(2, 1fr);
+	}
+	.segmentos[hidden] {
+		display: none;
 	}
 	.segmentos button {
 		height: 2.4rem;
@@ -998,7 +1008,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	const plantilla = (nombre: string) =>
 		document.querySelector<HTMLTemplateElement>(`[data-plantilla-${nombre}]`)!.content.firstElementChild!;
 
-	const { cromos, total } = await obtenerAlbum();
+	const { cromos, total, registro = [] } = await obtenerAlbum();
 	const porNumero = new Map(cromos.map((c) => [c.numero, c]));
 	// La carta del propio invitado (si ya está en el álbum)
 	const sesion = invitadoActual();
@@ -1406,8 +1416,17 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	// Filtros: conseguidas / faltan y tipo (las que faltan no tienen tipo: solo salen con "Todos")
 	let estado = '';
 	let tipo = '';
+	let orden = '';
+	// Por orden de registro, del primero al último; las que faltan, detrás y por número
+	const puesto = new Map(registro.map((id, i) => [id, i]));
+	const puestoDe = (li: HTMLLIElement) => puesto.get(li.querySelector<HTMLElement>('.mini')?.dataset.id ?? '') ?? Infinity;
+	const porRegistro = fundas
+		.map((li) => ({ li, n: puestoDe(li) }))
+		.sort((a, b) => (a.n === b.n ? 0 : a.n - b.n))
+		.map(({ li }) => li);
+	album.querySelector<HTMLElement>('[data-ordenar]')!.hidden = !registro.length;
 	function filtrar() {
-		visibles = fundas.filter((li) => {
+		visibles = (orden === 'registro' ? porRegistro : fundas).filter((li) => {
 			const tiene = !!li.dataset.tipo;
 			return (!estado || (estado === 'si') === tiene) && (!tipo || li.dataset.tipo === tipo);
 		});
@@ -1429,6 +1448,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 			}),
 		);
 	};
+	grupo('[data-orden]', (b) => (orden = b.dataset.orden!));
 	grupo('[data-estado]', (b) => (estado = b.dataset.estado!));
 	grupo('[data-filtro]', (b) => (tipo = b.dataset.filtro!));
 
