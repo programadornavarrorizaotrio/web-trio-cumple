@@ -1,5 +1,5 @@
 -- Pegatina Claude: basta con nombrar a Claude una vez en Tuenti (antes, 20).
--- Las reglas, en 20261227110000_pegatina_claude.sql.
+-- Las reglas, en 20261227115000_pegatina_claude.sql.
 -- Contrato con el navegador: el texto de la pegatina en src/components/cromos/pegatinas.ts
 
 create or replace function privado.claude_minimo() returns integer

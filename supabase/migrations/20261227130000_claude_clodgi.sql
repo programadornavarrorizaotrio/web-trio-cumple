@@ -1,6 +1,6 @@
 -- Pegatina Claude: también vale «Clodgi», que es como sale su cromo en Tuenti, y mencionarle o etiquetarle de verdad.
 -- Antes solo contaban los textos con «claude» o «cloude», y las menciones a «@Clodgi» no entraban.
--- Las reglas, en 20261227110000_pegatina_claude.sql y 20261227120000_claude_una_vez.sql.
+-- Las reglas, en 20261227115000_pegatina_claude.sql y 20261227120000_claude_una_vez.sql.
 
 -- Si un texto o un nombre es Claude: Claude, Cloude, Clode, Clodgi… (Claudia no)
 create function privado.es_claude(t text) returns boolean
