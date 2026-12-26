@@ -98,8 +98,8 @@ export const RANGOS: Rango[] = [
 	{ nombre: 'Platino', desde: 240, emblema: 'platinum' },
 	{ nombre: 'Esmeralda', desde: 350, emblema: 'emerald' },
 	{ nombre: 'Diamante', desde: 470, emblema: 'diamond' },
-	{ nombre: 'Maestro', desde: 640, emblema: 'master' },
-	{ nombre: 'Gran Maestro', desde: 850, emblema: 'grandmaster' },
+	{ nombre: 'Maestro', desde: 700, emblema: 'master' },
+	{ nombre: 'Gran Maestro', desde: 950, emblema: 'grandmaster' },
 	{ nombre: 'Challenger', desde: 2500, emblema: 'challenger' },
 ];
 
@@ -114,7 +114,7 @@ export const esVip = (puntos: number) => puntos >= RANGOS.find((r) => r.nombre =
 
 // ───────────────────────── Minijuegos ─────────────────────────
 
-export type MinijuegoId = 'memory-cromos' | 'golpea-rana' | 'ruleta-casino' | 'blackjack' | 'adivina-cromo' | 'conga-catan' | 'wordle-trio';
+export type MinijuegoId = 'memory-cromos' | 'golpea-rana' | 'ruleta-casino' | 'blackjack' | 'adivina-cromo' | 'conga-catan' | 'wordle-trio' | 'rana-voladora';
 
 export interface Minijuego {
 	id: MinijuegoId;
@@ -124,8 +124,11 @@ export interface Minijuego {
 	maxPuntos: number;
 	/** Recurso de Catan que da el hexágono en el tablero */
 	recurso: string;
-	/** Ficha numerada del hexágono: si la tirada del día saca este número, toca jugar a este juego. Null en los libres */
-	numero: number | null;
+	/**
+	 * Fichas del hexágono: si la tirada del día saca uno de estos números, toca jugar a este juego. Vacío en los
+	 * libres. Repartidas para que los seis salgan igual (5 de las 36 combinaciones de dos dados cada uno).
+	 */
+	numeros: number[];
 	/** Juego de casino: sin tirada ni ficha, se puede jugar siempre y se apuestan puntos propios (ver `girarRuleta` y `repartirBlackjack`) */
 	libre?: boolean;
 	/** Lo corrige y lo puntúa el servidor, que guarda la partida a medias: no pasa por `empezarPartida` ni `registrarPartida` */
@@ -135,13 +138,14 @@ export interface Minijuego {
 }
 
 export const MINIJUEGOS: Minijuego[] = [
-	{ id: 'memory-cromos', titulo: 'Memory de cromos', descripcion: 'Encuentra las parejas de caras.', maxPuntos: 30, recurso: 'Papel', numero: 8, disponible: true },
-	{ id: 'golpea-rana', titulo: 'Golpea la rana', descripcion: 'La rana asoma por los agujeros: tócala antes de que se esconda.', maxPuntos: 30, recurso: 'Filtros', numero: 6, disponible: true },
-	{ id: 'ruleta-casino', titulo: 'Ruleta de casino', descripcion: 'Apuesta LP a un color, un par o un número y gira. Si sale el 67, la banca se lo queda todo.', maxPuntos: 0, recurso: 'Casino', numero: null, libre: true, disponible: true },
-	{ id: 'blackjack', titulo: 'Blackjack', descripcion: 'Apuesta LP y acércate a 21 sin pasarte, más que la banca.', maxPuntos: 0, recurso: 'Casino', numero: null, libre: true, disponible: true },
-	{ id: 'adivina-cromo', titulo: 'Adivina el cromo', descripcion: 'Una foto muy difuminada que se va aclarando: acierta quién es.', maxPuntos: 30, recurso: 'Tabaco', numero: 9, disponible: true },
-	{ id: 'conga-catan', titulo: 'La conga de Catan', descripcion: 'Guía a la rana: cada cosa que comes suma a un invitado a la conga. Esquiva al diablillo.', maxPuntos: 30, recurso: 'Cebada', numero: 5, disponible: true },
-	{ id: 'wordle-trio', titulo: 'Wordle del trío', descripcion: 'Adivina la palabra del día en pocos intentos.', maxPuntos: 30, recurso: 'Cerveza', numero: 10, servidor: true, disponible: true },
+	{ id: 'memory-cromos', titulo: 'Memory de cromos', descripcion: 'Encuentra las parejas de caras.', maxPuntos: 30, recurso: 'Papel', numeros: [8], disponible: true },
+	{ id: 'golpea-rana', titulo: 'Golpea la rana', descripcion: 'La rana asoma por los agujeros: tócala antes de que se esconda.', maxPuntos: 30, recurso: 'Filtros', numeros: [6], disponible: true },
+	{ id: 'ruleta-casino', titulo: 'Ruleta de casino', descripcion: 'Apuesta LP a un color, un par o un número y gira. Si sale el 67, la banca se lo queda todo.', maxPuntos: 0, recurso: 'Casino', numeros: [], libre: true, disponible: true },
+	{ id: 'blackjack', titulo: 'Blackjack', descripcion: 'Apuesta LP y acércate a 21 sin pasarte, más que la banca.', maxPuntos: 0, recurso: 'Casino', numeros: [], libre: true, disponible: true },
+	{ id: 'adivina-cromo', titulo: 'Adivina el cromo', descripcion: 'Una foto muy difuminada que se va aclarando: acierta quién es.', maxPuntos: 30, recurso: 'Tabaco', numeros: [9, 12], disponible: true },
+	{ id: 'conga-catan', titulo: 'La conga de Catan', descripcion: 'Guía a la rana: cada cosa que comes suma a un invitado a la conga. Esquiva al diablillo.', maxPuntos: 30, recurso: 'Cebada', numeros: [2, 5], disponible: true },
+	{ id: 'wordle-trio', titulo: 'Wordle del trío', descripcion: 'Adivina la palabra del día en pocos intentos.', maxPuntos: 30, recurso: 'Cerveza', numeros: [3, 10], servidor: true, disponible: true },
+	{ id: 'rana-voladora', titulo: 'La rana voladora', descripcion: 'Aletea para colar a la rana por los huecos de las torres.', maxPuntos: 30, recurso: 'Mineral', numeros: [4, 11], disponible: true },
 ];
 
 // ───────────────────────── Estado simulado ─────────────────────────
@@ -401,7 +405,7 @@ export async function tirarDados(): Promise<ResultadoTirada> {
 			guardarLocal(l);
 			return { tipo: 'diablo', perdidos, tiradas };
 		}
-		const juego = MINIJUEGOS.find((m) => m.numero === suma && m.disponible && !dia.asignados.includes(m.id));
+		const juego = MINIJUEGOS.find((m) => m.numeros.includes(suma) && m.disponible && !dia.asignados.includes(m.id));
 		if (juego) {
 			dia.asignados.push(juego.id);
 			dia.tiradas++;
