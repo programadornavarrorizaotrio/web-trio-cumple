@@ -57,7 +57,7 @@ export function darDemo(id: AcabadoId) {
 	guardarDemo({ ...d, conseguidos: [...d.conseguidos, id] });
 	return true;
 }
-const RANGO_DEMO: Partial<Record<AcabadoId, [string, number]>> = { holo: ['Oro', 100], arcoiris: ['Diamante', 250], dorado: ['Challenger', 420] };
+const RANGO_DEMO: Partial<Record<AcabadoId, [string, number]>> = { holo: ['Oro', 150], arcoiris: ['Diamante', 470], dorado: ['Challenger', 2500] };
 
 /** El acabado que lleva puesto el invitado de ejemplo */
 export const acabadoDemo = () => leerDemo().puesto;

@@ -235,6 +235,8 @@ export async function abrirTirada(opciones: { tiradaActual: number; tiradasMax: 
 					? 'No tienes más tiradas hoy.'
 					: codigo === 'liga-cerrada'
 						? 'La liga ya ha terminado.'
+						: codigo === 'liga-sin-abrir'
+							? 'La liga aún no ha empezado.'
 						: codigo === 'sin-juegos'
 							? 'Hoy ya te han tocado todos los juegos.'
 							: 'No se han podido tirar los dados. Inténtalo otra vez.';

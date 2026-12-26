@@ -1,6 +1,6 @@
 // Lanzador común de minijuegos: pantalla de instrucciones → partida → resultado.
 // Cada minijuego es un módulo que exporta `instrucciones` y `jugar`; aquí solo se registra cuál es cuál.
-import { registrarPartida, modoPrueba, type MinijuegoId, type Rango, MINIJUEGOS } from './liga';
+import { empezarPartida, registrarPartida, modoPrueba, type MinijuegoId, type Rango, MINIJUEGOS } from './liga';
 import { RANGOS_CON_ACABADO, premioLudopata } from '../cromos/acabados';
 import { mostrarCartaNueva } from '../cromos/cartaNueva';
 
@@ -74,6 +74,9 @@ export async function lanzar(id: MinijuegoId) {
 	q('[data-titulo]').textContent = info.titulo;
 	q('[data-instrucciones]').textContent = juego.instrucciones;
 	q('[data-limite]').textContent = info.libre ? 'Apuestas tus LP · juega cuando quieras' : `Hasta ${info.maxPuntos} LP · un intento al día`;
+	const botonJugar = q<HTMLButtonElement>('[data-jugar]');
+	botonJugar.hidden = false;
+	botonJugar.disabled = false;
 	pantalla('intro');
 	dialogo.classList.remove('fin-victoria', 'fin-derrota');
 	dialogo.showModal();
@@ -82,7 +85,31 @@ export async function lanzar(id: MinijuegoId) {
 	const control = new AbortController();
 	dialogo.addEventListener('close', () => control.abort(), { once: true });
 
-	q<HTMLButtonElement>('[data-jugar]').onclick = async () => {
+	/** Se avisa al servidor de que empieza; devuelve el motivo si no se puede jugar */
+	async function noSePuede(): Promise<string | null> {
+		if (info.libre || info.servidor) return null;
+		try {
+			if ((await empezarPartida(id)).puede) return null;
+			document.dispatchEvent(new CustomEvent('liga:cambio'));
+			return 'Ya habías empezado esta partida dos veces y no la terminaste: hoy se queda en 0 LP.';
+		} catch (e) {
+			const codigo = e instanceof Error ? e.message : '';
+			if (codigo === 'ya-jugado') return 'Ya has jugado hoy a este juego.';
+			if (codigo === 'liga-cerrada') return 'La liga ya ha terminado.';
+			if (codigo === 'liga-sin-abrir') return 'La liga aún no ha empezado.';
+			return 'No se ha podido empezar la partida. Comprueba la conexión y vuelve a abrirla.';
+		}
+	}
+
+	botonJugar.onclick = async () => {
+		botonJugar.disabled = true;
+		const motivo = await noSePuede();
+		if (motivo) {
+			q('[data-instrucciones]').textContent = motivo;
+			q('[data-limite]').textContent = '';
+			botonJugar.hidden = true;
+			return;
+		}
 		pantalla('juego');
 		const area = q('[data-area]');
 		area.replaceChildren();

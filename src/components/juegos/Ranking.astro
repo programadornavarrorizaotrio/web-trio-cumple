@@ -671,7 +671,7 @@ const campeones = Object.fromEntries(
 		// Marcador por equipos: icono del campeón y su nexo, proporcional al líder
 		const max = Math.max(1, ...marcador.map((m) => m.puntos));
 		q('[data-equipos]').replaceChildren(
-			...marcador.map(({ equipo, puntos, miembros }, i) => {
+			...marcador.map(({ equipo, puntos, miembros, activos }, i) => {
 				const li = el('li', `rk-equipo${estado.equipo === equipo.id ? ' mio' : ''}`);
 				li.style.setProperty('--color', equipo.color);
 				const texto = el('div', 'rk-equipo-texto');
@@ -681,9 +681,9 @@ const campeones = Object.fromEntries(
 				const vida = el('div', '');
 				vida.style.width = `${Math.round((puntos / max) * 100)}%`;
 				nexo.append(vida);
-				texto.append(nombre, el('span', 'rk-equipo-sub', `${equipo.campeon.nombre} · ${miembros} ${miembros === 1 ? 'jugador' : 'jugadores'}`), nexo);
-				const pts = el('span', 'rk-equipo-puntos', String(puntos));
-				pts.append(el('small', '', 'LP'));
+				texto.append(nombre, el('span', 'rk-equipo-sub', `${equipo.campeon.nombre} · ${activos} de ${miembros} ${activos === 1 ? 'ha' : 'han'} jugado`), nexo);
+				const pts = el('span', 'rk-equipo-puntos', puntos.toLocaleString('es-ES'));
+				pts.append(el('small', '', 'LP de media'));
 				li.append(img(IMG.campeones[equipo.id].icono, 'rk-equipo-icono'), texto, pts);
 				return li;
 			}),

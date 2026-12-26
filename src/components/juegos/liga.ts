@@ -66,11 +66,20 @@ export const CONFIG = {
 	/** Casino (ruleta y blackjack): las fichas que se pueden apostar y lo máximo por apuesta inicial */
 	fichasCasino: [2, 5, 10],
 	apuestaMaximaCasino: 10,
+	/** A un número de la ruleta (paga 35 a 1): poco, para que un solo acierto no decida la liga */
+	apuestaMaximaNumero: 1,
+	/** Mesa VIP: desde este rango, y mientras se conserven sus LP, se puede apostar más fuerte */
+	rangoVip: 'Gran Maestro',
+	fichasVip: [50, 100],
+	apuestaMaximaVip: 100,
+	/** Veces que se puede repetir una partida que se quedó a medias (al recargar la página) */
+	reintentosPartida: 1,
 };
 
 // ───────────────────────── Rangos ─────────────────────────
-// Los diez del LoL, del Hierro al Challenger. Umbrales pensados para ~1 juego al día (hasta 30 puntos)
-// y 2 en fin de semana; cada salto cuesta un poco más que el anterior. TODO(admin): editables.
+// Los diez del LoL, del Hierro al Challenger. Gran Maestro es la meta de quien juega casi todos los días (1 juego
+// al día y 2 en fin de semana). A Challenger no se llega sin el casino: lo máximo sin apostar es 2250 (75 tiradas
+// de 30 y ningún diablillo). Los mismos valores están en la tabla `rangos`. TODO(admin): editables.
 
 export type Emblema = 'iron' | 'bronze' | 'silver' | 'gold' | 'platinum' | 'emerald' | 'diamond' | 'master' | 'grandmaster' | 'challenger';
 
@@ -83,15 +92,15 @@ export interface Rango {
 
 export const RANGOS: Rango[] = [
 	{ nombre: 'Hierro', desde: 0, emblema: 'iron' },
-	{ nombre: 'Bronce', desde: 25, emblema: 'bronze' },
-	{ nombre: 'Plata', desde: 60, emblema: 'silver' },
-	{ nombre: 'Oro', desde: 100, emblema: 'gold' },
-	{ nombre: 'Platino', desde: 145, emblema: 'platinum' },
-	{ nombre: 'Esmeralda', desde: 195, emblema: 'emerald' },
-	{ nombre: 'Diamante', desde: 250, emblema: 'diamond' },
-	{ nombre: 'Maestro', desde: 305, emblema: 'master' },
-	{ nombre: 'Gran Maestro', desde: 360, emblema: 'grandmaster' },
-	{ nombre: 'Challenger', desde: 420, emblema: 'challenger' },
+	{ nombre: 'Bronce', desde: 30, emblema: 'bronze' },
+	{ nombre: 'Plata', desde: 80, emblema: 'silver' },
+	{ nombre: 'Oro', desde: 150, emblema: 'gold' },
+	{ nombre: 'Platino', desde: 240, emblema: 'platinum' },
+	{ nombre: 'Esmeralda', desde: 350, emblema: 'emerald' },
+	{ nombre: 'Diamante', desde: 470, emblema: 'diamond' },
+	{ nombre: 'Maestro', desde: 640, emblema: 'master' },
+	{ nombre: 'Gran Maestro', desde: 850, emblema: 'grandmaster' },
+	{ nombre: 'Challenger', desde: 2500, emblema: 'challenger' },
 ];
 
 export function rangoDe(puntos: number): { actual: Rango; siguiente: Rango | null } {
@@ -99,6 +108,9 @@ export function rangoDe(puntos: number): { actual: Rango; siguiente: Rango | nul
 	while (i + 1 < RANGOS.length && puntos >= RANGOS[i + 1].desde) i++;
 	return { actual: RANGOS[i], siguiente: RANGOS[i + 1] ?? null };
 }
+
+/** Si con esos puntos se entra en la mesa VIP del casino */
+export const esVip = (puntos: number) => puntos >= RANGOS.find((r) => r.nombre === CONFIG.rangoVip)!.desde;
 
 // ───────────────────────── Minijuegos ─────────────────────────
 
@@ -116,6 +128,8 @@ export interface Minijuego {
 	numero: number | null;
 	/** Juego de casino: sin tirada ni ficha, se puede jugar siempre y se apuestan puntos propios (ver `girarRuleta` y `repartirBlackjack`) */
 	libre?: boolean;
+	/** Lo corrige y lo puntúa el servidor, que guarda la partida a medias: no pasa por `empezarPartida` ni `registrarPartida` */
+	servidor?: boolean;
 	/** Si ya se puede jugar. Los que no, no producen: si sale su número se vuelve a tirar */
 	disponible: boolean;
 }
@@ -127,7 +141,7 @@ export const MINIJUEGOS: Minijuego[] = [
 	{ id: 'blackjack', titulo: 'Blackjack', descripcion: 'Apuesta LP y acércate a 21 sin pasarte, más que la banca.', maxPuntos: 0, recurso: 'Casino', numero: null, libre: true, disponible: true },
 	{ id: 'adivina-cromo', titulo: 'Adivina el cromo', descripcion: 'Una foto muy difuminada que se va aclarando: acierta quién es.', maxPuntos: 30, recurso: 'Tabaco', numero: 9, disponible: true },
 	{ id: 'conga-catan', titulo: 'La conga de Catan', descripcion: 'Guía a la rana: cada cosa que comes suma a un invitado a la conga. Esquiva al diablillo.', maxPuntos: 30, recurso: 'Cebada', numero: 5, disponible: true },
-	{ id: 'wordle-trio', titulo: 'Wordle del trío', descripcion: 'Adivina la palabra del día en pocos intentos.', maxPuntos: 30, recurso: 'Cerveza', numero: 10, disponible: true },
+	{ id: 'wordle-trio', titulo: 'Wordle del trío', descripcion: 'Adivina la palabra del día en pocos intentos.', maxPuntos: 30, recurso: 'Cerveza', numero: 10, servidor: true, disponible: true },
 ];
 
 // ───────────────────────── Estado simulado ─────────────────────────
@@ -141,6 +155,8 @@ interface DiaLocal {
 	asignados: MinijuegoId[];
 	/** Veces que le ha salido el diablillo ese día */
 	diablos?: number;
+	/** Veces que ha empezado cada juego ese día */
+	empezados?: Partial<Record<MinijuegoId, number>>;
 }
 
 interface Local {
@@ -315,16 +331,31 @@ export async function ranking(limite = 20): Promise<FilaRanking[]> {
 	return filas().slice(0, limite);
 }
 
-// RPC `marcador_equipos(clave)`: suma de puntos de cada equipo.
-export async function marcadorEquipos(): Promise<{ equipo: Equipo; puntos: number; miembros: number }[]> {
+export interface MarcadorEquipo {
+	equipo: Equipo;
+	/** Media de los que han jugado alguna partida, con un decimal como mucho */
+	puntos: number;
+	miembros: number;
+	/** Los que han jugado alguna partida: los que cuentan para la media */
+	activos: number;
+}
+
+// RPC `marcador_equipos(clave)`: media de puntos de cada equipo (los equipos no tienen la misma gente).
+export async function marcadorEquipos(): Promise<MarcadorEquipo[]> {
 	if (usaBD()) {
-		const filas = (await rpcConClave<{ equipo: EquipoId; puntos: number; miembros: number }[] | null>('marcador_equipos')) ?? [];
+		const filas = (await rpcConClave<(Omit<MarcadorEquipo, 'equipo'> & { equipo: EquipoId })[] | null>('marcador_equipos')) ?? [];
 		return filas.map((f) => ({ ...f, equipo: equipoPorId(f.equipo) })).sort((a, b) => b.puntos - a.puntos);
 	}
-	const todas = filas();
+	return marcadorLocal(filas());
+}
+
+function marcadorLocal(todas: FilaRanking[]): MarcadorEquipo[] {
+	const heJugado = Object.values(leerLocal().partidas).some((dia) => MINIJUEGOS.some((m) => !m.libre && dia[m.id] !== undefined));
 	return EQUIPOS.map((equipo) => {
 		const suyas = todas.filter((f) => f.equipo === equipo.id);
-		return { equipo, puntos: suyas.reduce((s, f) => s + f.puntos, 0), miembros: suyas.length };
+		const activas = suyas.filter((f) => !f.yo || heJugado);
+		const media = activas.length ? activas.reduce((s, f) => s + f.puntos, 0) / activas.length : 0;
+		return { equipo, puntos: Math.round(media * 10) / 10, miembros: suyas.length, activos: activas.length };
 	}).sort((a, b) => b.puntos - a.puntos);
 }
 
@@ -344,7 +375,7 @@ const dado6 = () => 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 6);
  * RPC `tirar_dados(clave)`. Tira el SERVIDOR (si lo hace el navegador se podría elegir el resultado)
  * y devuelve todas las tiradas hasta dar con algo: el 7 es el diablillo (quita CONFIG.penalizacionDiablo,
  * sin bajar de 0) y cualquier otro número que sea de un juego disponible no asignado ya hoy es el juego del día.
- * Si sale un número sin juego se vuelve a tirar sin gastar la tirada del día. Debe fallar con 'sin-equipo' y 'sin-tiradas'.
+ * Si sale un número sin juego se vuelve a tirar sin gastar la tirada del día. En la primera tirada de cada uno el 7 no sale. Debe fallar con 'sin-equipo' y 'sin-tiradas'.
  */
 export async function tirarDados(): Promise<ResultadoTirada> {
 	if (usaBD()) return rpcConClave<ResultadoTirada>('tirar_dados');
@@ -353,11 +384,13 @@ export async function tirarDados(): Promise<ResultadoTirada> {
 	const dia = (l.dias[hoy()] ??= { tiradas: 0, asignados: [] });
 	if (dia.tiradas >= tiradasDelDia()) throw new Error('sin-tiradas');
 
+	const estreno = !Object.values(l.dias).some((d) => d.tiradas > 0);
 	const tiradas: Tirada[] = [];
 	for (let i = 0; i < 200; i++) {
 		const a = dado6();
 		const b = dado6();
 		const suma = a + b;
+		if (estreno && suma === 7) continue;
 		tiradas.push({ a, b, suma });
 		if (suma === 7) {
 			const perdidos = Math.min(CONFIG.penalizacionDiablo, puntosPropios(l));
@@ -377,6 +410,27 @@ export async function tirarDados(): Promise<ResultadoTirada> {
 		}
 	}
 	throw new Error('sin-juegos');
+}
+
+/**
+ * RPC `empezar_partida(clave, minijuego)`: se llama al pulsar Jugar. Cuenta las veces que se ha empezado la partida
+ * de hoy, para que recargando la página no se pueda repetir hasta que salga bien. Si ya no se puede (`puede: false`),
+ * queda apuntada con 0. Falla con 'sin-equipo', 'no-asignado', 'ya-jugado', 'liga-sin-abrir' y 'liga-cerrada'.
+ */
+export async function empezarPartida(minijuego: MinijuegoId): Promise<{ puede: boolean; reintentos: number }> {
+	if (modoPrueba()) return { puede: true, reintentos: CONFIG.reintentosPartida };
+	if (usaBD()) return rpcConClave('empezar_partida', { minijuego });
+	const l = leerLocal();
+	const dia = l.dias[hoy()];
+	if (!dia?.asignados.includes(minijuego)) throw new Error('no-asignado');
+	const partidas = (l.partidas[hoy()] ??= {});
+	if (partidas[minijuego] !== undefined) throw new Error('ya-jugado');
+	const van = dia.empezados?.[minijuego] ?? 0;
+	const puede = van <= CONFIG.reintentosPartida;
+	if (puede) dia.empezados = { ...dia.empezados, [minijuego]: van + 1 };
+	else partidas[minijuego] = 0;
+	guardarLocal(l);
+	return { puede, reintentos: Math.max(0, CONFIG.reintentosPartida - van) };
 }
 
 /**
@@ -415,14 +469,15 @@ export async function registrarPartida(minijuego: MinijuegoId, puntos: number): 
 
 export type CasinoId = 'ruleta-casino' | 'blackjack';
 
-/** Banca virtual del modo prueba: se juega con ella y no se toca la liga */
-const BANCA_PRUEBA = 100;
-let bancaPrueba = BANCA_PRUEBA;
+/** Banca virtual del modo prueba: se juega con ella y no se toca la liga. Con `?vip=si`, la justa para ver la mesa VIP */
+const bancaInicial = () => (parametro('vip') === 'si' ? 1000 : 100);
+let bancaPrueba: number | null = null;
+const verBancaPrueba = () => (bancaPrueba ??= bancaInicial());
 
 /** Mueve los puntos del casino simulado: la banca virtual en modo prueba, o la liga guardada en el navegador */
 function moverLocal(puntos: number): number {
 	if (modoPrueba()) {
-		bancaPrueba = Math.max(0, bancaPrueba + puntos);
+		bancaPrueba = Math.max(0, verBancaPrueba() + puntos);
 		return bancaPrueba;
 	}
 	const l = leerLocal();
@@ -432,12 +487,12 @@ function moverLocal(puntos: number): number {
 	return puntosPropios(l);
 }
 
-const puntosLocales = () => (modoPrueba() ? bancaPrueba : puntosPropios(leerLocal()));
+const puntosLocales = () => (modoPrueba() ? verBancaPrueba() : puntosPropios(leerLocal()));
 
 /** Lo mismo que comprueba el servidor antes de cada apuesta */
 function validarLocal(cantidad: number) {
 	if (!modoPrueba() && !leerLocal().equipo) throw new Error('sin-equipo');
-	if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > CONFIG.apuestaMaximaCasino) throw new Error('apuesta-invalida');
+	if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > (esVip(puntosLocales()) ? CONFIG.apuestaMaximaVip : CONFIG.apuestaMaximaCasino)) throw new Error('apuesta-invalida');
 	if (cantidad > puntosLocales()) throw new Error('sin-puntos');
 }
 
@@ -446,7 +501,7 @@ const casinoEnBD = () => usaBD() && !modoPrueba();
 
 /** RPC `banca_casino(clave)`: los puntos que se pueden apostar (= los puntos de la liga). */
 export async function bancaCasino(): Promise<{ puntos: number; prueba: boolean }> {
-	if (modoPrueba()) return { puntos: bancaPrueba, prueba: true };
+	if (modoPrueba()) return { puntos: verBancaPrueba(), prueba: true };
 	if (usaBD()) return { ...(await rpcConClave<{ puntos: number }>('banca_casino')), prueba: false };
 	return { puntos: puntosPropios(leerLocal()), prueba: false };
 }
@@ -498,6 +553,7 @@ export async function girarRuleta(apuesta: ApuestaRuleta, cantidad: number, nume
 	if (casinoEnBD()) return rpcConClave<GiroRuleta>('girar_ruleta', { apuesta, cantidad, numero });
 	validarLocal(cantidad);
 	if (apuesta === 'numero' && (numero === null || !((numero >= 1 && numero <= 36) || numero === 67))) throw new Error('apuesta-invalida');
+	if (apuesta === 'numero' && cantidad > CONFIG.apuestaMaximaNumero) throw new Error('apuesta-invalida');
 	const azar = crypto.getRandomValues(new Uint32Array(1))[0] % 37;
 	const casilla = azar === 0 ? 67 : azar;
 	const gana = ganaRuleta(apuesta, casilla, numero);
@@ -722,8 +778,8 @@ export async function premios(): Promise<PremioEstado[]> {
 	const puntos = puntosPropios(l);
 	const mio = rangoDe(puntos).actual.nombre;
 	const indiceRango = (nombre: string) => RANGOS.findIndex((r) => r.nombre === nombre);
-	const lider = l.equipo ? marcadorDe(todas)[0]?.id : null;
-	const puestoEquipo = l.equipo ? marcadorDe(todas).findIndex((m) => m.id === l.equipo) + 1 : 0;
+	const lider = l.equipo ? marcadorLocal(todas)[0]?.equipo.id : null;
+	const puestoEquipo = l.equipo ? marcadorLocal(todas).findIndex((m) => m.equipo.id === l.equipo) + 1 : 0;
 
 	return PREMIOS.map((p) => {
 		let estado: EstadoPremio = 'bloqueado';
@@ -768,6 +824,3 @@ export async function premios(): Promise<PremioEstado[]> {
 	});
 }
 
-function marcadorDe(todas: FilaRanking[]) {
-	return EQUIPOS.map((e) => ({ id: e.id, puntos: todas.filter((f) => f.equipo === e.id).reduce((s, f) => s + f.puntos, 0) })).sort((a, b) => b.puntos - a.puntos);
-}

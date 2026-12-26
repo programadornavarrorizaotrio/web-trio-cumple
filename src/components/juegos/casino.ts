@@ -1,6 +1,6 @@
 // Piezas comunes de los juegos de casino (ruleta y blackjack): el marcador de puntos y las fichas de apuesta.
 // Se apuestan puntos PROPIOS (ver el casino en liga.ts), así que lo máximo que se puede jugar es lo que se tiene.
-import { CONFIG } from './liga';
+import { CONFIG, esVip } from './liga';
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, clase: string, texto?: string) {
 	const e = document.createElement(tag);
@@ -72,6 +72,8 @@ export interface Fichas {
 	valor(): number;
 	/** Habilita solo las fichas que se pueden pagar con `banca` puntos */
 	refrescar(banca: number): void;
+	/** Apuesta a un número de la ruleta: solo la ficha pequeña */
+	aNumero(si: boolean): void;
 	bloquear(bloqueadas: boolean): void;
 }
 
@@ -82,25 +84,28 @@ export function crearFichas(): Fichas {
 	let elegida = 0;
 	let banca = 0;
 	let bloqueadas = false;
-	const botones = CONFIG.fichasCasino
-		.filter((f) => f <= CONFIG.apuestaMaximaCasino)
-		.map((valor) => {
-			const b = el('button', 'casino-ficha', String(valor));
-			b.type = 'button';
-			b.addEventListener('click', () => {
-				if (bloqueadas || valor > banca) return;
-				elegida = valor;
-				pintar();
-			});
-			return { valor, b };
+	let numero = false;
+	const botones = [CONFIG.apuestaMaximaNumero, ...CONFIG.fichasCasino, ...CONFIG.fichasVip].map((valor) => {
+		const vip = CONFIG.fichasVip.includes(valor);
+		const b = el('button', vip ? 'casino-ficha vip' : 'casino-ficha', String(valor));
+		b.type = 'button';
+		b.addEventListener('click', () => {
+			if (bloqueadas || valor > banca) return;
+			elegida = valor;
+			pintar();
 		});
+		return { valor, vip, b };
+	});
 	caja.append(...botones.map((x) => x.b));
 
 	function pintar() {
-		const pagables = botones.filter((x) => x.valor <= banca);
-		// Si la elegida ya no se puede pagar, baja a la mayor que sí
-		if (!pagables.some((x) => x.valor === elegida)) elegida = pagables.length ? pagables[pagables.length - 1].valor : 0;
-		botones.forEach(({ valor, b }) => {
+		const enMesa = (x: (typeof botones)[number]) => (numero ? x.valor <= CONFIG.apuestaMaximaNumero : x.valor !== CONFIG.apuestaMaximaNumero && (!x.vip || esVip(banca)));
+		const pagables = botones.filter((x) => enMesa(x) && x.valor <= banca);
+		// Si la elegida ya no vale, la mayor que se pueda pagar. Las de la mesa VIP nunca se eligen solas
+		if (!pagables.some((x) => x.valor === elegida)) elegida = pagables.filter((x) => !x.vip).at(-1)?.valor ?? 0;
+		botones.forEach((x) => {
+			const { valor, b } = x;
+			b.hidden = !enMesa(x);
 			b.disabled = bloqueadas || valor > banca;
 			b.classList.toggle('sel', valor === elegida);
 			b.setAttribute('aria-pressed', String(valor === elegida));
@@ -113,6 +118,10 @@ export function crearFichas(): Fichas {
 		valor: () => elegida,
 		refrescar(nueva) {
 			banca = nueva;
+			pintar();
+		},
+		aNumero(si) {
+			numero = si;
 			pintar();
 		},
 		bloquear(b) {
