@@ -25,7 +25,7 @@ export const PEGATINAS: Record<PegatinaId, { titulo: string; logro: string }> = 
 	tryhard: { titulo: 'Tryhard', logro: 'Por llegar a Esmeralda en la liga. Se te nota el sudor.' },
 	'toca-cesped': { titulo: 'Toca césped', logro: 'Por llegar a Maestro en la liga. Sal a la calle un rato.' },
 	paparazzi: { titulo: 'Paparazzi', logro: 'Por etiquetar o mencionar a 3 personas distintas en Tuenti. Nadie está a salvo.' },
-	claude: { titulo: 'Claude', logro: 'Por nombrar a Claude en Tuenti. Te lo agradece.' },
+	claude: { titulo: 'Claude', logro: 'Por nombrar o mencionar a Claude en Tuenti. Te lo agradece.' },
 };
 
 /** Una casilla de la colección: o la tiene, o es un secreto sin descubrir (se ve el dibujo, de pista), o (con `rango`) se gana en ese rango */
