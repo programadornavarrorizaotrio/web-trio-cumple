@@ -27,8 +27,8 @@ export const PEGATINAS: Record<PegatinaId, { titulo: string; logro: string }> = 
 	paparazzi: { titulo: 'Paparazzi', logro: 'Por etiquetar o mencionar a 3 personas distintas en Tuenti. Nadie está a salvo.' },
 };
 
-/** Una casilla de la colección: o la tiene, o es un secreto sin descubrir, o (con `rango`) se gana en ese rango */
-export type CasillaPegatina = { oculta: true; rango?: string } | { oculta?: undefined; id: PegatinaId; nueva: boolean; hueco: 1 | 2 | 3 | null };
+/** Una casilla de la colección: o la tiene, o es un secreto sin descubrir (se ve el dibujo, de pista), o (con `rango`) se gana en ese rango */
+export type CasillaPegatina = { oculta: true; id?: PegatinaId; rango?: string } | { oculta?: undefined; id: PegatinaId; nueva: boolean; hueco: 1 | 2 | 3 | null };
 
 /** El dibujo. Va como <svg> dentro de la página (no como imagen): así sale también en la carta descargada en el iPhone. */
 export function dibujoPegatina(id: PegatinaId) {
@@ -96,7 +96,7 @@ export async function misPegatinas(): Promise<CasillaPegatina[]> {
 	if ([4, 5].includes(new Date().getHours())) darDemo('buho');
 	const d = leerDemo();
 	const rangoDe = (id: PegatinaId) => Object.keys(REGALOS_RANGO).find((r) => pegatinaDeRango(r) === id);
-	return (Object.keys(PEGATINAS) as PegatinaId[]).map((id) => (d[id] ? { id, nueva: !d[id].vista, hueco: d[id].hueco } : { oculta: true, ...(rangoDe(id) && { rango: rangoDe(id) }) }));
+	return (Object.keys(PEGATINAS) as PegatinaId[]).map((id) => (d[id] ? { id, nueva: !d[id].vista, hueco: d[id].hueco } : { oculta: true, id, ...(rangoDe(id) && { rango: rangoDe(id) }) }));
 }
 
 /**
