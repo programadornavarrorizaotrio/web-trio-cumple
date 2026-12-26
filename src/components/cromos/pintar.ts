@@ -1,4 +1,5 @@
 import type { Cromo } from './tipos';
+import { pintarPegatinas } from './pegatinas';
 import { TIPOS, datosCarta, type TipoCarta } from './tiposCarta';
 
 export const numeroCromo = (n: number) => `Nº ${String(n).padStart(2, '0')}`;
@@ -72,6 +73,7 @@ export function pintarCromo(raiz: HTMLElement, c: Cromo, total?: number, { anima
 	raiz.classList.toggle('es-especial', !!c.especial);
 	if (c.acabado) raiz.dataset.acabado = c.acabado;
 	else delete raiz.dataset.acabado;
+	pintarPegatinas(raiz, c.pegatinas);
 
 	// El nombre baja de tamaño si no cabe (después de pintar el "ex" y los PS), y el ataque igual
 	ajustarTexto(campo(raiz, 'apodo'), 6.2, 3);

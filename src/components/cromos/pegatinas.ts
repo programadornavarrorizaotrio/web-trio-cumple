@@ -1,0 +1,135 @@
+// Pegatinas del cromo: premios pequeños de los easter eggs. Cada invitado pega hasta tres en su carta, encima de la
+// versión que lleve (acabados.ts). La base, en supabase/migrations/…_pegatinas.sql.
+// Una nueva = una fila en la tabla `pegatinas`, su texto aquí y su dibujo en pegatinasDibujos.ts.
+import { rpcConClave, usaBD } from '../../lib/rpc';
+import { DIBUJOS } from './pegatinasDibujos';
+import './pegatinas.css';
+
+export type PegatinaId = 'buho' | 'rayado' | 'arruinado' | 'diablillo' | 'pesado' | 'fisgon' | 'nostalgico';
+/** Los tres sitios de la carta, en orden; null: vacío */
+export type Huecos = (PegatinaId | null)[];
+
+export const PEGATINAS: Record<PegatinaId, { titulo: string; logro: string }> = {
+	buho: { titulo: 'Búho', logro: 'Por mirar tu carta entre las 4 y las 6 de la mañana. Vete a dormir.' },
+	rayado: { titulo: 'Disco rayado', logro: 'Por hacer scratch con el tocadiscos. Ese vinilo costó dinero.' },
+	arruinado: { titulo: 'Arruinado', logro: 'Por perder hasta el último LP en el casino. La banca te da las gracias.' },
+	diablillo: { titulo: 'Diablillo', logro: 'Por sacar el 7 en dos tiradas seguidas. Lo tuyo es un don.' },
+	pesado: { titulo: 'Pesado', logro: 'Por tirar a la rana al agua seis veces seguidas. Ya ha llamado a su abogado.' },
+	fisgon: { titulo: 'Fisgón', logro: 'Por mirar la carta de todo el mundo, una por una.' },
+	nostalgico: { titulo: 'Nostálgico', logro: 'Por ver todas las fotos de las ediciones anteriores. Qué jóvenes éramos.' },
+};
+
+/** Una casilla de la colección: o la tiene, o es un secreto sin descubrir */
+export type CasillaPegatina = { oculta: true } | { oculta?: undefined; id: PegatinaId; nueva: boolean; hueco: 1 | 2 | 3 | null };
+
+/** El dibujo. Va como <svg> dentro de la página (no como imagen): así sale también en la carta descargada en el iPhone. */
+export function dibujoPegatina(id: PegatinaId) {
+	const span = document.createElement('span');
+	span.className = 'pegatina';
+	span.dataset.pegatina = id;
+	span.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">${DIBUJOS[id]}</svg>`;
+	return span;
+}
+
+/** Pone en una carta (grande o pequeña) las pegatinas que lleva. Las que esta versión de la web no conozca, se saltan. */
+export function pintarPegatinas(carta: HTMLElement, huecos: Huecos | null | undefined) {
+	carta.querySelector(':scope > .pegatinas')?.remove();
+	const puestas = (huecos ?? []).flatMap((id, i) => {
+		if (!id || !(id in DIBUJOS)) return [];
+		const p = dibujoPegatina(id);
+		p.dataset.hueco = String(i + 1);
+		return [p];
+	});
+	if (!puestas.length) return;
+	const capa = document.createElement('span');
+	capa.className = 'pegatinas';
+	capa.append(...puestas);
+	carta.append(capa);
+}
+
+// ── Sin base de datos: se guarda en el navegador ──
+const CLAVE_DEMO = 'trio-demo-pegatinas';
+type Demo = Partial<Record<PegatinaId, { vista: boolean; hueco: 1 | 2 | 3 | null }>>;
+function leerDemo(): Demo {
+	try {
+		return JSON.parse(localStorage.getItem(CLAVE_DEMO) ?? '{}');
+	} catch {
+		return {};
+	}
+}
+const guardarDemo = (d: Demo) => localStorage.setItem(CLAVE_DEMO, JSON.stringify(d));
+function darDemo(id: PegatinaId, vista = false) {
+	const d = leerDemo();
+	if (d[id]) return false;
+	guardarDemo({ ...d, [id]: { vista, hueco: null } });
+	return true;
+}
+/** Las que lleva puestas el invitado de ejemplo */
+export function pegatinasDemo(): Huecos {
+	const d = leerDemo();
+	return [1, 2, 3].map((h) => (Object.keys(d) as PegatinaId[]).find((id) => d[id]!.hueco === h) ?? null);
+}
+
+// ── RPC ──
+
+/** RPC `mis_pegatinas(clave)`: la colección, en orden. Si es de madrugada, de paso da la del búho. */
+export async function misPegatinas(): Promise<CasillaPegatina[]> {
+	if (usaBD()) return rpcConClave<CasillaPegatina[]>('mis_pegatinas');
+	if ([4, 5].includes(new Date().getHours())) darDemo('buho');
+	const d = leerDemo();
+	return (Object.keys(PEGATINAS) as PegatinaId[]).map((id) => (d[id] ? { id, nueva: !d[id].vista, hueco: d[id].hueco } : { oculta: true }));
+}
+
+/** RPC `pegatinas_vistas(clave)`: ya se le han enseñado las nuevas */
+export async function pegatinasVistas(): Promise<void> {
+	if (usaBD()) return rpcConClave<void>('pegatinas_vistas');
+	const d = leerDemo();
+	for (const p of Object.values(d)) p.vista = true;
+	guardarDemo(d);
+}
+
+/** RPC `poner_pegatina(clave, pegatina, hueco)`: la pega en ese sitio (y guarda la que hubiera); con null, la despega */
+export async function ponerPegatina(pegatina: PegatinaId, hueco: 1 | 2 | 3 | null): Promise<void> {
+	if (usaBD()) return rpcConClave<void>('poner_pegatina', { pegatina, hueco });
+	const d = leerDemo();
+	if (hueco) for (const p of Object.values(d)) if (p.hueco === hueco) p.hueco = null;
+	if (d[pegatina]) d[pegatina].hueco = hueco;
+	guardarDemo(d);
+}
+
+/**
+ * RPC `ganar_pegatina(clave, pegatina)`: ha encontrado un secreto de los que cuenta la web. Devuelve si es la primera
+ * vez, y entonces hay que enseñársela (mostrarPegatinaNueva): no vuelve a salir como nueva. Sin conexión o sin registrar devuelve false: el secreto se queda en la broma.
+ */
+export async function ganarPegatina(pegatina: 'rayado' | 'pesado' | 'fisgon' | 'nostalgico'): Promise<boolean> {
+	try {
+		return usaBD() ? await rpcConClave<boolean>('ganar_pegatina', { pegatina }) : darDemo(pegatina, true);
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * Lleva la cuenta de lo ya visto en este móvil (cartas abiertas, fotos…). `ver(id)` apunta uno; devuelve true
+ * cuando ya están todos los de `todos`.
+ */
+export function contarVistos(clave: string, todos: () => string[]) {
+	const vistos = new Set<string>();
+	try {
+		for (const id of JSON.parse(localStorage.getItem(clave) ?? '[]')) vistos.add(id);
+	} catch {
+		// sin almacenamiento: cuenta solo lo de esta visita
+	}
+	return (id: string) => {
+		if (!vistos.has(id)) {
+			vistos.add(id);
+			try {
+				localStorage.setItem(clave, JSON.stringify([...vistos]));
+			} catch {
+				// igual
+			}
+		}
+		const lista = todos();
+		return lista.length > 0 && lista.every((x) => vistos.has(x));
+	};
+}

@@ -1137,6 +1137,12 @@ const luciernagas = [
 			toques = 0;
 			ronda++;
 			const tercera = ronda === rondas.length;
+			// Secreto: seguir tirándola después de la carta «Empapada», hasta seis veces, da la pegatina «Pesado»
+			if (ronda === rondas.length * 2) {
+				void Promise.all([ganarPegatina('pesado'), espera(quieto ? 0 : 7500)]).then(([nueva]) => {
+					if (nueva) void mostrarPegatinaNueva('pesado');
+				});
+			}
 			if (quieto) void ganaEmpapado(tercera).then((sobre) => decir(sobre ? `${r.vuelta} ${SOBRE}` : r.vuelta, sobre ? 6500 : 3500));
 			else caer(r, tercera, ronda % rondas.length === 0);
 		}
@@ -1154,6 +1160,8 @@ const luciernagas = [
 	// vez que la sección 3 vuelve a verse (por si ha confirmado más abajo, en la sección de asistencia).
 	import { obtenerAsistencia } from '../rsvp/datos';
 	import { esNavidad, tocarNenufar } from '../cromos/acabados';
+	import { ganarPegatina } from '../cromos/pegatinas';
+	import { mostrarPegatinaNueva } from '../cromos/cartaNueva';
 
 	// Navidad: hoy la rana que saluda va de Papá Noel
 	if (esNavidad()) {

@@ -89,6 +89,13 @@ const surcos = [88, 83, 78, 73, 62, 57, 52, 47, 42];
 	.rv-disco {
 		transform-box: fill-box;
 		transform-origin: center;
+		/* Lo que lo mueve el dedo al hacer scratch (aparte del giro, que va con transform) */
+		rotate: var(--scratch, 0deg);
+	}
+
+	/* De lado se hace scratch; de arriba abajo, la página se sigue desplazando */
+	[data-plato] {
+		touch-action: pan-y;
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
@@ -134,6 +141,9 @@ const surcos = [88, 83, 78, 73, 62, 57, 52, 47, 42];
 </style>
 
 <script>
+	import { ganarPegatina } from '../cromos/pegatinas';
+	import { mostrarPegatinaNueva } from '../cromos/cartaNueva';
+
 	interface ControladorSpotify {
 		togglePlay(): void;
 		addListener(evento: 'playback_update', fn: (e: { data: { isPaused: boolean } }) => void): void;
@@ -161,7 +171,47 @@ const surcos = [88, 83, 78, 73, 62, 57, 52, 47, 42];
 		estado.textContent = si ? (controlador ? '● Sonando' : '● Girando (sin lista aún)') : 'Toca el disco';
 	}
 
+	// Secreto: arrastrar el disco a un lado y a otro (scratch) lo mueve con el dedo; con ocho cambios de sentido
+	// seguidos da la pegatina «Disco rayado». Un arrastre no cuenta como toque: no pone ni para la música.
+	const VAIVENES = 8;
+	const RECORRIDO = 25; // px mínimos en cada sentido
+	let arrastre: { inicio: number; x: number; extremo: number; sentido: number; vaivenes: number; ganada: boolean } | null = null;
+	let giro = 0;
+	let sinClicHasta = 0;
+	plato.addEventListener('pointerdown', (ev) => {
+		arrastre = { inicio: ev.clientX, x: ev.clientX, extremo: ev.clientX, sentido: 0, vaivenes: 0, ganada: false };
+	});
+	window.addEventListener('pointermove', (ev) => {
+		if (!arrastre) return;
+		const a = arrastre;
+		giro += (ev.clientX - a.x) * 0.8;
+		a.x = ev.clientX;
+		caja.style.setProperty('--scratch', `${giro}deg`);
+		if (Math.abs(a.x - a.inicio) > 10) sinClicHasta = Infinity;
+		// El extremo avanza con el dedo; al volver lo suficiente, es un cambio de sentido
+		const delta = a.x - a.extremo;
+		if (a.sentido === 0 ? Math.abs(delta) >= RECORRIDO : delta * a.sentido <= -RECORRIDO) {
+			if (a.sentido) a.vaivenes++;
+			a.sentido = Math.sign(delta);
+			a.extremo = a.x;
+		} else if (delta * a.sentido > 0) a.extremo = a.x;
+		if (a.vaivenes >= VAIVENES) a.ganada = true;
+	});
+	const soltarDisco = () => {
+		if (!arrastre) return;
+		const { ganada } = arrastre;
+		arrastre = null;
+		if (sinClicHasta === Infinity) sinClicHasta = performance.now() + 300;
+		if (!ganada) return;
+		void ganarPegatina('rayado').then((nueva) => {
+			if (nueva) void mostrarPegatinaNueva('rayado');
+		});
+	};
+	window.addEventListener('pointerup', soltarDisco);
+	window.addEventListener('pointercancel', soltarDisco);
+
 	plato.addEventListener('click', () => {
+		if (performance.now() < sinClicHasta) return;
 		const ahora = !caja.hasAttribute('data-sonando');
 		sonar(ahora); // al momento; si hay Spotify, `playback_update` lo corrige con el estado real
 		controlador?.togglePlay();

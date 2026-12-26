@@ -1,6 +1,7 @@
 // Contrato con la base de datos (tareas de B). Si cambia algo aquí, avisar a quien lleve `supabase/`.
 
 import type { AcabadoId } from './acabados';
+import type { Huecos } from './pegatinas';
 import type { CartaElegida } from './tiposCarta';
 
 // Un cromo activado: invitado ya registrado.
@@ -17,6 +18,8 @@ export interface Cromo {
 	especial?: boolean;
 	/** Versión especial que ha elegido lucir (ver acabados.ts) */
 	acabado?: AcabadoId | null;
+	/** Las pegatinas que lleva, por sitio de la carta (ver pegatinas.ts) */
+	pegatinas?: Huecos | null;
 	/** Lo que ha cambiado él mismo de su carta (tipo, PS, ataque…). Null: todo al azar */
 	carta?: CartaElegida | null;
 }
