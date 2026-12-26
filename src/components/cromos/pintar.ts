@@ -52,6 +52,9 @@ export function pintarCromo(raiz: HTMLElement, c: Cromo, total?: number, { anima
 	campo(raiz, 'frase').textContent = c.frase ? `«${c.frase}»` : '';
 	campo(raiz, 'especial').hidden = !c.especial;
 
+	campo(raiz, 'duo').hidden = !c.duo;
+	campo(raiz, 'duo-apodo').textContent = c.duo?.apodo ?? '';
+
 	// Tipo y estadísticas de la carta (siempre las mismas para cada invitado)
 	const carta = datosCarta(c);
 	raiz.dataset.tipo = carta.tipo;
@@ -78,6 +81,7 @@ export function pintarCromo(raiz: HTMLElement, c: Cromo, total?: number, { anima
 	// El nombre baja de tamaño si no cabe (después de pintar el "ex" y los PS), y el ataque igual
 	ajustarTexto(campo(raiz, 'apodo'), 6.2, 3);
 	ajustarTexto(campo(raiz, 'ataque'), 4.9, 2.6);
+	if (c.duo) ajustarTexto(campo(raiz, 'duo-apodo'), 2.5, 1.5);
 
 	if (!animar) return;
 	raiz.classList.remove('entra');

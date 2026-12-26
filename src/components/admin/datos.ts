@@ -95,6 +95,13 @@ export const quitarFoto = (invitadoId: string) => rpcConClave<void>('admin_quita
 export const permitirFoto = (invitadoId: string, permitir: boolean) =>
 	rpcConClave<void>('admin_permitir_foto', { invitado_id: invitadoId, permitir });
 
+// Dúos (supabase/migrations/…_duos.sql)
+/** Id de cada invitado → id de su dúo, en los dos sentidos */
+export const duos = () => rpcConClave<Record<string, string>>('admin_duos');
+/** Pone o cambia el dúo; con null, lo quita. `forzar`: aunque uno de los dos lo quitara. Errores: 'datos', 'no-existe', 'duo-ocupado', 'duo-quitado'. */
+export const guardarDuo = (invitadoId: string, con: string | null, forzar = false) =>
+	rpcConClave<void>('admin_guardar_duo', { invitado_id: invitadoId, con, forzar });
+
 /** Errores: 'datos', 'sin-equipo'. */
 export const ajustarPuntos = (invitadoId: string, puntos: number, motivo: string) =>
 	rpcConClave<{ puntos: number }>('admin_ajustar_puntos', { invitado_id: invitadoId, puntos, motivo });
@@ -254,6 +261,8 @@ export function mensajeError(e: unknown): string {
 		'no-admin': 'Esto es solo para los organizadores.',
 		datos: 'Revisa los datos: falta algo o no es válido.',
 		'numero-repetido': 'Ese número de cromo ya lo tiene otro invitado.',
+		'duo-ocupado': 'Esa persona ya hace dúo con otra. Quítaselo antes en su ficha.',
+		'duo-quitado': 'Uno de los dos quitó este dúo.',
 		'no-existe': 'No se ha encontrado. Revisa que esté bien escrito.',
 		'ya-entregado': 'Ese premio ya se entregó.',
 		'sin-equipo': 'Aún no juega la liga: tiene que elegir equipo antes.',
