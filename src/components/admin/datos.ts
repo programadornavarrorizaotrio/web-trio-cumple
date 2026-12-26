@@ -3,6 +3,7 @@
 import { rpcConClave } from '../../lib/rpc';
 import type { EquipoId } from '../juegos/liga';
 import type { AcabadoId } from '../cromos/acabados';
+import type { PegatinaId } from '../cromos/pegatinas';
 import type { FichaTrio, Persona } from '../trio/fichas';
 import type { Recuerdo } from '../fotos/recuerdos';
 
@@ -160,6 +161,8 @@ export interface AcabadosAdmin {
 }
 
 export interface QuienTieneAcabado {
+	/** Id del invitado */
+	invitado: string;
 	nombre: string;
 	apodo: string | null;
 	/** Ya ha abierto el sobre */
@@ -171,6 +174,25 @@ export interface QuienTieneAcabado {
 }
 
 export const acabados = () => rpcConClave<AcabadosAdmin>('admin_acabados');
+
+// ── Pegatinas del cromo (supabase/migrations/…_pegatinas.sql y …_admin_pegatinas.sql) ──
+/** Por pegatina, en el orden de la colección. Sin contar a los admins (las tienen todas) ni la medalla del campeón. */
+export type PegatinasAdmin = { id: PegatinaId; cuantos: number; quienes: QuienTienePegatina[] }[];
+
+export interface QuienTienePegatina {
+	/** Id del invitado */
+	invitado: string;
+	nombre: string;
+	apodo: string | null;
+	/** Ya se le ha enseñado como nueva */
+	visto: boolean;
+	/** En qué sitio de la carta la lleva pegada; null: guardada */
+	hueco: 1 | 2 | 3 | null;
+	/** Cuándo la consiguió (ISO) */
+	en: string;
+}
+
+export const pegatinas = () => rpcConClave<PegatinasAdmin>('admin_pegatinas');
 /** Vacía: quita el easter egg. Error: 'datos' (de 3 a 40 letras). */
 export const guardarPalabra = (palabra: string) => rpcConClave<void>('admin_guardar_palabra', { palabra });
 

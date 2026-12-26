@@ -125,12 +125,30 @@ const campo =
 				<Button type="submit" class="w-full">Guardar palabra</Button>
 			</form>
 
-			<!-- Quién tiene cada acabado: un chip por carta para filtrar y, debajo, la carta con sus dueños -->
-			<div class="rounded-xl bg-white p-4 shadow-chapa">
+			<!-- Quién tiene cada acabado y cada pegatina: un chip por carta para filtrar y, debajo, la carta con sus dueños;
+			     o una persona y toda la colección (coleccion.ts) -->
+			<div data-coleccion-acabados class="rounded-xl bg-white p-4 shadow-chapa">
 				<h3 class="text-lg text-granate">Quién tiene cada carta</h3>
-				<p class="mt-1 text-sm text-tinta-suave">Sin contar a los admins, que las tienen todas. <span class="ad-sin-abrir">•</span> aún no ha abierto el sobre · ★ la lleva puesta.</p>
-				<div data-filtro-acabados class="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1"></div>
-				<ul data-lista-acabados class="mt-3 space-y-3"></ul>
+				<p class="mt-1 text-sm text-tinta-suave">Sin contar a los admins, que las tienen todas. <span class="ad-sin-abrir">•</span> aún no ha abierto el sobre · ★ la lleva puesta. Toca un nombre para ver todas las suyas.</p>
+				<label class="mt-3 block text-sm font-bold">Ver a una persona
+					<select data-persona class={campo}></select>
+				</label>
+				<div data-filtro class="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1"></div>
+				<ul data-lista class="mt-3 space-y-3"></ul>
+				<p data-resumen hidden class="mt-3 text-sm font-bold"></p>
+				<ul data-rejilla hidden class="mt-3 grid grid-cols-3 gap-x-2 gap-y-4"></ul>
+			</div>
+
+			<div data-coleccion-pegatinas class="rounded-xl bg-white p-4 shadow-chapa">
+				<h3 class="text-lg text-granate">Quién tiene cada pegatina</h3>
+				<p class="mt-1 text-sm text-tinta-suave">Sin contar a los admins, que las tienen todas, ni la medalla del campeón, que va con el Ranking. <span class="ad-sin-abrir">•</span> aún no la ha visto · ★ la lleva pegada. Toca un nombre para ver todas las suyas.</p>
+				<label class="mt-3 block text-sm font-bold">Ver a una persona
+					<select data-persona class={campo}></select>
+				</label>
+				<div data-filtro class="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1"></div>
+				<ul data-lista class="mt-3 space-y-3"></ul>
+				<p data-resumen hidden class="mt-3 text-sm font-bold"></p>
+				<ul data-rejilla hidden class="mt-3 grid grid-cols-3 gap-x-2 gap-y-4"></ul>
 			</div>
 
 			<form data-form-ajustes class="space-y-4 rounded-xl bg-white p-4 shadow-chapa">
@@ -257,6 +275,8 @@ const campo =
 	import { montarPropuestas } from './propuestas';
 	import { montarRecuerdos } from './recuerdos';
 	import { ACABADOS, type AcabadoId } from '../cromos/acabados';
+	import { PEGATINAS, dibujoPegatina, type PegatinaId } from '../cromos/pegatinas';
+	import { montarColeccion } from './coleccion';
 	import type { InvitadoAdmin } from './datos';
 
 	const raiz = document.querySelector<HTMLElement>('[data-admin]')!;
@@ -305,7 +325,7 @@ const campo =
 		invitados: pintarInvitados,
 		premios: pintarPremios,
 		liga: async () => {
-			await Promise.all([pintarAjustes(), pintarWordle(), pintarAcabados()]);
+			await Promise.all([pintarAjustes(), pintarWordle(), pintarAcabados(), pintarPegatinas()]);
 		},
 		rana: () => rana.pintar(),
 		ficha: () => miFicha.pintar(),
@@ -757,66 +777,38 @@ const campo =
 	// ── Acabados y palabra secreta ──
 	const formPalabra = $<HTMLFormElement>('[data-form-palabra]');
 	const campoPalabra = formPalabra.elements.namedItem('palabra') as HTMLInputElement;
-	let filtroAcabado: AcabadoId | null = null;
-	let acabadosConseguidos: admin.AcabadosAdmin['conseguidos'] = [];
-
-	/** Carta pequeña con el acabado puesto (los estilos son los de la colección, acabados.css) */
-	function muestraAcabado(id: AcabadoId) {
-		const carta = el('span', 'ad-muestra cromo mini');
-		carta.dataset.acabado = id;
-		carta.append(el('span', 'ad-muestra-foto muestra-foto', '🐸'));
-		return carta;
-	}
-
-	function pintarListaAcabados() {
-		$('[data-filtro-acabados]').replaceChildren(
-			...[null, ...acabadosConseguidos.map((c) => c.id)].map((id) => {
-				const cuantos = id ? acabadosConseguidos.find((c) => c.id === id)!.cuantos : null;
-				const chip = el('button', 'ad-chip', id ? `${ACABADOS[id].titulo} · ${cuantos}` : 'Todas');
-				chip.type = 'button';
-				chip.setAttribute('aria-pressed', String(filtroAcabado === id));
-				chip.addEventListener('click', () => {
-					filtroAcabado = id;
-					pintarListaAcabados();
-				});
-				return chip;
-			}),
-		);
-		$('[data-lista-acabados]').replaceChildren(
-			...acabadosConseguidos
-				.filter((c) => !filtroAcabado || c.id === filtroAcabado)
-				.map((c) => {
-					const li = el('li', 'flex gap-3 rounded-lg bg-crema-oscuro p-3');
-					const info = el('div', 'min-w-0 flex-1');
-					const cabecera = el('p', 'flex items-baseline justify-between gap-2');
-					cabecera.append(el('span', 'font-bold', ACABADOS[c.id].titulo), el('span', 'shrink-0 text-sm font-bold text-granate', String(c.cuantos)));
-					info.append(cabecera);
-					if (!c.quienes.length) info.append(el('p', 'mt-1 text-sm text-tinta-suave', 'Nadie todavía.'));
-					else {
-						const nombres = el('ul', 'mt-1.5 flex flex-wrap gap-1');
-						nombres.append(
-							...c.quienes.map((q) => {
-								const chip = el('li', 'rounded-full bg-white px-2 py-0.5 text-xs font-bold');
-								chip.title = `Desde el ${new Date(q.en).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
-								if (!q.visto) chip.append(el('span', 'ad-sin-abrir', '• '));
-								chip.append(q.apodo ? `${q.nombre} (${q.apodo})` : q.nombre);
-								if (q.puesto) chip.append(' ★');
-								return chip;
-							}),
-						);
-						info.append(nombres);
-					}
-					li.append(muestraAcabado(c.id), info);
-					return li;
-				}),
-		);
-	}
+	const coleccionAcabados = montarColeccion<AcabadoId, admin.QuienTieneAcabado>($('[data-coleccion-acabados]'), {
+		que: 'cartas',
+		titulo: (id) => ACABADOS[id].titulo,
+		// Carta pequeña con el acabado puesto (los estilos son los de la colección, acabados.css)
+		muestra: (id) => {
+			const carta = el('span', 'ad-muestra cromo mini');
+			carta.dataset.acabado = id;
+			carta.append(el('span', 'ad-muestra-foto muestra-foto', '🐸'));
+			return carta;
+		},
+		puesta: (q) => q.puesto,
+		estado: (q) => (q.puesto ? '★ Puesta' : q.visto ? 'La tiene' : '• Sin abrir'),
+	});
+	const coleccionPegatinas = montarColeccion<PegatinaId, admin.QuienTienePegatina>($('[data-coleccion-pegatinas]'), {
+		que: 'pegatinas',
+		titulo: (id) => PEGATINAS[id].titulo,
+		muestra: (id) => {
+			const caja = el('span', 'ad-muestra-pegatina');
+			caja.append(dibujoPegatina(id));
+			return caja;
+		},
+		puesta: (q) => q.hueco !== null,
+		estado: (q) => (q.hueco ? '★ Pegada' : q.visto ? 'Guardada' : '• Sin ver'),
+	});
 
 	async function pintarAcabados() {
 		const a = await admin.acabados();
 		campoPalabra.value = a.palabra ?? '';
-		acabadosConseguidos = a.conseguidos;
-		pintarListaAcabados();
+		coleccionAcabados.pintar(a.conseguidos);
+	}
+	async function pintarPegatinas() {
+		coleccionPegatinas.pintar(await admin.pegatinas());
 	}
 	formPalabra.addEventListener('submit', (ev) => {
 		ev.preventDefault();
@@ -909,7 +901,7 @@ const campo =
 		background: #fdf0f1;
 		color: var(--color-granate);
 	}
-	/* «Quién tiene cada carta»: se pinta con JS, así que va en global */
+	/* «Quién tiene cada carta» y «… cada pegatina»: se pintan con JS, así que van en global */
 	:global(.ad-muestra) {
 		position: relative;
 		display: block;
@@ -930,6 +922,25 @@ const campo =
 		border-radius: 0.2rem;
 		background: #f8cf3f;
 		font-size: 1.3rem;
+	}
+	/* La pegatina sola, en un cuadro del tamaño de la carta pequeña */
+	:global(.ad-muestra-pegatina) {
+		display: grid;
+		place-items: center;
+		flex-shrink: 0;
+		width: 3.4rem;
+		height: 3.4rem;
+		border-radius: 0.5rem;
+		background: white;
+		box-shadow: 0 2px 6px rgb(0 0 0 / 0.12);
+	}
+	:global(.ad-muestra-pegatina .pegatina) {
+		width: 80%;
+	}
+	/* Viendo a una persona: lo que le falta, apagado */
+	:global(.ad-pieza-falta) {
+		opacity: 0.4;
+		filter: grayscale(1);
 	}
 	:global(.ad-chip) {
 		flex-shrink: 0;
