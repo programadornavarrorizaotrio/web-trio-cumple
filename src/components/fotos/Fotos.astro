@@ -336,7 +336,7 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 	<div class="mt-2 rounded-[2px] bg-[#eef3f8] text-[12px]">
 		<ul data-comentarios class="divide-y divide-white"></ul>
 		<form data-form-comentario hidden class="flex gap-2 border-t border-white p-2">
-			<input data-texto-comentario maxlength={MAX_COMENTARIO} autocomplete="off" placeholder="Escribe un comentario…" aria-label="Comentario" class:list={[campo, 'h-9 min-w-0 flex-1']} />
+			<input data-texto-comentario maxlength={MAX_COMENTARIO} autocomplete="off" placeholder="Escribe un comentario… (@ para mencionar)" aria-label="Comentario" class:list={[campo, 'h-9 min-w-0 flex-1']} />
 			<button class:list={[botonGris, 'h-9']}>Enviar</button>
 		</form>
 		<p data-error-comentario hidden role="status" class="px-2 pb-2 text-[11px] font-bold text-[#c0504d]"></p>
@@ -523,13 +523,28 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 	// --- Six seven: el 67 se resalta con las manitas allá donde se escriba ---
 	const SIX_SEVEN = /(\b6\s*[-–y]?\s*7\b|six[\s-]*seve+n|seis[\s-]*siete)/gi;
 	const tieneSixSeven = (texto: string) => new RegExp(SIX_SEVEN.source, 'i').test(texto);
-	/** Pone el texto (siempre como texto, nunca HTML) con cada 67 marcado */
-	function ponerTexto(el: HTMLElement, texto: string) {
+	/** Un trozo de texto con cada 67 marcado */
+	const conSixSeven = (texto: string) =>
+		texto.split(SIX_SEVEN).map((trozo, i) => {
+			if (i % 2 === 0) return document.createTextNode(trozo);
+			const marca = Object.assign(document.createElement('mark'), { className: 'six-seven', textContent: trozo, title: 'six seven 🫴🫴' });
+			return marca;
+		});
+	const escaparRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	/** Pone el texto (siempre como texto, nunca HTML) con cada 67 marcado y cada «@Nombre» mencionado como enlace a esa persona */
+	function ponerTexto(el: HTMLElement, texto: string, menciones: Perfil[] = []) {
+		if (!menciones.length) return el.replaceChildren(...conSixSeven(texto));
+		// Los nombres largos primero, para que «@Ana María» no se quede en «@Ana»
+		const porNombre = new Map(menciones.map((p) => [`@${p.nombre}`, p]));
+		const patron = new RegExp(`(${[...porNombre.keys()].sort((a, b) => b.length - a.length).map(escaparRegExp).join('|')})`, 'g');
 		el.replaceChildren(
-			...texto.split(SIX_SEVEN).map((trozo, i) => {
-				if (i % 2 === 0) return document.createTextNode(trozo);
-				const marca = Object.assign(document.createElement('mark'), { className: 'six-seven', textContent: trozo, title: 'six seven 🫴🫴' });
-				return marca;
+			...texto.split(patron).flatMap((trozo, i) => {
+				const p = i % 2 ? porNombre.get(trozo) : undefined;
+				if (!p) return conSixSeven(trozo);
+				const b = Object.assign(document.createElement('button'), { type: 'button', className: 'mencion', textContent: trozo });
+				nombreDe(b, p);
+				b.textContent = trozo;
+				return [b];
 			}),
 		);
 	}
@@ -649,7 +664,12 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 	function novedadesVisibles(): Novedad[] {
 		const todas: Novedad[] = [...fotos.map((foto) => ({ tipo: 'foto' as const, foto })), ...estados.map((estado) => ({ tipo: 'estado' as const, estado }))];
 		return todas
-			.filter((n) => !persona || autorDe(n).id === persona.id || (n.tipo === 'foto' && sale(n.foto, persona.id)))
+			.filter(
+				(n) =>
+					!persona ||
+					autorDe(n).id === persona.id ||
+					(n.tipo === 'foto' ? sale(n.foto, persona.id) : n.estado.menciones.some((p) => p.id === persona!.id)),
+			)
 			.sort((a, b) => cuandoDe(b).localeCompare(cuandoDe(a)));
 	}
 
@@ -814,7 +834,7 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 		const li = plantilla('estado');
 		pintarAvatar($('[data-avatar]', li), e.autor);
 		nombreDe($('[data-autor]', li), e.autor);
-		ponerTexto($('[data-texto]', li), e.texto);
+		ponerTexto($('[data-texto]', li), e.texto, e.menciones);
 		marcarHace($('[data-hace]', li), e.creada);
 		const borrar = $<HTMLButtonElement>('[data-borrar]', li);
 		borrar.hidden = e.autor.id !== yo.id;
@@ -840,6 +860,7 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 		const lista = $<HTMLUListElement>('[data-comentarios]', hilo);
 		const form = $<HTMLFormElement>('[data-form-comentario]', hilo);
 		const input = $<HTMLInputElement>('[data-texto-comentario]', hilo);
+		const mencionesComentario = montarMenciones(input);
 		async function quitarComentario(c: Comentario, boton: HTMLButtonElement) {
 			if (!confirm('¿Borrar este comentario?')) return;
 			boton.disabled = true;
@@ -858,7 +879,7 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 					const item = plantilla('comentario');
 					pintarAvatar($('[data-avatar]', item), c.autor);
 					nombreDe($('[data-autor]', item), c.autor);
-					ponerTexto($('[data-texto]', item), c.texto);
+					ponerTexto($('[data-texto]', item), c.texto, c.menciones);
 					marcarHace($('[data-hace]', item), c.creada);
 					const borrar = $<HTMLButtonElement>('[data-borrar]', item);
 					borrar.hidden = c.autor.id !== yo.id;
@@ -885,9 +906,10 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 			error.hidden = true;
 			try {
 				const texto = input.value;
-				await comentar(en, texto, yo);
+				await comentar(en, texto, yo, mencionesComentario.elegidas());
 				celebrar(texto);
 				input.value = '';
+				mencionesComentario.vaciar();
 				pintar();
 				contar();
 			} catch (e) {
@@ -970,6 +992,79 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 		pintarGente();
 	});
 
+	// ─────────── Mencionar: «@» en un estado o un comentario ───────────
+	// Al escribir «@» (y, si quiere, el principio de un nombre) sale la gente debajo del campo; al tocar a alguien queda
+	// «@Nombre » en el texto. Se mencionan los elegidos cuyo «@Nombre» siga en el texto al publicar.
+	const MAX_SUGERENCIAS = 5;
+	function montarMenciones(input: HTMLInputElement) {
+		const elegidas = new Map<string, Perfil>();
+		const lista = Object.assign(document.createElement('ul'), { className: 'menciones-lista', hidden: true });
+		lista.setAttribute('role', 'listbox');
+		lista.setAttribute('aria-label', 'Mencionar a');
+		// Justo debajo del formulario, en el flujo: las cajas del muro recortan lo que sobresale
+		(input.form ?? input.parentElement!).after(lista);
+		/** «@ma» justo antes del cursor: dónde empieza y qué se ha escrito */
+		const buscando = () => {
+			const antes = input.value.slice(0, input.selectionStart ?? input.value.length);
+			const m = /(?:^|\s)@([\p{L}\p{N}]*(?: [\p{L}\p{N}]+)?)$/u.exec(antes);
+			return m ? { desde: antes.length - m[1].length - 1, q: normal(m[1]) } : null;
+		};
+		function cerrar() {
+			lista.hidden = true;
+			lista.replaceChildren();
+		}
+		function elegir(p: Perfil, desde: number) {
+			const fin = input.selectionStart ?? input.value.length;
+			const nuevo = `${input.value.slice(0, desde)}@${p.nombre} `;
+			if (nuevo.length + input.value.length - fin > input.maxLength && input.maxLength > 0) return cerrar();
+			input.value = nuevo + input.value.slice(fin);
+			input.setSelectionRange(nuevo.length, nuevo.length);
+			elegidas.set(p.id, p);
+			cerrar();
+			input.focus();
+			input.dispatchEvent(new Event('input'));
+		}
+		function sugerir() {
+			const b = buscando();
+			if (!b) return cerrar();
+			const encontrados = gente
+				.filter((p) => p.id !== yo.id && (!b.q || normal(p.nombre).split(/\s+/).some((t) => t.startsWith(b.q)) || normal(p.nombre).startsWith(b.q)))
+				.slice(0, MAX_SUGERENCIAS);
+			if (!encontrados.length) return cerrar();
+			lista.replaceChildren(
+				...encontrados.map((p) => {
+					const li = plantilla('persona');
+					li.setAttribute('role', 'option');
+					pintarAvatar($('[data-avatar]', li), p);
+					$('[data-nombre]', li).textContent = p.nombre;
+					$('[data-punto]', li).remove();
+					const boton = $('button', li);
+					// Antes de que el campo pierda el foco (si no, en el móvil se cierra el teclado y la lista)
+					boton.addEventListener('pointerdown', (ev) => ev.preventDefault());
+					boton.addEventListener('click', () => elegir(p, b.desde));
+					return li;
+				}),
+			);
+			lista.hidden = false;
+		}
+		input.addEventListener('input', sugerir);
+		input.addEventListener('click', sugerir);
+		input.addEventListener('blur', () => setTimeout(cerrar, 150));
+		input.addEventListener('keydown', (ev) => {
+			if (ev.key === 'Escape' && !lista.hidden) {
+				ev.preventDefault();
+				cerrar();
+			}
+		});
+		return {
+			elegidas: () => [...elegidas.values()].filter((p) => input.value.includes(`@${p.nombre}`)),
+			vaciar: () => {
+				elegidas.clear();
+				cerrar();
+			},
+		};
+	}
+
 	// ─────────── Etiquetar: elegir gente ───────────
 	const etiquetador = document.querySelector<HTMLDialogElement>('[data-etiquetador]')!;
 	const opciones = $<HTMLUListElement>('[data-etiquetador-lista]', etiquetador);
@@ -1051,6 +1146,7 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 	const textoEstado = $<HTMLInputElement>('[data-texto-estado]');
 	const enviarEstado = $<HTMLButtonElement>('[data-enviar-estado]');
 	textoEstado.addEventListener('input', () => (enviarEstado.disabled = !textoEstado.value.trim()));
+	const mencionesEstado = montarMenciones(textoEstado);
 	formEstado.addEventListener('submit', async (ev) => {
 		ev.preventDefault();
 		if (!textoEstado.value.trim()) return;
@@ -1058,10 +1154,11 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 		const error = $('[data-error-estado]');
 		error.hidden = true;
 		try {
-			const nuevo = await publicarEstado(textoEstado.value, yo);
+			const nuevo = await publicarEstado(textoEstado.value, yo, mencionesEstado.elegidas());
 			celebrar(nuevo.texto);
 			estados = [nuevo, ...estados];
 			textoEstado.value = '';
+			mencionesEstado.vaciar();
 			if (pestana !== 'novedades' || (persona && persona.id !== yo.id)) irA('novedades', null);
 			else pintarTodo();
 		} catch (e) {
@@ -1225,6 +1322,27 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 </script>
 
 <style is:global>
+	/* «@Nombre» mencionado: azul de enlace, en negrita */
+	.mencion {
+		font-weight: 700;
+		color: #2b5a8c;
+	}
+	.mencion:hover {
+		text-decoration: underline;
+	}
+	/* La gente para mencionar: debajo del campo, dentro de la caja */
+	.menciones-lista {
+		margin: 0.25rem 0.5rem 0.5rem;
+		max-width: 16rem;
+		overflow: hidden;
+		border: 1px solid #c5d3e2;
+		border-radius: 3px;
+		background: #fff;
+		box-shadow: 0 2px 8px rgb(0 0 0 / 0.1);
+	}
+	.menciones-lista[hidden] {
+		display: none;
+	}
 	/* El 67 marcado: amarillo, y las manitas cuando se pasa por encima o se toca */
 	mark.six-seven {
 		border-radius: 2px;
