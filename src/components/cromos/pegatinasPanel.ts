@@ -61,12 +61,14 @@ export async function montarPegatinas({ campeon = [], puestas }: { campeon?: str
 					b.setAttribute('aria-label', `${PEGATINAS[deRango].titulo}, sin conseguir`);
 					b.addEventListener('click', () => (texto.textContent = `${PEGATINAS[deRango].titulo}: llega a ${c.rango} en la liga.`));
 				} else if (c.oculta) {
-					const falta = document.createElement('span');
-					falta.className = 'pegs-falta';
-					falta.textContent = '?';
+					// Un secreto: el dibujo, apagado, sirve de pista; ni el nombre ni cómo se consigue. Sin dibujo (la base o la web van por detrás), una «?»
+					const conocida = c.id && c.id in PEGATINAS ? c.id : null;
+					const falta = conocida ? dibujoPegatina(conocida) : document.createElement('span');
+					falta.classList.add(conocida ? 'pegs-apagada' : 'pegs-falta');
+					if (!conocida) falta.textContent = '?';
 					b.append(falta, '???');
 					b.setAttribute('aria-label', 'Pegatina sin descubrir');
-					b.addEventListener('click', () => (texto.textContent = 'Está escondida en algún rincón de la web. Sigue tocando cosas.'));
+					b.addEventListener('click', () => (texto.textContent = 'Está escondida en algún rincón de la web. El dibujo es la pista.'));
 				} else {
 					b.append(dibujoPegatina(c.id), PEGATINAS[c.id].titulo);
 					b.setAttribute('aria-pressed', String(c.hueco !== null));
