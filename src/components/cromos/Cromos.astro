@@ -925,7 +925,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		li.querySelector('[data-c-ps]')!.textContent = String(carta.ps);
 		li.querySelector('[data-c-tipo]')!.replaceChildren(energia(carta.tipo));
 		pintarFoto(li.querySelector('img')!, li.querySelector<HTMLElement>('[data-c-inicial]')!, c);
-		pintarPegatinas(boton, c.pegatinas);
+		pintarPegatinas(boton, c);
 		boton.addEventListener('click', () => {
 			seleccionar(c.id, true);
 			void fisgar(c.id);
@@ -1331,12 +1331,13 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		});
 		// "Pegatinas": las nuevas se enseñan después del sobre, para que no salgan las dos cosas a la vez
 		const pegatinasListas = montarPegatinas({
+			campeon: yo.campeon,
 			puestas: (huecos) => {
 				yo.pegatinas = huecos;
 				const mini = minis.get(yo.id);
-				if (mini) pintarPegatinas(mini, huecos);
+				if (mini) pintarPegatinas(mini, yo);
 				if (actual !== yo) seleccionar(yo.id);
-				else pintarPegatinas(tarjeta, huecos);
+				else pintarPegatinas(tarjeta, yo);
 			},
 		});
 		void Promise.all([pegatinasListas, acabadosListos]).then(([refrescar]) => {

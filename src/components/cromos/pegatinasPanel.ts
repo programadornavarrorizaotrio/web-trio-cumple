@@ -1,11 +1,12 @@
 // Rellena "Pegatinas" (Pegatinas.astro): los tres sitios de la carta, la colección y el aviso de las nuevas.
+import { MINIJUEGOS } from '../juegos/liga';
 import { mostrarPegatinaNueva } from './cartaNueva';
-import { PEGATINAS, dibujoPegatina, misPegatinas, pegatinasVistas, ponerPegatina, type CasillaPegatina, type Huecos, type PegatinaId } from './pegatinas';
+import { PEGATINAS, dibujoMedalla, dibujoPegatina, misPegatinas, pegatinasVistas, ponerPegatina, type CasillaPegatina, type Huecos, type PegatinaId } from './pegatinas';
 
 type Sitio = 1 | 2 | 3;
 
-/** `puestas`: han cambiado las que lleva la carta. Devuelve cómo volver a leer la colección (al ganar otra). */
-export async function montarPegatinas({ puestas }: { puestas: (huecos: Huecos) => void }) {
+/** `campeon`: los minijuegos en los que va primero. `puestas`: han cambiado las que lleva la carta. Devuelve cómo volver a leer la colección (al ganar otra). */
+export async function montarPegatinas({ campeon = [], puestas }: { campeon?: string[]; puestas: (huecos: Huecos) => void }) {
 	const nada = async () => {};
 	const raiz = document.querySelector<HTMLElement>('[data-pegatinas]');
 	if (!raiz) return nada;
@@ -19,6 +20,15 @@ export async function montarPegatinas({ puestas }: { puestas: (huecos: Huecos) =
 	} catch {
 		return nada; // sin conexión, o la base aún no tiene pegatinas: el álbum funciona igual, sin este apartado
 	}
+
+	// La cuarta esquina: la medalla no se elige, la lleva quien va primero en algún minijuego
+	const medalla = raiz.querySelector<HTMLElement>('[data-pg-medalla]')!;
+	medalla.classList.toggle('sin-ganar', !campeon.length);
+	medalla.replaceChildren(dibujoMedalla(campeon.length ? campeon : ['']));
+	const titulos = campeon.map((id) => MINIJUEGOS.find((m) => m.id === id)?.titulo ?? id);
+	raiz.querySelector('[data-pg-campeon]')!.textContent = campeon.length
+		? `Vas en cabeza en ${new Intl.ListFormat('es').format(titulos)}. La medalla sale en tu carta hasta que alguien te adelante.`
+		: 'Ponte en cabeza en un minijuego y tu carta llevará su medalla. Hasta que alguien te adelante.';
 
 	const mias = () => casillas.flatMap((c) => (c.oculta ? [] : [c]));
 	const enSitio = (s: Sitio) => mias().find((c) => c.hueco === s);

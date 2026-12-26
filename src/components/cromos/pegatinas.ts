@@ -2,7 +2,8 @@
 // versión que lleve (acabados.ts). La base, en supabase/migrations/…_pegatinas.sql.
 // Una nueva = una fila en la tabla `pegatinas`, su texto aquí y su dibujo en pegatinasDibujos.ts.
 import { rpcConClave, usaBD } from '../../lib/rpc';
-import { DIBUJOS } from './pegatinasDibujos';
+import { DIBUJOS, medalla } from './pegatinasDibujos';
+import type { Cromo } from './tipos';
 import './pegatinas.css';
 
 export type PegatinaId = 'buho' | 'rayado' | 'arruinado' | 'diablillo' | 'pesado' | 'fisgon' | 'nostalgico';
@@ -31,8 +32,17 @@ export function dibujoPegatina(id: PegatinaId) {
 	return span;
 }
 
-/** Pone en una carta (grande o pequeña) las pegatinas que lleva. Las que esta versión de la web no conozca, se saltan. */
-export function pintarPegatinas(carta: HTMLElement, huecos: Huecos | null | undefined) {
+/** La medalla de campeón. `juegos`: los minijuegos en los que va primero; se dibuja el primero de la lista. */
+export function dibujoMedalla(juegos: string[]) {
+	const span = document.createElement('span');
+	span.className = 'pegatina pegatina-campeon';
+	span.innerHTML = `<svg viewBox="0 -14 100 114" aria-hidden="true">${medalla(juegos[0], juegos.length)}</svg>`;
+	return span;
+}
+
+/** Pone en una carta (grande o pequeña) las pegatinas que lleva y, si va primero en algún minijuego, la medalla.
+ *  Las que esta versión de la web no conozca, se saltan. */
+export function pintarPegatinas(carta: HTMLElement, { pegatinas: huecos, campeon }: Pick<Cromo, 'pegatinas' | 'campeon'>) {
 	carta.querySelector(':scope > .pegatinas')?.remove();
 	const puestas = (huecos ?? []).flatMap((id, i) => {
 		if (!id || !(id in DIBUJOS)) return [];
@@ -40,6 +50,7 @@ export function pintarPegatinas(carta: HTMLElement, huecos: Huecos | null | unde
 		p.dataset.hueco = String(i + 1);
 		return [p];
 	});
+	if (campeon?.length) puestas.unshift(dibujoMedalla(campeon));
 	if (!puestas.length) return;
 	const capa = document.createElement('span');
 	capa.className = 'pegatinas';
@@ -78,6 +89,15 @@ export async function misPegatinas(): Promise<CasillaPegatina[]> {
 	if ([4, 5].includes(new Date().getHours())) darDemo('buho');
 	const d = leerDemo();
 	return (Object.keys(PEGATINAS) as PegatinaId[]).map((id) => (d[id] ? { id, nueva: !d[id].vista, hueco: d[id].hueco } : { oculta: true }));
+}
+
+/**
+ * RPC `campeones_minijuegos(clave)`: quién va primero en cada minijuego, por id de invitado (delante, el juego en el que
+ * más LP ha sacado). Si falla, nadie: el álbum sale igual, sin medallas. Sin base de datos, nadie tampoco.
+ */
+export async function campeonesMinijuegos(): Promise<Record<string, string[]>> {
+	if (!usaBD()) return {};
+	return rpcConClave<Record<string, string[]>>('campeones_minijuegos').catch(() => ({}));
 }
 
 /** RPC `pegatinas_vistas(clave)`: ya se le han enseñado las nuevas */

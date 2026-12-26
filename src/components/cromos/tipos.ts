@@ -20,6 +20,8 @@ export interface Cromo {
 	acabado?: AcabadoId | null;
 	/** Las pegatinas que lleva, por sitio de la carta (ver pegatinas.ts) */
 	pegatinas?: Huecos | null;
+	/** Los minijuegos en los que va primero (medalla de campeón). No viene con el cromo: lo añade el álbum (datos.ts) */
+	campeon?: string[];
 	/** Lo que ha cambiado él mismo de su carta (tipo, PS, ataque…). Null: todo al azar */
 	carta?: CartaElegida | null;
 }
