@@ -1206,7 +1206,11 @@ const simbolo = imagenTema('cartas', 'simbolo');
 			await descargarElemento(tarjeta, {
 				archivo: `carta-${nombre || actual.numero}.png`,
 				ancho: '27rem',
-				ajustar: (copia) => copia.classList.remove('entra'),
+				ajustar: (copia) => {
+					copia.classList.remove('entra');
+					// Sin foto, la librería intentaría incrustar una imagen vacía y fallaría la descarga entera
+					copia.querySelector('[data-c-foto][hidden]')?.remove();
+				},
 				aPng: cartaAPng,
 			});
 		} catch {
