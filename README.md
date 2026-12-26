@@ -109,7 +109,7 @@ invitados             id uuid PK, numero (orden en el álbum), nombre, foto_path
 sesiones              invitado_id, hash (de la clave), creada_en, usada_en, revocada_en   ← una por móvil
 confirmaciones        invitado_id PK, asiste, acompanantes, alergias, updated_at
 
-minijuegos            id PK, titulo, max_puntos, numero (ficha del hexágono), libre, disponible, servidor (los puntúa el servidor)
+minijuegos            id PK, titulo, max_puntos, numeros (fichas del hexágono), libre, disponible, servidor (los puntúa el servidor)
 rangos                nombre PK, desde, emblema
 premios               id PK, titulo, descripcion, requisito jsonb, orden, activo
 liga_jugadores        invitado_id PK, equipo ('pencho' | 'fran' | 'juan'), elegido_en
@@ -152,7 +152,7 @@ Reglas de la base de datos:
 - Lo interno (comprobar la clave, el PIN, sumar puntos…) va en el esquema **`privado`**, que la API no expone. Las **vistas del panel** también (`privado.v_asistentes`, `v_alergias`, `v_liga_ranking`, `v_liga_premios`): una vista en `public` saldría por la API saltándose RLS.
 - Supabase da permiso a `anon` en cada tabla y función nueva de `public`: **cada migración termina quitándolos** y dando `execute` solo a sus RPC (ver el final de `…_liga.sql`).
 - **Wordle**: `wordle_estado` y `wordle_probar` corrigen en el servidor (el navegador no ve la palabra hasta el final) y apuntan los puntos: 30, 30, 26, 22, 18 o 12 según el intento, 0 si no se acierta. Si no quedan palabras en `wordle_palabras`, el 10 de los dados vuelve a tirar.
-- **Equilibrio de la liga**: Gran Maestro (850) es la meta de quien juega casi todos los días y a Challenger (2500) no se llega sin el casino (el máximo sin él es 2250: 75 tiradas de 30). En la ruleta, 1 LP como mucho a un número; desde Gran Maestro se abre la mesa VIP (apuestas de hasta 100). La primera tirada de cada uno nunca es el diablillo. El marcador de un equipo es la **media** de quienes han jugado alguna partida. Los rangos y las apuestas están también en `liga.ts`: si se cambian, en los dos sitios.
+- **Equilibrio de la liga**: Gran Maestro (950) es la meta de quien juega casi todos los días y a Challenger (2500) no se llega sin el casino (el máximo sin él es 2250: 75 tiradas de 30). En la ruleta, 1 LP como mucho a un número; desde Gran Maestro se abre la mesa VIP (apuestas de hasta 100). Los seis juegos de la tirada salen igual (5 de 36 cada uno, según `minijuegos.numeros`) y el diablillo, 6 de 36; la primera tirada de cada uno nunca es el diablillo. El marcador de un equipo es la **media** de quienes han jugado alguna partida. Los rangos y las apuestas están también en `liga.ts`: si se cambian, en los dos sitios.
 - La liga no deja jugar antes de `liga_apertura` ni después de `liga_cierre` (tabla `ajustes`), tampoco a los admins. Para probar en `trio-dev` antes de tiempo, adelantar `liga_apertura` allí.
 - Los puntos de la liga son la suma de `liga_movimientos`: para corregir a alguien se mete un movimiento `ajuste`, nunca se edita el histórico. Lo que va al azar (dados, ruleta, cartas) lo calcula el servidor.
 - **PIN**: solo se guarda su hash. Se cambia desde `/admin` (o a mano: `insert into ajustes … privado.hash('<pin>')`). El de `seed.sql` (1234) es solo de desarrollo.
