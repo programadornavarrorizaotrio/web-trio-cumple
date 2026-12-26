@@ -1,0 +1,113 @@
+/* ── Challenger ── */
+/* La carta de quien llega a lo más alto: azul noche y oro, con una luz que recorre el marco, el emblema del rango al
+ * fondo, esquineras con gema y chispas que suben. Las reglas comunes de los acabados están en acabados.css. */
+:root .cromo.cromo.cromo[data-acabado='challenger'] {
+	background:
+		conic-gradient(from var(--ac-giro) at 50% 50%, transparent 0 76%, rgb(10 200 185 / 0.9) 86%, #eafffd 91%, rgb(10 200 185 / 0.9) 94%, transparent 100%),
+		linear-gradient(135deg, #7a5518, #ffe9a0 18%, #b98a2c 36%, #fff3c4 52%, #a57620 70%, #ffe08a 86%, #7a5518);
+	box-shadow:
+		0 0 1.4rem rgb(10 200 185 / 0.45),
+		0 1px 4px rgb(0 0 0 / 0.4);
+	animation: ac-giro 5s linear infinite;
+}
+:root .cromo.cromo.cromo[data-acabado='challenger']:not(.es-especial) > .cara {
+	background:
+		linear-gradient(rgb(4 14 30 / 0.58), rgb(4 14 30 / 0.58)),
+		url('../juegos/lol/emblema-challenger.png') 50% 83% / 62% auto no-repeat,
+		radial-gradient(90% 45% at 50% 72%, #12606e, transparent),
+		linear-gradient(180deg, #0d2744, #04101f);
+	color: #f0e6d2;
+}
+:root .cromo.cromo.cromo[data-acabado='challenger']:not(.es-especial) > .mini-cara,
+:root .cromo.cromo.cromo[data-acabado='challenger']:not(.es-especial) > .muestra-foto:not(img) {
+	background: linear-gradient(180deg, #0d2744, #04101f);
+	color: #f0e6d2;
+}
+:root .cromo.cromo.cromo[data-acabado='challenger'] .nombre,
+:root .cromo.cromo.cromo[data-acabado='challenger'] .habilidad-nombre {
+	color: #ffdf8c;
+}
+:root .cromo.cromo.cromo[data-acabado='challenger'] :is(.fase, .especie) {
+	background: linear-gradient(180deg, #fff3c4, #d2a546 55%, #94691c);
+	color: #2a1b04;
+	text-shadow: none;
+}
+/* La etiqueta de fase dice el rango en vez de «Básico» */
+:root .cromo.cromo.cromo[data-acabado='challenger'] .fase {
+	padding: 0 2.6cqw 0 2.4cqw;
+	font-size: 0;
+}
+:root .cromo.cromo.cromo[data-acabado='challenger'] .fase::before {
+	content: 'Challenger';
+	font-size: 1.72cqw;
+}
+:root .cromo.cromo.cromo[data-acabado='challenger'] .ilustracion:not(.es-especial *) {
+	background: linear-gradient(135deg, #fff3c4, #a57620 40%, #ffe9a0 60%, #7a5518);
+	box-shadow: 0 0 3cqw rgb(10 200 185 / 0.55);
+}
+:root .cromo.cromo.cromo[data-acabado='challenger'] .pastilla {
+	background: linear-gradient(180deg, #2fe6d6, #0a968c 55%, #055f5a);
+	box-shadow:
+		0 0 0 0.45cqw #ffe9a0,
+		0 0 0 0.8cqw #7a5518;
+}
+:root .cromo.cromo.cromo[data-acabado='challenger'] .caja {
+	border-color: #d2a546;
+	background: rgb(4 14 30 / 0.6);
+}
+:root .cromo.cromo.cromo[data-acabado='challenger'] .barra {
+	background:
+		linear-gradient(#d2a546, #d2a546) left top / 58% 0.4cqw no-repeat,
+		linear-gradient(#d2a546, #d2a546) right bottom / 40% 0.4cqw no-repeat,
+		linear-gradient(#d2a546, #d2a546) left bottom / 52% 0.4cqw no-repeat,
+		linear-gradient(#d2a546, #d2a546) right top / 34% 0.4cqw no-repeat;
+}
+/* El destello que cruza la carta (en las pequeñas, con las esquineras en la misma capa) */
+:root .cromo.cromo.cromo[data-acabado='challenger'] > .brillo {
+	overflow: hidden;
+	background: linear-gradient(115deg, transparent 42%, rgb(160 255 246 / 0.4) 48%, rgb(255 250 225 / 0.6) 50%, rgb(160 255 246 / 0.4) 52%, transparent 58%) 130% 0 / 280% 100%;
+	mix-blend-mode: normal;
+	opacity: 1;
+	animation: ac-barrido 5s ease-in-out infinite;
+}
+:root .cromo.cromo.cromo.mini[data-acabado='challenger']::after {
+	background:
+		url('./acabados/challenger-marco.svg') center / 100% 100% no-repeat,
+		linear-gradient(115deg, transparent 40%, rgb(190 255 249 / 0.45) 50%, transparent 60%);
+	mix-blend-mode: normal;
+	opacity: 1;
+}
+/* Las chispas suben con transform (sin repintar): dos tandas iguales, y al subir una vuelve a empezar */
+:root .cromo.cromo.cromo[data-acabado='challenger'] > .brillo::before {
+	content: '';
+	position: absolute;
+	inset: 0 0 auto;
+	height: 200%;
+	background: url('./acabados/challenger-chispas.svg') center / 100% 100% no-repeat;
+	will-change: transform;
+	animation: ac-chispas 11s linear infinite;
+}
+@keyframes ac-chispas {
+	to {
+		transform: translateY(-50%);
+	}
+}
+:root .cromo.cromo.cromo[data-acabado='challenger'] > .brillo::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: url('./acabados/challenger-marco.svg') center / 100% 100% no-repeat;
+}
+/* Con el dedo, el destello va con la carta */
+.moviendo .cromo.cromo.cromo[data-acabado='challenger'] > .brillo,
+.inclinada .cromo.cromo.cromo[data-acabado='challenger'] > .brillo {
+	animation: none !important;
+	background-position: calc(130% - var(--rx, 50%) * 1.6) 0 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+	:root .cromo.cromo.cromo[data-acabado='challenger'],
+	:root .cromo.cromo.cromo[data-acabado='challenger'] > .brillo,
+	:root .cromo.cromo.cromo[data-acabado='challenger'] > .brillo::before {
+		animation: none;
+	}
+}

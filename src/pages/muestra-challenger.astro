@@ -1,0 +1,43 @@
+---
+// Muestra temporal para decidir la carta Challenger: se borra antes de fusionar.
+import { getImage } from 'astro:assets';
+import Cromo from '../components/cromos/Cromo.astro';
+import '../styles/global.css';
+import rana from '../assets/enriquia/avatar.png';
+import pencho from '../assets/trio/pencho.jpg';
+const fotos = { rana: (await getImage({ src: rana, width: 700 })).src, pencho: (await getImage({ src: pencho, width: 900 })).src };
+const cartas = [
+	['challenger', 'Challenger', 'rana'],
+	['challenger', 'Challenger, en los cumpleañeros', 'pencho'],
+	['dorado', 'Oro · Dorada', 'rana'],
+	['holo', 'Diamante · Holográfica', 'rana'],
+	['arcoiris', 'Gran Maestro · Arcoíris', 'rana'],
+];
+---
+
+<html lang="es">
+	<head>
+		<meta charset="utf-8" /><meta name="viewport" content="width=device-width" /><meta name="robots" content="noindex" />
+		<title>Muestra de cartas por rango</title>
+	</head>
+	<body class="min-h-screen px-5 py-8" style="background:#1b1410">
+		<main class="mx-auto max-w-sm space-y-10" data-fotos={JSON.stringify(fotos)}>
+			{cartas.map(([a, t, f]) => (
+				<section data-carta={a} data-foto={f}>
+					<h2 class="mb-3 text-center text-lg font-extrabold" style="color:#f7c948">{t}</h2>
+					<Cromo />
+				</section>
+			))}
+		</main>
+		<script>
+			import { pintarCromo } from '../components/cromos/pintar';
+			import type { AcabadoId } from '../components/cromos/acabados';
+			const main = document.querySelector('main')!;
+			const fotos = JSON.parse(main.dataset.fotos!);
+			main.querySelectorAll<HTMLElement>('section').forEach((s) => {
+				const trio = s.dataset.foto === 'pencho';
+				pintarCromo(s.querySelector<HTMLElement>('[data-cromo]')!, { id: '20', numero: 20, nombre: trio ? 'Pencho' : 'Enrique la Rana', apodo: trio ? 'Pencho' : 'La Rana', frase: 'Todo al rojo', foto: fotos[s.dataset.foto!], especial: trio, acabado: s.dataset.carta as AcabadoId }, 78, { animar: false });
+			});
+		</script>
+	</body>
+</html>
