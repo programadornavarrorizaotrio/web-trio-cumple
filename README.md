@@ -80,7 +80,7 @@ Reglas:
 - **Las tablas tienen RLS y ninguna política para `anon`**: el navegador no lee ni escribe tablas directamente. Todo pasa por funciones RPC `security definer`:
   - Públicas (todas con PIN): `comprobar_pin(pin)`, `buscar_invitados(pin, texto)`, `registrar(pin, invitado_id, apodo, frase, asiste, acompanantes, alergias)`.
   - Con clave: `get_invitado`, `confirmar_asistencia`, `estado_estanco`, `reservar` (0 = quitar), `listar_cromos`, `proponer_juego`, `listar_juegos`, `proponer_cancion`.
-  - Liga (con clave): `elegir_equipo`, `estado_liga`, `ranking_liga`, `marcador_equipos`, `tirar_dados`, `registrar_partida`, `banca_casino`, `girar_ruleta`, `blackjack_repartir`, `blackjack_mano`, `blackjack_jugar`, `listar_premios`, `config_liga`.
+  - Liga (con clave): `elegir_equipo`, `estado_liga`, `ranking_liga`, `marcador_equipos`, `tirar_dados`, `empezar_partida`, `registrar_partida`, `banca_casino`, `girar_ruleta`, `blackjack_repartir`, `blackjack_mano`, `blackjack_jugar`, `listar_premios`, `config_liga`.
   - Errores: la RPC lanza un mensaje corto (`sesion`, `pin`, `ya-registrado`, `sin-equipo`, `sin-tiradas`, `liga-cerrada`…) que el navegador traduce. `sesion` = clave no válida: borrar la sesión y mandar a `/registro`.
 - **Fotos de cromos**: bucket con nombres de archivo aleatorios (uuid). `listar_cromos` solo devuelve las de registrados, y solo a quien tiene clave.
 - **Fotos de la fiesta**: sin Edge Function. `pedir_subida_fiesta(clave)` valida la clave y el plazo y reserva un nombre aleatorio; el navegador sube el archivo al bucket `fiesta` (la política de Storage solo deja subir a rutas reservadas, sin usar y sin caducar; imágenes de hasta 2 MB) y `publicar_foto(clave, ruta, descripcion)` la pone en el muro. El plazo lo marca el ajuste `fotos_plazo`, que debe coincidir con los días de `fotos` en `fiesta.json`: `desde` a las 00:00 del primer día y `hasta` a las 23:59 del último (`{"desde": "2027-02-20T00:00:00+01:00", "hasta": "2027-03-07T23:59:59+01:00"}`).
@@ -103,7 +103,7 @@ Reglas:
 Ya creado (`supabase/migrations/`):
 
 ```
-ajustes               clave PK, valor jsonb, descripcion      ← hash del PIN, sistema de puntos de la liga, cierre
+ajustes               clave PK, valor jsonb, descripcion      ← hash del PIN, sistema de puntos de la liga, apertura y cierre
 invitados             id uuid PK, numero (orden en el álbum), nombre, foto_path, especial,
                       rol ('invitado' | 'admin'), visible, apodo, frase, campeon, registrado_en
 sesiones              invitado_id, hash (de la clave), creada_en, usada_en, revocada_en   ← una por móvil
@@ -115,6 +115,7 @@ premios               id PK, titulo, descripcion, requisito jsonb, orden, activo
 liga_jugadores        invitado_id PK, equipo ('pencho' | 'fran' | 'juan'), elegido_en
 liga_tiradas          invitado_id, dia, dados jsonb, resultado (minijuego o 'diablo')
 liga_movimientos      invitado_id, dia, tipo ('partida' | 'diablo' | 'casino' | 'ajuste'), minijuego, puntos, detalle
+liga_partidas_empezadas (invitado_id, dia, minijuego) PK, veces   ← recargar a media partida deja un reintento
 casino_manos          invitado_id, apuesta, jugador, banca, doblada, estado, neto   ← blackjack en el servidor
 premios_codigos       (invitado_id, premio_id) PK, codigo, entregado_en
 codigos_acceso        hash PK, invitado_id, caduca_en, usado_en   ← entrar en otro dispositivo
@@ -150,7 +151,9 @@ Reglas de la base de datos:
 - RLS activado en **todas** las tablas desde la migración que las crea, sin políticas: el navegador solo llama a RPC.
 - Lo interno (comprobar la clave, el PIN, sumar puntos…) va en el esquema **`privado`**, que la API no expone. Las **vistas del panel** también (`privado.v_asistentes`, `v_alergias`, `v_liga_ranking`, `v_liga_premios`): una vista en `public` saldría por la API saltándose RLS.
 - Supabase da permiso a `anon` en cada tabla y función nueva de `public`: **cada migración termina quitándolos** y dando `execute` solo a sus RPC (ver el final de `…_liga.sql`).
-- **Wordle**: `wordle_estado` y `wordle_probar` corrigen en el servidor (el navegador no ve la palabra hasta el final) y apuntan los puntos: 30, 25, 20, 15, 10 o 5 según el intento, 0 si no se acierta. Si no quedan palabras en `wordle_palabras`, el 10 de los dados vuelve a tirar.
+- **Wordle**: `wordle_estado` y `wordle_probar` corrigen en el servidor (el navegador no ve la palabra hasta el final) y apuntan los puntos: 30, 30, 26, 22, 18 o 12 según el intento, 0 si no se acierta. Si no quedan palabras en `wordle_palabras`, el 10 de los dados vuelve a tirar.
+- **Equilibrio de la liga**: Gran Maestro (850) es la meta de quien juega casi todos los días y a Challenger (2500) no se llega sin el casino (el máximo sin él es 2250: 75 tiradas de 30). En la ruleta, 1 LP como mucho a un número; desde Gran Maestro se abre la mesa VIP (apuestas de hasta 100). La primera tirada de cada uno nunca es el diablillo. El marcador de un equipo es la **media** de quienes han jugado alguna partida. Los rangos y las apuestas están también en `liga.ts`: si se cambian, en los dos sitios.
+- La liga no deja jugar antes de `liga_apertura` ni después de `liga_cierre` (tabla `ajustes`), tampoco a los admins. Para probar en `trio-dev` antes de tiempo, adelantar `liga_apertura` allí.
 - Los puntos de la liga son la suma de `liga_movimientos`: para corregir a alguien se mete un movimiento `ajuste`, nunca se edita el histórico. Lo que va al azar (dados, ruleta, cartas) lo calcula el servidor.
 - **PIN**: solo se guarda su hash. Se cambia desde `/admin` (o a mano: `insert into ajustes … privado.hash('<pin>')`). El de `seed.sql` (1234) es solo de desarrollo.
 - **Resetear a un invitado** (cambió de móvil): "Nuevo móvil" en `/admin` (`admin_nuevo_movil`): cierra sus sesiones, borra su contraseña y conserva asistencia, equipo y puntos.
