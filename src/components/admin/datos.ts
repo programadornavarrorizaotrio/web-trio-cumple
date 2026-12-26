@@ -48,7 +48,7 @@ export interface PremioAdmin {
 	id: string;
 	titulo: string;
 	descripcion: string;
-	requisito: { tipo: 'rango'; rango: string } | { tipo: 'podio'; hasta: number } | { tipo: 'equipo' };
+	requisito: { tipo: 'rango'; rango: string } | { tipo: 'podio'; desde?: number; hasta: number } | { tipo: 'equipo' };
 	activo: boolean;
 	conseguidos: number;
 	entregados: number;

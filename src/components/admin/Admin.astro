@@ -687,7 +687,7 @@ const campo =
 	});
 
 	const requisito = (r: admin.PremioAdmin['requisito']) =>
-		r.tipo === 'rango' ? `Llegar a ${r.rango}` : r.tipo === 'podio' ? (r.hasta === 1 ? 'Ganar la liga' : `Top ${r.hasta} al cierre`) : 'Equipo ganador';
+		r.tipo === 'rango' ? `Llegar a ${r.rango}` : r.tipo === 'podio' ? (r.hasta === 1 ? 'Ganar la liga' : r.desde ? `Del ${r.desde}.º al ${r.hasta}.º al cierre` : `Top ${r.hasta} al cierre`) : 'Equipo ganador';
 
 	async function pintarPremios() {
 		const premios = await admin.premios();

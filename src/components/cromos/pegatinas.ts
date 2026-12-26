@@ -1,12 +1,13 @@
-// Pegatinas del cromo: premios pequeños de los easter eggs. Cada invitado pega hasta tres en su carta, encima de la
+// Pegatinas del cromo: premios pequeños de los easter eggs y de algunos rangos de la liga (regalosRango.ts). Cada invitado pega hasta tres en su carta, encima de la
 // versión que lleve (acabados.ts). La base, en supabase/migrations/…_pegatinas.sql.
 // Una nueva = una fila en la tabla `pegatinas`, su texto aquí y su dibujo en pegatinasDibujos.ts.
 import { rpcConClave, usaBD } from '../../lib/rpc';
 import { DIBUJOS, medalla } from './pegatinasDibujos';
 import type { Cromo } from './tipos';
+import { REGALOS_RANGO, pegatinaDeRango } from './regalosRango';
 import './pegatinas.css';
 
-export type PegatinaId = 'buho' | 'rayado' | 'arruinado' | 'diablillo' | 'pesado' | 'fisgon' | 'nostalgico';
+export type PegatinaId = 'buho' | 'rayado' | 'arruinado' | 'diablillo' | 'pesado' | 'fisgon' | 'nostalgico' | 'minion' | 'primera-sangre' | 'pentakill' | 'tryhard' | 'toca-cesped';
 /** Los tres sitios de la carta, en orden; null: vacío */
 export type Huecos = (PegatinaId | null)[];
 
@@ -18,10 +19,15 @@ export const PEGATINAS: Record<PegatinaId, { titulo: string; logro: string }> = 
 	pesado: { titulo: 'Pesado', logro: 'Por tirar a la rana al agua seis veces seguidas. Ya ha llamado a su abogado.' },
 	fisgon: { titulo: 'Fisgón', logro: 'Por mirar la carta de todo el mundo, una por una.' },
 	nostalgico: { titulo: 'Nostálgico', logro: 'Por ver todas las fotos de las ediciones anteriores. Qué jóvenes éramos.' },
+	minion: { titulo: 'Minion', logro: 'Por llegar a Bronce en la liga. Por algo se empieza.' },
+	'primera-sangre': { titulo: 'Primera sangre', logro: 'Por llegar a Plata en la liga. Ya te temen.' },
+	pentakill: { titulo: 'Pentakill', logro: 'Por llegar a Platino en la liga. Cinco de cinco.' },
+	tryhard: { titulo: 'Tryhard', logro: 'Por llegar a Esmeralda en la liga. Se te nota el sudor.' },
+	'toca-cesped': { titulo: 'Toca césped', logro: 'Por llegar a Maestro en la liga. Sal a la calle un rato.' },
 };
 
-/** Una casilla de la colección: o la tiene, o es un secreto sin descubrir */
-export type CasillaPegatina = { oculta: true } | { oculta?: undefined; id: PegatinaId; nueva: boolean; hueco: 1 | 2 | 3 | null };
+/** Una casilla de la colección: o la tiene, o es un secreto sin descubrir, o (con `rango`) se gana en ese rango */
+export type CasillaPegatina = { oculta: true; rango?: string } | { oculta?: undefined; id: PegatinaId; nueva: boolean; hueco: 1 | 2 | 3 | null };
 
 /** El dibujo. Va como <svg> dentro de la página (no como imagen): así sale también en la carta descargada en el iPhone. */
 export function dibujoPegatina(id: PegatinaId) {
@@ -88,7 +94,8 @@ export async function misPegatinas(): Promise<CasillaPegatina[]> {
 	if (usaBD()) return rpcConClave<CasillaPegatina[]>('mis_pegatinas');
 	if ([4, 5].includes(new Date().getHours())) darDemo('buho');
 	const d = leerDemo();
-	return (Object.keys(PEGATINAS) as PegatinaId[]).map((id) => (d[id] ? { id, nueva: !d[id].vista, hueco: d[id].hueco } : { oculta: true }));
+	const rangoDe = (id: PegatinaId) => Object.keys(REGALOS_RANGO).find((r) => pegatinaDeRango(r) === id);
+	return (Object.keys(PEGATINAS) as PegatinaId[]).map((id) => (d[id] ? { id, nueva: !d[id].vista, hueco: d[id].hueco } : { oculta: true, ...(rangoDe(id) && { rango: rangoDe(id) }) }));
 }
 
 /**

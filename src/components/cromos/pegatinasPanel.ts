@@ -1,6 +1,7 @@
 // Rellena "Pegatinas" (Pegatinas.astro): los tres sitios de la carta, la colección y el aviso de las nuevas.
 import { MINIJUEGOS } from '../juegos/liga';
 import { mostrarPegatinaNueva } from './cartaNueva';
+import { pegatinaDeRango } from './regalosRango';
 import { PEGATINAS, dibujoMedalla, dibujoPegatina, misPegatinas, pegatinasVistas, ponerPegatina, type CasillaPegatina, type Huecos, type PegatinaId } from './pegatinas';
 
 type Sitio = 1 | 2 | 3;
@@ -51,7 +52,15 @@ export async function montarPegatinas({ campeon = [], puestas }: { campeon?: str
 				const b = document.createElement('button');
 				b.type = 'button';
 				b.className = 'pegs-una';
-				if (c.oculta) {
+				const deRango = c.oculta ? pegatinaDeRango(c.rango) : null;
+				if (c.oculta && deRango) {
+					// La de un rango no es un secreto: se ve apagada y dice dónde se gana
+					const dibujo = dibujoPegatina(deRango);
+					dibujo.classList.add('pegs-apagada');
+					b.append(dibujo, PEGATINAS[deRango].titulo);
+					b.setAttribute('aria-label', `${PEGATINAS[deRango].titulo}, sin conseguir`);
+					b.addEventListener('click', () => (texto.textContent = `${PEGATINAS[deRango].titulo}: llega a ${c.rango} en la liga.`));
+				} else if (c.oculta) {
 					const falta = document.createElement('span');
 					falta.className = 'pegs-falta';
 					falta.textContent = '?';
@@ -114,7 +123,7 @@ export async function montarPegatinas({ campeon = [], puestas }: { campeon?: str
 	);
 
 	pintar();
-	texto.textContent = mias().length ? 'Elige un sitio de la carta y toca una pegatina.' : 'Aún no tienes ninguna. Están escondidas por toda la web.';
+	texto.textContent = mias().length ? 'Elige un sitio de la carta y toca una pegatina.' : 'Aún no tienes ninguna. Unas se ganan en la liga y otras están escondidas por toda la web.';
 
 	return async () => {
 		try {

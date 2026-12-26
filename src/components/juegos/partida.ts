@@ -1,7 +1,8 @@
 // Lanzador común de minijuegos: pantalla de instrucciones → partida → resultado.
 // Cada minijuego es un módulo que exporta `instrucciones` y `jugar`; aquí solo se registra cuál es cuál.
 import { empezarPartida, registrarPartida, modoPrueba, type MinijuegoId, type Rango, MINIJUEGOS } from './liga';
-import { RANGOS_CON_ACABADO, premioLudopata } from '../cromos/acabados';
+import { premioLudopata } from '../cromos/acabados';
+import { REGALOS_RANGO } from '../cromos/regalosRango';
 import { mostrarCartaNueva } from '../cromos/cartaNueva';
 
 export interface Resultado {
@@ -59,7 +60,7 @@ function desenlace(info: (typeof MINIJUEGOS)[number], resultado: Resultado, punt
 }
 
 /** Al llegar a ciertos rangos, el cromo estrena acabado (ver cromos/acabados.ts) */
-const textoSubida = (rango: string) => `¡Subes a ${rango}!${RANGOS_CON_ACABADO.includes(rango) ? ' Mira tu carta en Participantes.' : ''}`;
+const textoSubida = (rango: string) => `¡Subes a ${rango}!${rango in REGALOS_RANGO ? ' Mira tu carta en Participantes.' : ''}`;
 
 export const hayJuego =(id: string): id is MinijuegoId => id in modulos;
 

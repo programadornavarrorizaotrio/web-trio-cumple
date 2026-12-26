@@ -2,9 +2,12 @@
 import Hoja from '../common/Hoja.astro';
 import { RANGOS } from './liga';
 import { emblema } from './lol/imagenes';
+import '../cromos/acabados.css';
+import '../cromos/challenger.css';
+import '../cromos/pegatinas.css';
 
 // Hoja del hexágono Premios: el "road to Challenger". Los diez rangos del LoL de abajo (Hierro) arriba
-// (Challenger), con tu progreso y los premios de cada rango; debajo, los que se deciden al cierre de la
+// (Challenger), con tu progreso y lo que da cada rango (algo para tu carta y, si lo hay, un premio físico); debajo, los que se deciden al cierre de la
 // liga (podio, campeón y equipo). Los premios y sus textos vienen de `premios()` (liga.ts).
 const rangos = await Promise.all(
 	RANGOS.map(async (r, i) => ({ ...r, indice: i, img: await emblema(r.emblema, 160) })),
@@ -47,6 +50,7 @@ const camino = [...rangos].reverse(); // Challenger arriba
 								<span class="rd-aqui">Estás aquí</span>
 							</p>
 							<p class="rd-desde">{r.desde === 0 ? 'Punto de partida' : `Desde ${r.desde} LP`}</p>
+							<div data-rd-regalo />
 							<div data-rd-premio />
 						</div>
 					</li>
@@ -281,6 +285,49 @@ const camino = [...rangos].reverse(); // Challenger arriba
 	}
 
 	/* --- Tarjetas de premio --- */
+	/* Lo que da el rango para la carta */
+	.rd-regalo {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		margin-top: 0.5rem;
+		color: rgb(240 230 210 / 0.75);
+		font-size: 0.8rem;
+		font-weight: 700;
+		line-height: 1.25;
+	}
+	.rd-regalo .pegatina {
+		width: 2.4rem;
+		flex-shrink: 0;
+	}
+	.rd-regalo .cromo {
+		display: block;
+		width: 2.1rem;
+		flex-shrink: 0;
+		aspect-ratio: 63 / 88;
+		border-radius: 0.2rem;
+		padding: 0.16rem;
+	}
+	.rd-regalo .muestra-foto {
+		display: grid;
+		place-items: center;
+		height: 100%;
+		border-radius: 0.1rem;
+		background: #f8cf3f;
+		font-size: 1rem;
+	}
+	.rd-regalo.falta > :first-child {
+		filter: grayscale(0.7);
+		opacity: 0.6;
+	}
+	.rd-regalo small {
+		display: block;
+		color: rgb(240 230 210 / 0.55);
+		font-size: 0.7rem;
+	}
+	.rd-regalo:not(.falta) small {
+		color: var(--lol-oro);
+	}
 	.rd-premio {
 		margin-top: 0.6rem;
 		padding: 0.7rem 0.8rem;
@@ -413,6 +460,9 @@ const camino = [...rangos].reverse(); // Challenger arriba
 
 <script>
 	import { estadoLiga, premios, ligaCerrada, RANGOS, type EstadoPremio, type PremioEstado } from './liga';
+	import { ACABADOS } from '../cromos/acabados';
+	import { PEGATINAS, dibujoPegatina } from '../cromos/pegatinas';
+	import { REGALOS_RANGO } from '../cromos/regalosRango';
 
 	const hoja = document.getElementById('hoja-premios') as HTMLDialogElement;
 	const q = <T extends HTMLElement>(sel: string) => hoja.querySelector<T>(sel)!;
@@ -445,6 +495,22 @@ const camino = [...rangos].reverse(); // Challenger arriba
 		return t;
 	}
 
+	/** La carta o la pegatina que da un rango, en pequeño */
+	function regalo(rango: string, conseguido: boolean) {
+		const r = REGALOS_RANGO[rango];
+		if (!r) return [];
+		const fila = el('div', `rd-regalo${conseguido ? '' : ' falta'}`);
+		const texto = el('p', '', 'carta' in r ? `Carta ${ACABADOS[r.carta].titulo}` : `Pegatina «${PEGATINAS[r.pegatina].titulo}»`);
+		texto.append(el('small', '', conseguido ? 'Ya es tuya: en Participantes' : 'Para tu carta'));
+		if ('carta' in r) {
+			const carta = el('span', 'cromo mini');
+			carta.dataset.acabado = r.carta;
+			carta.append(el('span', 'muestra-foto', '🐸'));
+			fila.append(carta, texto);
+		} else fila.append(dibujoPegatina(r.pegatina), texto);
+		return [fila];
+	}
+
 	async function pintar() {
 		const [estado, lista] = await Promise.all([estadoLiga(), premios()]);
 		const conEquipo = !!estado.equipo;
@@ -471,6 +537,7 @@ const camino = [...rangos].reverse(); // Challenger arriba
 			const i = Number(li.dataset.rango);
 			li.classList.toggle('alcanzado', i <= actual);
 			li.classList.toggle('actual', i === actual);
+			li.querySelector('[data-rd-regalo]')!.replaceChildren(...regalo(RANGOS[i].nombre, i <= actual));
 			const relleno = i <= actual ? 100 : i === actual + 1 && conEquipo ? pct : 0;
 			li.querySelector<HTMLElement>('.rd-tramo-relleno')!.style.setProperty('--relleno', `${relleno}%`);
 		});

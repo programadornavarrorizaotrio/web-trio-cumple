@@ -28,13 +28,25 @@ const cartas = [
 					<Cromo />
 				</section>
 			))}
+			<section>
+				<h2 class="mb-3 text-center text-lg font-extrabold" style="color:#f7c948">Pegatinas por rango</h2>
+				<ul data-pegatinas class="grid grid-cols-2 gap-4 text-center text-sm font-bold text-white"></ul>
+			</section>
 		</main>
 		<script>
 			import { pintarCromo } from '../components/cromos/pintar';
 			import type { AcabadoId } from '../components/cromos/acabados';
+			import { PEGATINAS, dibujoPegatina } from '../components/cromos/pegatinas';
+			import { REGALOS_RANGO } from '../components/cromos/regalosRango';
+			for (const [rango, r] of Object.entries(REGALOS_RANGO)) {
+				if (!('pegatina' in r)) continue;
+				const li = document.createElement('li');
+				li.append(dibujoPegatina(r.pegatina), `${rango}: ${PEGATINAS[r.pegatina].titulo}`);
+				document.querySelector('[data-pegatinas]')!.append(li);
+			}
 			const main = document.querySelector('main')!;
 			const fotos = JSON.parse(main.dataset.fotos!);
-			main.querySelectorAll<HTMLElement>('section').forEach((s) => {
+			main.querySelectorAll<HTMLElement>('section[data-carta]').forEach((s) => {
 				const trio = s.dataset.foto === 'pencho';
 				pintarCromo(s.querySelector<HTMLElement>('[data-cromo]')!, { id: '20', numero: 20, nombre: trio ? 'Pencho' : 'Enrique la Rana', apodo: trio ? 'Pencho' : 'La Rana', frase: 'Todo al rojo', foto: fotos[s.dataset.foto!], especial: trio, acabado: s.dataset.carta as AcabadoId }, 78, { animar: false });
 			});
