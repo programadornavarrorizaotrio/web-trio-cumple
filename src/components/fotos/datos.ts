@@ -1,5 +1,5 @@
 // Contrato con la base de datos: supabase/migrations/20261202100000_fotos_fiesta.sql (fotos) y
-// 20261216175322_fotos_social.sql (estados, comentarios, etiquetas y conectados).
+// 20261216175322_fotos_social.sql (estados, comentarios, etiquetas y conectados) y 20261226230000_menciones.sql.
 // Con sesión de verdad usa las RPC; sin ella (pruebas, datos de ejemplo), el muro simulado en memoria.
 import type { Cromo } from '../cromos/tipos';
 import { obtenerAlbum, conFoto } from '../cromos/datos';
@@ -23,6 +23,8 @@ export interface Comentario {
 	texto: string;
 	/** ISO */
 	creada: string;
+	/** Gente mencionada en el texto («@Nombre») */
+	menciones: Perfil[];
 }
 
 export interface Foto {
@@ -46,6 +48,8 @@ export interface Estado {
 	creada: string;
 	autor: Perfil;
 	comentarios: Comentario[];
+	/** Gente mencionada en el texto («@Nombre») */
+	menciones: Perfil[];
 }
 
 /** Alguien de la fiesta, para la lista de gente y para etiquetar */
@@ -84,6 +88,7 @@ interface ComentarioBD {
 	texto: string;
 	creada: string;
 	autor: Cromo;
+	menciones?: Cromo[];
 }
 
 /** Lo que devuelven `listar_fotos` y `publicar_foto` */
@@ -104,9 +109,16 @@ interface EstadoBD {
 	creada: string;
 	autor: Cromo;
 	comentarios: ComentarioBD[];
+	menciones?: Cromo[];
 }
 
-const aComentario = (c: ComentarioBD): Comentario => ({ id: String(c.id), texto: c.texto, creada: c.creada, autor: perfilDe(c.autor) });
+const aComentario = (c: ComentarioBD): Comentario => ({
+	id: String(c.id),
+	texto: c.texto,
+	creada: c.creada,
+	autor: perfilDe(c.autor),
+	menciones: (c.menciones ?? []).map(perfilDe),
+});
 
 const aFoto = (f: FotoBD): Foto => ({
 	id: String(f.id),
@@ -124,6 +136,7 @@ const aEstado = (e: EstadoBD): Estado => ({
 	creada: e.creada,
 	autor: perfilDe(e.autor),
 	comentarios: (e.comentarios ?? []).map(aComentario),
+	menciones: (e.menciones ?? []).map(perfilDe),
 });
 
 /** Ids que ya tiene el muro: lo que llegue en la siguiente consulta y no esté aquí es nuevo */
@@ -290,11 +303,11 @@ export function adornarEjemplo(fotos: Foto[], gente: Perfil[], yo: Perfil) {
 	if (otros.length < 3) return;
 	ejemplosPuestos = true;
 	const g = (i: number) => otros[i % otros.length];
-	const comentario = (i: number, texto: string, minutos: number): Comentario => ({ id: nuevoId('c'), autor: g(i), texto, creada: hace(minutos) });
+	const comentario = (i: number, texto: string, minutos: number, menciones: Perfil[] = []): Comentario => ({ id: nuevoId('c'), autor: g(i), texto, creada: hace(minutos), menciones });
 	const [a, b, c] = fotos;
 	if (a) {
 		a.etiquetados = [g(3), g(4)];
-		a.comentarios = [comentario(5, 'Ese hielo llega tarde, como siempre 😂', 2)];
+		a.comentarios = [comentario(5, `Ese hielo llega tarde, como siempre 😂 @${g(3).nombre}`, 2, [g(3)])];
 	}
 	if (b) {
 		b.etiquetados = [yo, g(1), g(2)];
@@ -308,16 +321,17 @@ export function adornarEjemplo(fotos: Foto[], gente: Perfil[], yo: Perfil) {
 		c.comentarios = [comentario(8, 'No me acuerdo de nada de esto', 30), comentario(7, 'Yo sí 🙃', 25), comentario(2, 'Borrad esa foto', 20)];
 	}
 	estados.push(
-		{ id: nuevoId('e'), autor: g(4), texto: 'buscando a alguien que me lleve a casa a las 4', creada: hace(12), comentarios: [comentario(1, 'Yo no 😅', 10)] },
-		{ id: nuevoId('e'), autor: g(6), texto: 'qué ganas de que llegue el día', creada: hace(95), comentarios: [] },
+		{ id: nuevoId('e'), autor: g(4), texto: 'buscando a alguien que me lleve a casa a las 4', creada: hace(12), comentarios: [comentario(1, 'Yo no 😅', 10)], menciones: [] },
+		{ id: nuevoId('e'), autor: g(6), texto: `qué ganas de que llegue el día con @${g(1).nombre}`, creada: hace(95), comentarios: [], menciones: [g(1)] },
 		{
 			id: nuevoId('e'),
 			autor: g(5),
 			texto: 'apostando todo al 67 en la ruleta, six seveeen',
 			creada: hace(67),
 			comentarios: [comentario(4, 'seis siete', 60)],
+			menciones: [],
 		},
-		{ id: nuevoId('e'), autor: g(2), texto: 'ya tengo el tabaco reservado en el estanco 🚬', creada: hace(240), comentarios: [] },
+		{ id: nuevoId('e'), autor: g(2), texto: 'ya tengo el tabaco reservado en el estanco 🚬', creada: hace(240), comentarios: [], menciones: [] },
 	);
 }
 
@@ -327,13 +341,13 @@ export async function listarEstados(): Promise<Estado[]> {
 	return [...estados].sort((x, y) => y.creada.localeCompare(x.creada));
 }
 
-/** Errores: 'sesion', 'datos' (vacío o de más de MAX_ESTADO), 'demasiados' (más de 20 en una hora) */
-export async function publicarEstado(texto: string, autor: Perfil): Promise<Estado> {
+/** `menciones`: la gente mencionada con «@». Errores: 'sesion', 'datos' (vacío o de más de MAX_ESTADO), 'demasiados' (más de 20 en una hora) */
+export async function publicarEstado(texto: string, autor: Perfil, menciones: Perfil[] = []): Promise<Estado> {
 	const limpio = texto.trim();
 	if (!limpio || limpio.length > MAX_ESTADO) throw new Error('datos');
-	if (usaBD()) return aEstado(await rpcConClave<EstadoBD>('publicar_estado', { texto: limpio }));
+	if (usaBD()) return aEstado(await rpcConClave<EstadoBD>('publicar_estado', { texto: limpio, menciones: menciones.map((p) => p.id) }));
 	await espera();
-	const estado: Estado = { id: nuevoId('e'), autor, texto: limpio, creada: new Date().toISOString(), comentarios: [] };
+	const estado: Estado = { id: nuevoId('e'), autor, texto: limpio, creada: new Date().toISOString(), comentarios: [], menciones };
 	estados.unshift(estado);
 	return estado;
 }
@@ -351,19 +365,19 @@ export async function borrarEstado(estado: Estado): Promise<void> {
 const esFoto = (x: Foto | Estado): x is Foto => 'url' in x;
 
 /**
- * Comenta una foto o un estado y lo añade a sus comentarios.
+ * Comenta una foto o un estado y lo añade a sus comentarios. `menciones`: la gente mencionada con «@».
  * Errores: 'sesion', 'datos' (vacío o de más de MAX_COMENTARIO), 'no-existe', 'demasiados' (más de 60 en una hora).
  */
-export async function comentar(en: Foto | Estado, texto: string, autor: Perfil): Promise<Comentario> {
+export async function comentar(en: Foto | Estado, texto: string, autor: Perfil, menciones: Perfil[] = []): Promise<Comentario> {
 	const limpio = texto.trim();
 	if (!limpio || limpio.length > MAX_COMENTARIO) throw new Error('datos');
 	let c: Comentario;
 	if (usaBD()) {
 		const destino = esFoto(en) ? { foto_id: Number(en.id) } : { estado_id: Number(en.id) };
-		c = aComentario(await rpcConClave<ComentarioBD>('comentar', { texto: limpio, ...destino }));
+		c = aComentario(await rpcConClave<ComentarioBD>('comentar', { texto: limpio, ...destino, menciones: menciones.map((p) => p.id) }));
 	} else {
 		await espera();
-		c = { id: nuevoId('c'), autor, texto: limpio, creada: new Date().toISOString() };
+		c = { id: nuevoId('c'), autor, texto: limpio, creada: new Date().toISOString(), menciones };
 	}
 	en.comentarios.push(c);
 	return c;

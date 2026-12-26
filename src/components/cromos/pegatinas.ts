@@ -24,7 +24,7 @@ export const PEGATINAS: Record<PegatinaId, { titulo: string; logro: string }> = 
 	pentakill: { titulo: 'Pentakill', logro: 'Por llegar a Platino en la liga. Cinco de cinco.' },
 	tryhard: { titulo: 'Tryhard', logro: 'Por llegar a Esmeralda en la liga. Se te nota el sudor.' },
 	'toca-cesped': { titulo: 'Toca césped', logro: 'Por llegar a Maestro en la liga. Sal a la calle un rato.' },
-	paparazzi: { titulo: 'Paparazzi', logro: 'Por etiquetar a 10 personas distintas en las fotos de Tuenti. Nadie está a salvo.' },
+	paparazzi: { titulo: 'Paparazzi', logro: 'Por etiquetar o mencionar a 10 personas distintas en Tuenti. Nadie está a salvo.' },
 };
 
 /** Una casilla de la colección: o la tiene, o es un secreto sin descubrir, o (con `rango`) se gana en ese rango */
