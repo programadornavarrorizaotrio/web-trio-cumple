@@ -328,7 +328,7 @@ export function adornarEjemplo(fotos: Foto[], gente: Perfil[], yo: Perfil) {
 			autor: g(5),
 			texto: 'apostando todo al 67 en la ruleta, six seveeen',
 			creada: hace(67),
-			comentarios: [comentario(4, 'seis siete', 60)],
+			comentarios: [comentario(4, 'seis siete', 60), comentario(3, `@${yo.nombre} tú también, que te veo`, 40, [yo])],
 			menciones: [],
 		},
 		{ id: nuevoId('e'), autor: g(2), texto: 'ya tengo el tabaco reservado en el estanco 🚬', creada: hace(240), comentarios: [], menciones: [] },
@@ -399,4 +399,62 @@ export async function etiquetar(foto: Foto, gente: Perfil[]): Promise<void> {
 	}
 	await espera();
 	foto.etiquetados = gente;
+}
+
+// ───────────────────────── Avisos de menciones ─────────────────────────
+
+/** «Marta te ha mencionado»: una mención que aún no ha visto (20261226240000_menciones_avisos.sql) */
+export interface AvisoMencion {
+	id: string;
+	autor: Perfil;
+	/** El texto del estado o del comentario donde le mencionan */
+	texto: string;
+	/** El estado donde está (el propio, o el del comentario), o null si es un comentario en una foto */
+	estado: string | null;
+	/** La foto, si es un comentario en una foto */
+	foto: string | null;
+	creada: string;
+}
+
+interface AvisoMencionBD {
+	id: number;
+	autor: Cromo;
+	texto: string;
+	estado: number | null;
+	foto: number | null;
+	creada: string;
+}
+
+/** En el ejemplo: las que ya ha tocado */
+const avisosVistos = new Set<string>();
+
+/** Sus menciones sin ver, de la más nueva a la más antigua. Si falla, ninguna: el muro sale igual. */
+export async function misMenciones(yo: Perfil): Promise<AvisoMencion[]> {
+	if (usaBD())
+		return (await rpcConClave<AvisoMencionBD[]>('mis_menciones').catch(() => [] as AvisoMencionBD[])).map((m) => ({
+			id: String(m.id),
+			autor: perfilDe(m.autor),
+			texto: m.texto,
+			estado: m.estado === null ? null : String(m.estado),
+			foto: m.foto === null ? null : String(m.foto),
+			creada: m.creada,
+		}));
+	const avisos: AvisoMencion[] = [];
+	for (const e of estados) {
+		if (e.autor.id !== yo.id && e.menciones.some((p) => p.id === yo.id))
+			avisos.push({ id: `e-${e.id}`, autor: e.autor, texto: e.texto, estado: e.id, foto: null, creada: e.creada });
+		for (const c of e.comentarios)
+			if (c.autor.id !== yo.id && c.menciones.some((p) => p.id === yo.id))
+				avisos.push({ id: `c-${c.id}`, autor: c.autor, texto: c.texto, estado: e.id, foto: null, creada: c.creada });
+	}
+	return avisos.filter((a) => !avisosVistos.has(a.id)).sort((x, y) => y.creada.localeCompare(x.creada));
+}
+
+/** Ya las ha visto: estas o, sin lista, todas. Si falla, da igual: volverán a salir la próxima vez. */
+export async function mencionesVistas(avisos: AvisoMencion[]): Promise<void> {
+	if (usaBD()) {
+		await rpcConClave('menciones_vistas', { ids: avisos.map((a) => Number(a.id)) }).catch(() => {});
+		return;
+	}
+	avisos.forEach((a) => avisosVistos.add(a.id));
 }

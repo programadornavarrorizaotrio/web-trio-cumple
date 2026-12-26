@@ -86,6 +86,14 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 				<span class="block text-[11px] text-tinta-suave">👀 <span data-visitas>…</span> visitas a tu perfil</span>
 			</p>
 		</div>
+		<!-- Te han mencionado: las menciones sin ver; al tocar una, se va a ella -->
+		<div data-avisos hidden class="avisos border-t border-[#e8d58a] bg-[#fff7d1] px-3 py-2 text-[12px]" role="status">
+			<p class="flex items-baseline justify-between gap-2">
+				<b data-avisos-titulo class="text-tinta">🔔 Te han mencionado</b>
+				<button type="button" data-avisos-vistos class="shrink-0 py-1 text-[11px] text-[#2b5a8c] hover:underline">Marcar como vistas</button>
+			</p>
+			<ul data-avisos-lista class="mt-1 space-y-1"></ul>
+		</div>
 		<ul class="grid grid-cols-3 border-t border-[#e3e9f0] text-center text-[11px] lg:grid-cols-1 lg:divide-y lg:divide-[#e3e9f0] lg:text-left">
 			<li>
 				<button type="button" data-ir="mias" class="w-full px-1 py-2 hover:bg-[#f4f7fb] lg:px-3 lg:py-1.5 lg:text-left">
@@ -457,6 +465,9 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 		borrarEstado,
 		borrarComentario,
 		adornarEjemplo,
+		misMenciones,
+		mencionesVistas,
+		type AvisoMencion,
 		MAX_DESCRIPCION,
 		type Foto,
 		type Estado,
@@ -784,6 +795,7 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 
 	function publicacion(f: Foto) {
 		const li = plantilla('publicacion');
+		li.dataset.novedad = `f-${f.id}`;
 		pintarAvatar($('[data-avatar]', li), f.autor);
 		nombreDe($('[data-autor]', li), f.autor);
 		marcarHace($('[data-hace]', li), f.creada);
@@ -832,6 +844,7 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 
 	function entradaEstado(e: Estado) {
 		const li = plantilla('estado');
+		li.dataset.novedad = `e-${e.id}`;
 		pintarAvatar($('[data-avatar]', li), e.autor);
 		nombreDe($('[data-autor]', li), e.autor);
 		ponerTexto($('[data-texto]', li), e.texto, e.menciones);
@@ -1124,6 +1137,64 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 		pintarTodo();
 	}
 
+	// ─────────── Te han mencionado ───────────
+	const cajaAvisos = $('[data-avisos]');
+	let avisos: AvisoMencion[] = [];
+	const MAX_AVISOS = 5;
+	const recorte = (t: string, n = 60) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
+
+	function pintarAvisos() {
+		cajaAvisos.hidden = avisos.length === 0;
+		const n = avisos.length;
+		$('[data-avisos-titulo]').textContent = n === 1 ? '🔔 Te han mencionado' : `🔔 Te han mencionado ${n} veces`;
+		$('[data-avisos-lista]').replaceChildren(
+			...avisos.slice(0, MAX_AVISOS).map((a) => {
+				const li = document.createElement('li');
+				const b = Object.assign(document.createElement('button'), { type: 'button', className: 'block w-full text-left hover:underline' });
+				const quien = Object.assign(document.createElement('b'), { className: 'text-[#2b5a8c]', textContent: a.autor.nombre });
+				const cuando = Object.assign(document.createElement('span'), { className: 'text-tinta-suave' });
+				marcarHace(cuando, a.creada);
+				b.append(quien, ` te ha mencionado${a.foto ? ' en una foto' : ''}: «${recorte(a.texto)}» · `, cuando);
+				b.addEventListener('click', () => irAMencion(a));
+				li.append(b);
+				return li;
+			}),
+			...(n > MAX_AVISOS ? [Object.assign(document.createElement('li'), { className: 'text-tinta-suave', textContent: `y ${n - MAX_AVISOS} más` })] : []),
+		);
+	}
+
+	/** Deja de avisar de estas */
+	function vistas(cuales: AvisoMencion[]) {
+		avisos = avisos.filter((a) => !cuales.includes(a));
+		pintarAvisos();
+		void mencionesVistas(cuales);
+	}
+
+	/** Lleva al estado o a la foto donde le han mencionado y lo resalta un momento */
+	function irAMencion(a: AvisoMencion) {
+		vistas([a]);
+		const clave = a.foto ? `f-${a.foto}` : `e-${a.estado}`;
+		irA('novedades', null);
+		const total = novedadesVisibles().length;
+		let el = muro.querySelector<HTMLElement>(`[data-novedad="${clave}"]`);
+		while (!el && limite < total) {
+			limite += POR_PAGINA;
+			pintarTodo();
+			el = muro.querySelector<HTMLElement>(`[data-novedad="${clave}"]`);
+		}
+		if (!el) return;
+		el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+		el.classList.remove('resaltada');
+		void el.offsetWidth;
+		el.classList.add('resaltada');
+	}
+	$('[data-avisos-vistos]').addEventListener('click', () => vistas([...avisos]));
+
+	if (!sinSesion) {
+		avisos = await misMenciones(yo);
+		pintarAvisos();
+	}
+
 	// --- Fotos nuevas en directo: se avisa arriba y se añaden al tocar, para no mover lo que estás viendo ---
 	const avisoNuevas = $<HTMLButtonElement>('[data-nuevas]');
 	let pendientes: Foto[] = [];
@@ -1322,6 +1393,25 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 </script>
 
 <style is:global>
+	/* Al ir a una mención desde el aviso: el estado o la foto se ilumina un momento */
+	.resaltada {
+		animation: resaltada 2s ease-out;
+	}
+	@keyframes resaltada {
+		0%,
+		40% {
+			background: #fff3b0;
+		}
+		100% {
+			background: transparent;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.resaltada {
+			animation: none;
+			background: #fff7d1;
+		}
+	}
 	/* «@Nombre» mencionado: azul de enlace, en negrita */
 	.mencion {
 		font-weight: 700;
