@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import fiesta from '../../data/fiesta.json';
 import { nombreLugar } from '../../lib/lugar';
+import { ACOMPANANTES_ACTIVOS } from './datos';
 import espera from '../../assets/mascota/rsvp.png';
 import si from '../../assets/mascota/si_rsvp.png';
 import no from '../../assets/mascota/no_rsvp.png';
@@ -116,8 +117,10 @@ const luciernagas = [[8, 14, 0], [24, 8, 1.2], [78, 12, 0.6], [92, 26, 1.8], [14
 			<!-- 1 · Voy: acompañantes y alergias -->
 			<form data-vista="si" hidden class="caja" novalidate>
 				<p class="kicker">¡Qué bien!</p>
-				<p class="nombre">¿Vienes con gente?</p>
+				<p class="nombre">{ACOMPANANTES_ACTIVOS ? '¿Vienes con gente?' : '¿Algo que debamos saber?'}</p>
 
+				<!-- Acompañantes: escondidos mientras ACOMPANANTES_ACTIVOS (datos.ts) sea false -->
+				<div hidden={!ACOMPANANTES_ACTIVOS}>
 				<div class="ranitas" aria-hidden="true" data-ranitas>
 					{Array.from({ length: MAX_ACOMPANANTES }, (_, i) => <span class="ranita" hidden data-ranita={i}><Image src={si} alt="" widths={[120, 200]} sizes="48px" format="webp" loading="eager" /></span>)}
 					<span class="vacio" data-vacio>Solo tú</span>
@@ -127,6 +130,7 @@ const luciernagas = [[8, 14, 0], [24, 8, 1.2], [78, 12, 0.6], [92, 26, 1.8], [14
 					<button type="button" data-menos class="redondo" aria-label="Uno menos">−</button>
 					<p class="cuenta"><span data-cuenta class="num">0</span> <span data-cuenta-texto>acompañantes</span></p>
 					<button type="button" data-mas class="redondo" aria-label="Uno más">+</button>
+				</div>
 				</div>
 
 				<label class="campo">
@@ -162,7 +166,7 @@ const luciernagas = [[8, 14, 0], [24, 8, 1.2], [78, 12, 0.6], [92, 26, 1.8], [14
 							<div><dt>Cuándo</dt><dd class="primera-may">{fecha}</dd></div>
 							<div><dt>Llegada</dt><dd>Desde las {fiesta.llegada}</dd></div>
 							<div><dt>Dónde</dt><dd>{nombreLugar}</dd></div>
-							<div><dt>Contigo</dt><dd data-e-acomp></dd></div>
+							{ACOMPANANTES_ACTIVOS && <div><dt>Contigo</dt><dd data-e-acomp></dd></div>}
 							<div><dt>Alergias</dt><dd data-e-alergias></dd></div>
 						</dl>
 					</div>
@@ -382,16 +386,28 @@ const luciernagas = [[8, 14, 0], [24, 8, 1.2], [78, 12, 0.6], [92, 26, 1.8], [14
 	.grande:active .plato {
 		transform: scale(0.95);
 	}
+	/* Onda: sale por debajo del nenúfar (detrás de la hoja), como en el agua de verdad. Ocupa la elipse de la hoja
+	   (viewBox 120×50: de y=12 a y=50). Dos anillos (::before y ::after) que anima el script. */
 	.onda {
 		position: absolute;
-		left: 0;
-		right: 0;
-		top: 40%;
-		height: 55%;
-		border: 2px solid rgb(255 255 255 / 0.8);
-		border-radius: 50%;
-		opacity: 0;
+		z-index: -1;
+		left: 2%;
+		right: 2%;
+		top: 22%;
+		bottom: 0;
 		pointer-events: none;
+	}
+	.onda::before,
+	.onda::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border: 1.5px solid rgb(220 255 250 / 0.55);
+		border-radius: 50%;
+		box-shadow:
+			0 0 0.4rem rgb(220 255 250 / 0.25),
+			inset 0 0 0.4rem rgb(220 255 250 / 0.2);
+		opacity: 0;
 	}
 	.rotulo-hoja {
 		position: absolute;
@@ -899,12 +915,16 @@ const luciernagas = [[8, 14, 0], [24, 8, 1.2], [78, 12, 0.6], [92, 26, 1.8], [14
 			],
 			{ duration: 750, easing: 'ease-in-out' },
 		);
-		hojas.get(clave)!.querySelector('.onda')?.animate(
-			[
-				{ opacity: 0.9, transform: 'scale(0.6)' },
-				{ opacity: 0, transform: 'scale(1.7)' },
-			],
-			{ duration: 1100, delay: 600, easing: 'ease-out' },
+		// Onda al aterrizar: dos anillos que salen de debajo de la hoja, el segundo un poco después
+		const onda = hojas.get(clave)!.querySelector('.onda');
+		(['::before', '::after'] as const).forEach((pseudoElement, i) =>
+			onda?.animate(
+				[
+					{ opacity: 1, transform: 'scale(0.95)' },
+					{ opacity: 0, transform: 'scale(1.55, 1.45)' },
+				],
+				{ duration: 1400, delay: 600 + i * 350, easing: 'ease-out', pseudoElement },
+			),
 		);
 	}
 
@@ -958,7 +978,8 @@ const luciernagas = [[8, 14, 0], [24, 8, 1.2], [78, 12, 0.6], [92, 26, 1.8], [14
 		if (a.asiste) {
 			const nombre = invitadoActual()?.nombre ?? '';
 			raiz.querySelector('[data-e-nombre]')!.textContent = nombre;
-			raiz.querySelector('[data-e-acomp]')!.textContent = a.acompanantes ? `${a.acompanantes} acompañante${a.acompanantes > 1 ? 's' : ''}` : 'Solo tú';
+			const contigo = raiz.querySelector('[data-e-acomp]');
+			if (contigo) contigo.textContent = a.acompanantes ? `${a.acompanantes} acompañante${a.acompanantes > 1 ? 's' : ''}` : 'Solo tú';
 			raiz.querySelector('[data-e-alergias]')!.textContent = a.alergias ?? 'Ninguna';
 			raiz.querySelector('[data-e-numero]')!.textContent = numeroDe(nombre + a.acompanantes);
 		}
@@ -994,7 +1015,8 @@ const luciernagas = [[8, 14, 0], [24, 8, 1.2], [78, 12, 0.6], [92, 26, 1.8], [14
 		boton.disabled = true;
 		try {
 			const { crearEntrada } = await import('./entrada');
-			const texto = (campo: string) => raiz.querySelector(`[data-e-${campo}]`)!.textContent ?? '';
+			// Si un dato no está en la página (los acompañantes, mientras no se pregunten), va vacío
+			const texto = (campo: string) => raiz.querySelector(`[data-e-${campo}]`)?.textContent ?? '';
 			const blob = await crearEntrada({
 				nombre: texto('nombre'),
 				fecha: raiz.dataset.fecha ?? '',

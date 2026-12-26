@@ -7,12 +7,12 @@
 // segunda carta de la banca oculta hasta el final. Aquí solo se pintan y se animan. La mano en curso queda guardada:
 // si se cierra la ventana a mitad, al volver se sigue donde estaba.
 // TODO(admin): las fichas y la apuesta máxima se editarán desde el admin (CONFIG en liga.ts).
-import { bancaCasino, esBlackjack, jugarBlackjack, manoBlackjackAbierta, repartirBlackjack, valorMano, type AccionBlackjack, type Carta, type ManoBlackjack } from './liga';
+import { bancaCasino, esBlackjack, esVip, jugarBlackjack, manoBlackjackAbierta, repartirBlackjack, valorMano, type AccionBlackjack, type Carta, type ManoBlackjack } from './liga';
 import { conSigno, crearBanca, crearCrupier, crearFichas, crearMesa, el, esperar } from './casino';
 import type { Contexto, Resultado } from './partida';
 
 export const instrucciones =
-	'Elige cuántos LP apuestas y reparte. Acércate a 21 sin pasarte y por encima de la banca. Puedes pedir carta, plantarte o doblar. El blackjack paga 3 a 2 y la banca se planta con 17.';
+	'Elige cuántos LP apuestas y reparte. Acércate a 21 sin pasarte y por encima de la banca. Puedes pedir carta, plantarte o doblar. El blackjack paga 3 a 2 y la banca se planta con 17. Desde Gran Maestro se abre la mesa VIP, con fichas de 50 y 100.';
 
 const ROJOS = new Set(['♥', '♦']);
 
@@ -21,6 +21,8 @@ const PAUSA_CARTA = 650;
 const MENSAJES_ERROR: Record<string, string> = {
 	'sin-puntos': 'No tienes tantos LP para apostar',
 	'liga-cerrada': 'La liga ya ha terminado: el casino está cerrado',
+	'liga-sin-abrir': 'La liga aún no ha empezado: el casino está cerrado',
+	'apuesta-invalida': 'La banca no acepta esa apuesta',
 	'sin-equipo': 'Elige equipo antes de apostar',
 };
 
@@ -63,7 +65,7 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, ctx: Contexto
 
 		const escena = el('div', 'casino-escena');
 		const marcador = crearBanca();
-		const crupier = crearCrupier(ctx.crupierSrc, abierta ? 'Te guardé la mano. ¿Seguimos?' : 'Siéntate, que reparto.');
+		const crupier = crearCrupier(ctx.crupierSrc, abierta ? 'Te guardé la mano. ¿Seguimos?' : esVip(inicial.puntos) ? 'La mesa VIP está abierta.' : 'Siéntate, que reparto.');
 		const casaEl = el('div', 'bj-mano');
 		const casaTotal = el('p', 'bj-total');
 		const jugadorEl = el('div', 'bj-mano');

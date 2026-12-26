@@ -1,4 +1,6 @@
 ---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import estanco from '../../data/estanco.json';
 
 // «Patrocinado», como los eventos patrocinados de las redes de 2008: un producto real del estanco (precio de
@@ -11,6 +13,14 @@ interface Props {
 const { caja, cabecera } = Astro.props;
 
 const euros = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n);
+
+// La foto de la cajetilla, la misma del estanco (src/assets/estanco/<slug>.*). Sin foto, el recuadro de color con la marca.
+const fotos = import.meta.glob<{ default: ImageMetadata }>('/src/assets/estanco/*.{jpg,jpeg,png,webp}', { eager: true });
+const fotoDe = (slug: string) => {
+	const clave = Object.keys(fotos).find((ruta) => ruta.startsWith(`/src/assets/estanco/${slug}.`));
+	return clave ? fotos[clave].default : undefined;
+};
+const anuncios = estanco.map((p) => ({ ...p, foto: fotoDe(p.slug) }));
 ---
 
 <section data-patrocinado class={caja} aria-labelledby="fotos-patrocinado">
@@ -19,15 +29,25 @@ const euros = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency',
 	</div>
 	<ul class="p-3 text-[12px]">
 		{
-			estanco.map((p) => (
+			anuncios.map((p) => (
 				<li data-anuncio hidden>
 					<a href="/estanco" class="group flex gap-2.5">
-						<span
-							class="grid h-16 w-12 shrink-0 place-items-center rounded-[2px] border border-black/15 px-0.5 text-center text-[9px] font-bold uppercase leading-tight shadow-[inset_0_-10px_0_rgb(0_0_0/0.12)]"
-							style={`background:${p.fondo};color:${p.texto}`}
-						>
-							{p.marca}
-						</span>
+						{p.foto ? (
+							<Image
+								src={p.foto}
+								alt=""
+								widths={[64, 128]}
+								sizes="64px"
+								class="h-20 w-16 shrink-0 rounded-[2px] border border-black/15 object-cover"
+							/>
+						) : (
+							<span
+								class="grid h-20 w-16 shrink-0 place-items-center rounded-[2px] border border-black/15 px-0.5 text-center text-[8px] font-bold uppercase leading-tight [overflow-wrap:anywhere] shadow-[inset_0_-10px_0_rgb(0_0_0/0.12)]"
+								style={`background:${p.fondo};color:${p.texto}`}
+							>
+								{p.marca}
+							</span>
+						)}
 						<span class="min-w-0">
 							<span class="block font-bold text-[#2b5a8c] group-hover:underline">
 								{p.marca} {p.nombre}
@@ -41,7 +61,7 @@ const euros = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency',
 		}
 		<li data-anuncio data-raro hidden>
 			<a href="/juegos" class="group flex gap-2.5">
-				<span class="grid h-16 w-12 shrink-0 place-items-center rounded-[2px] border border-black/15 bg-[#111] text-[22px] font-black leading-none text-[#ffd400]">67</span>
+				<span class="grid h-20 w-16 shrink-0 place-items-center rounded-[2px] border border-black/15 bg-[#111] text-[24px] font-black leading-none text-[#ffd400]">67</span>
 				<span class="min-w-0">
 					<span class="block font-bold text-[#2b5a8c] group-hover:underline">¿Te sientes six seven?</span>
 					<span class="block text-tinta">En la ruleta del casino, si sale el 67 la banca se lo lleva todo. Salvo que hayas apostado al 67.</span>

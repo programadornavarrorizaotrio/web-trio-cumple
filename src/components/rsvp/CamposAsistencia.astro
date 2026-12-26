@@ -1,5 +1,6 @@
 ---
 import Campo from '../common/Campo.astro';
+import { ACOMPANANTES_ACTIVOS } from './datos';
 
 // Campos de asistencia (¿vienes?, acompañantes, alergias) para meter dentro de un <form>.
 // Se usan en el registro y en la sección de asistencia. Leer con `leerCampos()` de datos.ts.
@@ -28,7 +29,7 @@ const id = `acompanantes-${Math.random().toString(36).slice(2, 8)}`;
 	</fieldset>
 
 	<div data-solo-si hidden class="space-y-5">
-		<div>
+		<div hidden={!ACOMPANANTES_ACTIVOS}>
 			<span id={id} class="text-xs font-black uppercase tracking-[0.2em] text-granate">Acompañantes</span>
 			<div class="mt-1.5 flex items-center gap-3" role="group" aria-labelledby={id}>
 				<button type="button" data-menos class="size-12 rounded border-2 border-granate/25 bg-white text-2xl font-black text-granate active:bg-amarillo" aria-label="Uno menos">−</button>

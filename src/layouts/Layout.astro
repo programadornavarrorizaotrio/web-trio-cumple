@@ -9,6 +9,8 @@ import Nav from '../components/common/Nav.astro';
 import OtroDispositivo from '../components/registro/OtroDispositivo.astro';
 import RanaHabla from '../components/rana/RanaHabla.astro';
 import EnriquIA from '../components/enriquia/EnriquIA.astro';
+import Aviso67 from '../components/cromos/Aviso67.astro';
+import Navidad from '../components/cromos/Navidad.astro';
 import { CLAVE_SESION, EXIGIR_REGISTRO } from '../components/registro/sesion';
 import { getImage } from 'astro:assets';
 import { imagenTema, temaDeRuta, TEMAS, type Tema } from './temas';
@@ -31,6 +33,9 @@ const {
 	tema = temaDeRuta(Astro.url.pathname),
 } = Astro.props;
 const t = TEMAS[tema];
+// El pie en el móvil: solo se parte entre trozos (" · "), no a mitad de uno. El punto se queda al final del trozo
+// de antes, nunca al principio de una línea. Los trozos de más de 40 letras sí se pueden partir, para que quepan.
+const trozosPie = t.pie.split(' · ');
 // Icono de pestaña propio del tema si está en src/assets/temas/<tema>/favicon.* (si no, el general)
 const iconoTema = imagenTema(tema, 'favicon');
 const favicon = iconoTema ? (await getImage({ src: iconoTema, width: 64, height: 64, format: 'png' })).src : null;
@@ -92,10 +97,23 @@ const base = Astro.site ?? Astro.url;
 	<body class="flex min-h-dvh flex-col">
 		{!sinNav && <Nav tema={tema} />}
 		<slot />
-		<footer data-barra class="relative mt-auto bg-granate-oscuro px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-8 text-center text-sm text-amarillo-claro">
-			<p>{t.pie}</p>
+		<!-- Con enriquIA (botón fijo abajo a la derecha), el pie deja sitio debajo para que el botón no tape el texto -->
+		<footer
+			data-barra
+			class:list={[
+				'relative mt-auto bg-granate-oscuro px-4 pt-8 text-center text-sm text-amarillo-claro',
+				!publica && tema !== 'admin' ? 'pb-[max(6rem,env(safe-area-inset-bottom))]' : 'pb-[max(2rem,env(safe-area-inset-bottom))]',
+			]}
+		>
+			<p class="mx-auto max-w-md text-balance">
+				{trozosPie.map((trozo, i) => (
+					<>
+						<span class:list={[trozo.length <= 40 && 'whitespace-nowrap']}>{trozo}{i < trozosPie.length - 1 && ' ·'}</span>{' '}
+					</>
+				))}
+			</p>
 			<p data-salir hidden class="mt-3 text-xs text-crema/70">
-				¿No eres <span data-salir-nombre></span>?
+				¿No eres <span data-salir-nombre></span>?{' '}
 				<button type="button" data-boton-salir class="font-bold text-amarillo underline underline-offset-4">Salir</button>
 			</p>
 			<div class="mt-2 text-xs"><OtroDispositivo /></div>
@@ -105,6 +123,10 @@ const base = Astro.site ?? Astro.url;
 		{!publica && tema !== 'admin' && <RanaHabla />}
 		<!-- enriquIA, el «asistente con IA» (abajo a la derecha) -->
 		{!publica && tema !== 'admin' && <EnriquIA />}
+		<!-- «¡Ya tenemos al registro número 67!»: una vez a cada uno -->
+		{!publica && tema !== 'admin' && <Aviso67 />}
+		<!-- Regalo de Navidad: la carta «Navidad» para todos los que entran el 25 de diciembre -->
+		{!publica && tema !== 'admin' && <Navidad />}
 
 		<script>
 			import { leerSesion, borrarSesion, EXIGIR_REGISTRO } from '../components/registro/sesion';

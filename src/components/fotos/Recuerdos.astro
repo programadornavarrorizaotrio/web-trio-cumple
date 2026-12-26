@@ -1,0 +1,570 @@
+---
+// Recuerdos: las fotos de las ediciones anteriores, debajo del muro de /fotos. Cada edición es un álbum con su
+// número, su color y su portada (una pila de polaroids), y sus fotos envejecen con ella: la más antigua sale
+// amarillenta y descolorida, la del año pasado casi nítida. La edición actual cierra la estantería («Esta»).
+// Fotos: src/assets/recuerdos/<edición>/ (ver su LEEME). Textos: src/data/recuerdos.json, y los cambiados en
+// /admin llegan en el navegador (recuerdos.ts).
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import fiesta from '../../data/fiesta.json';
+import { recuerdoWeb, anio } from './recuerdos';
+
+const actual = fiesta.edicion;
+const VISIBLES = 9; // fotos de cada álbum antes de «Ver todas»
+
+// Un color por edición, en ciclo de cuatro: verde, azul, teja y granate (el de la web, que le toca a la 4ª)
+const COLORES = ['#4f7a3a', '#2f6690', '#b8532a', '#742434'];
+const colorDe = (n: number) => COLORES[(n - 1) % COLORES.length];
+
+// Lo viejo que se ve cada edición: 0 la del año pasado, 1 la de hace tres años o más
+const vejez = (n: number) => Math.min(1, Math.max(0, (actual - n - 1) / 2));
+const estilo = (n: number) => {
+	const t = vejez(n);
+	const r = (x: number) => Math.round(x * 100) / 100;
+	return [
+		`--color: ${colorDe(n)}`,
+		`--sepia: ${r(0.08 + 0.5 * t)}`,
+		`--saturacion: ${r(1 - 0.38 * t)}`,
+		`--contraste: ${r(1 - 0.12 * t)}`,
+		`--brillo: ${r(1.01 + 0.05 * t)}`,
+		`--vineta: ${r(0.12 + 0.38 * t)}`,
+		`--papel: ${Math.round(8 + 72 * t)}%`,
+	].join('; ');
+};
+
+// Fotos por edición, ordenadas por nombre (01, 02… 10)
+const archivos = import.meta.glob<{ default: ImageMetadata }>('/src/assets/recuerdos/*/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', { eager: true });
+const rutas = Object.keys(archivos).sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
+
+const ediciones = await Promise.all(
+	Array.from({ length: Math.max(0, actual - 1) }, (_, i) => i + 1).map(async (n) => {
+		const suyas = rutas.filter((ruta) => ruta.split('/').at(-2) === String(n));
+		const fotos = await Promise.all(
+			suyas.map(async (ruta) => {
+				const src = archivos[ruta].default;
+				const [mini, grande] = await Promise.all([
+					getImage({ src, width: 480, format: 'webp' }),
+					getImage({ src, width: 1600, format: 'webp' }),
+				]);
+				return { mini: mini.src, grande: grande.src };
+			}),
+		);
+		return { n, fotos, textos: recuerdoWeb(n) };
+	}),
+);
+const ultima = ediciones.at(-1)?.n;
+
+// Giro de cada polaroid, siempre el mismo para la misma posición
+const GIROS = [-1.6, 1.1, -0.6, 1.7, -1.1, 0.5];
+const giro = (i: number) => `--giro: ${GIROS[i % GIROS.length]}deg`;
+const PILA = [-7, 5, -1];
+
+const selloDe = (fecha: string) => {
+	const a = anio(fecha);
+	return a ? `'${String(a).slice(2)}` : '';
+};
+
+// Mismas clases que pinta recuerdos.ts en el navegador al llegar los textos de /admin
+const claseDato = 'dato';
+---
+
+<section data-recuerdos class="mt-3 overflow-hidden rounded-[3px] border border-[#c5d3e2] bg-white text-[13px] leading-snug" aria-labelledby="recuerdos-titulo">
+	<div class="flex items-center justify-between gap-2 border-b border-[#c5d3e2] bg-gradient-to-b from-[#f4f7fb] to-[#e2eaf4] px-3 py-2">
+		<h2 id="recuerdos-titulo" class="text-[13px] font-bold text-granate-oscuro"><span aria-hidden="true">📼</span> Recuerdos</h2>
+		<span class="text-[11px] text-tinta-suave">{actual - 1 === 1 ? 'La edición' : `Las ${actual - 1} ediciones`} de antes</span>
+	</div>
+
+	<!-- Estantería: una portada por edición y, al final, la de este año -->
+	<div role="group" aria-label="Elegir edición" class="estanteria grid auto-cols-[calc((100%-1.5rem)/4)] grid-flow-col gap-2 overflow-x-auto px-3 pb-3 pt-5 sm:auto-cols-[8.5rem] sm:gap-4">
+		{
+			ediciones.map((e) => (
+				<button type="button" data-portada={e.n} aria-pressed={e.n === ultima ? 'true' : 'false'} class="portada" style={estilo(e.n)}>
+					<span class="pila" aria-hidden="true">
+						{PILA.map((g, i) => {
+							// La primera foto, encima de la pila
+							const foto = e.fotos[PILA.length - 1 - i];
+							return (
+								<span class="pila-foto" style={`--giro: ${g}deg`}>
+									{foto && <img src={foto.mini} alt="" loading="lazy" decoding="async" />}
+								</span>
+							);
+						})}
+						<span class="pila-numero">{e.n}ª</span>
+					</span>
+					<span class="portada-pie">
+						<span class="sr-only">{e.n}ª edición, </span>
+						<span data-anio={e.n}>{anio(e.textos.fecha) ?? `${e.n}ª`}</span>
+					</span>
+				</button>
+			))
+		}
+		<a href="#" class="portada portada-actual" style={`--color: ${colorDe(actual)}`}>
+			<span class="pila" aria-hidden="true">
+				<span class="pila-foto pila-vacia" style="--giro: -3deg"></span>
+				<span class="pila-foto pila-vacia" style="--giro: 4deg"><span class="text-[22px]">📷</span></span>
+				<span class="pila-numero">{actual}ª</span>
+			</span>
+			<span class="portada-pie"><span class="punto-directo" aria-hidden="true"></span> Esta</span>
+		</a>
+	</div>
+
+	<!-- Un álbum por edición: solo se ve el de la portada elegida -->
+	{
+		ediciones.map((e) => (
+			<div data-album-edicion={e.n} hidden={e.n !== ultima} class="album border-t border-[#c5d3e2]" style={estilo(e.n)}>
+				<div class="flex items-start gap-3 bg-[color-mix(in_srgb,var(--color)_7%,white)] px-3 py-3">
+					<p class="numeral shrink-0" aria-hidden="true">
+						{e.n}
+						<span>ª</span>
+					</p>
+					<div class="min-w-0 flex-1 pt-0.5">
+						<h3 class="text-[15px] font-bold text-tinta">
+							{e.n}ª edición<span data-campo="fecha" hidden={!e.textos.fecha} class="font-normal text-tinta-suave">
+								{' '}
+								· <span data-texto>{e.textos.fecha}</span>
+							</span>
+						</h3>
+						<p data-campo="lugar" hidden={!e.textos.lugar} class="mt-0.5 truncate text-[12px] text-tinta-suave">
+							<span aria-hidden="true">📍</span> <span data-texto>{e.textos.lugar}</span>
+						</p>
+						<p data-campo="lema" hidden={!e.textos.lema} class="mt-1 text-[13px] italic text-[color-mix(in_srgb,var(--color)_75%,black)]">
+							«<span data-texto>{e.textos.lema}</span>»
+						</p>
+					</div>
+				</div>
+
+				<ul data-datos hidden={e.textos.datos.length === 0} class="space-y-1.5 border-t border-[#e3e9f0] px-3 py-2.5 text-[13px] text-tinta">
+					{e.textos.datos.map((d) => (
+						<li class={claseDato}>{d}</li>
+					))}
+				</ul>
+
+				{e.fotos.length > 0 ? (
+					<>
+						<ul class="grid grid-cols-3 gap-x-2 gap-y-3 border-t border-[#e3e9f0] bg-[#fbf8f1] p-3 sm:grid-cols-4 lg:grid-cols-6">
+							{e.fotos.map((f, i) => (
+								<li data-foto hidden={i >= VISIBLES} style={giro(i)} class="polaroid">
+									<button type="button" data-abrir={i} data-grande={f.grande} class="block w-full" aria-label={`Ver la foto ${i + 1} de ${e.fotos.length}`}>
+										<span class="foto">
+											<img src={f.mini} alt="" loading="lazy" decoding="async" />
+											<span data-sello={e.n} class="sello" aria-hidden="true">
+												{selloDe(e.textos.fecha)}
+											</span>
+										</span>
+									</button>
+								</li>
+							))}
+						</ul>
+						{e.fotos.length > VISIBLES && (
+							<div class="border-t border-[#e3e9f0] p-2 text-right">
+								<button
+									type="button"
+									data-ver-todas
+									class="inline-flex h-10 items-center justify-center rounded-[3px] border border-[#b7c2cf] bg-gradient-to-b from-white to-[#e4e9ef] px-3 text-[13px] font-bold text-[#4a5a6c] active:to-white"
+								>
+									Ver las {e.fotos.length} fotos
+								</button>
+							</div>
+						)}
+					</>
+				) : (
+					<div class="border-t border-[#e3e9f0] bg-[#fbf8f1] px-3 py-6 text-center">
+						<p class="font-bold text-tinta">Aún no hay fotos de la {e.n}ª</p>
+						<p class="mt-1 text-tinta-suave">¿Tienes alguna? Pásasela a los organizadores y la ponen aquí.</p>
+					</div>
+				)}
+			</div>
+		))
+	}
+</section>
+
+<!-- Visor: las fotos de un álbum a pantalla completa, deslizando de lado -->
+<dialog data-visor-recuerdos aria-labelledby="recuerdos-visor-titulo" class="visor-recuerdos">
+	<div class="flex h-full flex-col">
+		<div class="flex items-center justify-between gap-3 px-4 py-3 text-white">
+			<p id="recuerdos-visor-titulo" class="text-[13px] font-bold">
+				<span data-visor-edicion></span> <span data-visor-cuenta class="font-normal text-white/70"></span>
+			</p>
+			<button type="button" data-visor-cerrar class="-mr-2 grid size-11 place-items-center text-[28px] leading-none" aria-label="Cerrar">×</button>
+		</div>
+		<div class="relative min-h-0 flex-1">
+			<ul data-visor-pista class="pista flex h-full snap-x snap-mandatory overflow-x-auto"></ul>
+			<button type="button" data-visor-mover="-1" class="flecha left-2" aria-label="Foto anterior">‹</button>
+			<button type="button" data-visor-mover="1" class="flecha right-2" aria-label="Foto siguiente">›</button>
+		</div>
+	</div>
+</dialog>
+
+<script>
+	import { contarVistos, ganarPegatina } from '../cromos/pegatinas';
+	import { mostrarPegatinaNueva } from '../cromos/cartaNueva';
+	import { obtenerRecuerdos, anio, type Recuerdo } from './recuerdos';
+
+	const raiz = document.querySelector<HTMLElement>('[data-recuerdos]');
+	const visor = document.querySelector<HTMLDialogElement>('[data-visor-recuerdos]');
+
+	if (raiz && visor) {
+		const portadas = [...raiz.querySelectorAll<HTMLButtonElement>('[data-portada]')];
+		const albumes = [...raiz.querySelectorAll<HTMLElement>('[data-album-edicion]')];
+		const albumDe = (n: number) => albumes.find((a) => a.dataset.albumEdicion === String(n));
+
+		// ── Elegir edición ──
+		for (const p of portadas) {
+			p.addEventListener('click', () => {
+				for (const q of portadas) q.setAttribute('aria-pressed', String(q === p));
+				for (const a of albumes) a.hidden = a.dataset.albumEdicion !== p.dataset.portada;
+			});
+		}
+
+		// ── Ver todas ──
+		raiz.querySelectorAll<HTMLButtonElement>('[data-ver-todas]').forEach((b) =>
+			b.addEventListener('click', () => {
+				b.closest('[data-album-edicion]')!.querySelectorAll<HTMLElement>('[data-foto]').forEach((li) => (li.hidden = false));
+				b.parentElement!.remove();
+			}),
+		);
+
+		// ── Textos cambiados en /admin ──
+		function pintar(r: Recuerdo) {
+			const album = albumDe(r.edicion);
+			if (!album) return;
+			for (const campo of ['fecha', 'lugar', 'lema'] as const) {
+				const caja = album.querySelector<HTMLElement>(`[data-campo="${campo}"]`)!;
+				caja.querySelector('[data-texto]')!.textContent = r[campo];
+				caja.hidden = !r[campo];
+			}
+			const datos = album.querySelector<HTMLElement>('[data-datos]')!;
+			datos.replaceChildren(
+				...r.datos.map((d) => {
+					const li = document.createElement('li');
+					li.className = 'dato';
+					li.textContent = d;
+					return li;
+				}),
+			);
+			datos.hidden = r.datos.length === 0;
+			const a = anio(r.fecha);
+			const anioPortada = raiz!.querySelector(`[data-anio="${r.edicion}"]`);
+			if (anioPortada) anioPortada.textContent = a ? String(a) : `${r.edicion}ª`;
+			raiz!.querySelectorAll(`[data-sello="${r.edicion}"]`).forEach((s) => (s.textContent = a ? `'${String(a).slice(2)}` : ''));
+		}
+		obtenerRecuerdos()
+			.then((lista) => lista.forEach(pintar))
+			.catch(() => {}); // sin conexión se quedan los de la web
+
+		// ── Visor ──
+		const pista = visor.querySelector<HTMLUListElement>('[data-visor-pista]')!;
+		const cuenta = visor.querySelector<HTMLElement>('[data-visor-cuenta]')!;
+		let total = 0;
+		const actualVisor = () => Math.round(pista.scrollLeft / Math.max(1, pista.clientWidth));
+		const pintarCuenta = () => (cuenta.textContent = `· ${actualVisor() + 1} de ${total}`);
+
+		// Secreto: ver en grande las fotos de todas las ediciones da la pegatina «Nostálgico» (al cerrar el visor)
+		const todas = [...raiz.querySelectorAll<HTMLElement>('[data-album-edicion]')].flatMap((a) =>
+			[...a.querySelectorAll('[data-abrir]')].map((_, i) => `${a.dataset.albumEdicion}-${i}`),
+		);
+		const vista = contarVistos('trio-recuerdos-vistos', () => todas);
+		let edicion = '';
+		let completo = false;
+		const apuntarVista = () => (completo = vista(`${edicion}-${actualVisor()}`));
+
+		raiz.addEventListener('click', (ev) => {
+			const boton = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-abrir]');
+			if (!boton) return;
+			const album = boton.closest<HTMLElement>('[data-album-edicion]')!;
+			const grandes = [...album.querySelectorAll<HTMLButtonElement>('[data-abrir]')].map((b) => b.dataset.grande!);
+			total = grandes.length;
+			edicion = album.dataset.albumEdicion!;
+			visor.setAttribute('style', album.getAttribute('style') ?? '');
+			visor.querySelector('[data-visor-edicion]')!.textContent = `${album.dataset.albumEdicion}ª edición`;
+			pista.replaceChildren(
+				...grandes.map((url, i) => {
+					const li = document.createElement('li');
+					li.className = 'grid h-full w-full shrink-0 snap-center place-items-center p-3';
+					const img = document.createElement('img');
+					img.src = url;
+					img.alt = `Foto ${i + 1} de ${total}`;
+					img.decoding = 'async';
+					// Las de lejos, cuando se acerquen
+					if (Math.abs(i - Number(boton.dataset.abrir)) > 1) img.loading = 'lazy';
+					li.append(img);
+					return li;
+				}),
+			);
+			visor.showModal();
+			pista.scrollTo({ left: Number(boton.dataset.abrir) * pista.clientWidth, behavior: 'instant' });
+			pintarCuenta();
+			apuntarVista();
+		});
+
+		let espera: number | undefined;
+		pista.addEventListener('scroll', () => {
+			cancelAnimationFrame(espera!);
+			espera = requestAnimationFrame(() => {
+				if (!visor.open) return;
+				pintarCuenta();
+				apuntarVista();
+			});
+		});
+		const mover = (paso: number) => pista.scrollTo({ left: (actualVisor() + paso) * pista.clientWidth, behavior: 'smooth' });
+		visor.querySelectorAll<HTMLButtonElement>('[data-visor-mover]').forEach((b) => b.addEventListener('click', () => mover(Number(b.dataset.visorMover))));
+		visor.addEventListener('keydown', (ev) => {
+			if (ev.key === 'ArrowRight') mover(1);
+			if (ev.key === 'ArrowLeft') mover(-1);
+		});
+		visor.querySelector('[data-visor-cerrar]')!.addEventListener('click', () => visor.close());
+		// Tocar fuera de la foto también cierra
+		pista.addEventListener('click', (ev) => {
+			if ((ev.target as HTMLElement).tagName !== 'IMG') visor.close();
+		});
+		visor.addEventListener('close', async () => {
+			pista.replaceChildren();
+			if (!completo) return;
+			completo = false;
+			if (await ganarPegatina('nostalgico')) void mostrarPegatinaNueva('nostalgico');
+		});
+	}
+</script>
+
+<style>
+	/* ── Estantería ── */
+	.estanteria {
+		scrollbar-width: none;
+		/* La balda: una línea con sombra bajo las portadas */
+		background: linear-gradient(to bottom, transparent calc(100% - 2.1rem), #e9e1cf calc(100% - 2.1rem), #e9e1cf calc(100% - 1.95rem), transparent calc(100% - 1.95rem));
+	}
+	.portada {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.6rem;
+		min-width: 0;
+		border-radius: 4px;
+		-webkit-tap-highlight-color: transparent;
+	}
+	.pila {
+		position: relative;
+		display: block;
+		width: 100%;
+		aspect-ratio: 1;
+		transition: transform 0.2s ease;
+	}
+	.pila-foto {
+		position: absolute;
+		inset: 6%;
+		display: grid;
+		place-items: center;
+		overflow: hidden;
+		background: color-mix(in srgb, #efe2c2 var(--papel, 0%), white);
+		border: 4px solid color-mix(in srgb, #efe2c2 var(--papel, 0%), white);
+		border-bottom-width: 12px;
+		box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+		transform: rotate(var(--giro));
+	}
+	.pila-foto img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		filter: sepia(var(--sepia)) saturate(var(--saturacion)) contrast(var(--contraste)) brightness(var(--brillo));
+	}
+	.pila-foto:not(:has(img)):not(.pila-vacia) {
+		background-image: linear-gradient(135deg, #f1ead9, #e2d6bb);
+	}
+	.pila-vacia {
+		border-style: dashed;
+		border-color: color-mix(in srgb, var(--color) 45%, white);
+		border-width: 2px;
+		background: color-mix(in srgb, var(--color) 6%, white);
+	}
+	/* La pegatina con el número */
+	.pila-numero {
+		position: absolute;
+		right: -4%;
+		top: -10%;
+		display: grid;
+		place-items: center;
+		width: 44%;
+		aspect-ratio: 1;
+		border-radius: 999px;
+		background: var(--color);
+		color: white;
+		font-size: clamp(13px, 4.2vw, 19px);
+		font-weight: 900;
+		letter-spacing: -0.02em;
+		border: 2px solid white;
+		box-shadow: 0 2px 4px rgb(0 0 0 / 0.25);
+		transform: rotate(8deg);
+	}
+	.portada-pie {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		border-radius: 999px;
+		padding: 0.15rem 0.55rem;
+		font-size: 11px;
+		font-weight: 700;
+		color: #4a5a6c;
+		font-variant-numeric: tabular-nums;
+	}
+	.portada[aria-pressed='true'] .pila {
+		transform: translateY(-4px);
+	}
+	.portada[aria-pressed='true'] .portada-pie {
+		background: var(--color);
+		color: white;
+	}
+	.portada[aria-pressed='false'] .pila {
+		opacity: 0.8;
+	}
+	.portada:focus-visible {
+		outline: 2px solid var(--color);
+		outline-offset: 3px;
+	}
+	.portada-actual .portada-pie {
+		color: var(--color);
+	}
+	.punto-directo {
+		width: 0.45rem;
+		height: 0.45rem;
+		border-radius: 999px;
+		background: #e0322b;
+		animation: latido 1.6s ease-in-out infinite;
+	}
+	@keyframes latido {
+		50% {
+			opacity: 0.25;
+		}
+	}
+
+	/* ── Álbum ── */
+	.numeral {
+		display: flex;
+		align-items: flex-start;
+		font-size: 46px;
+		font-weight: 900;
+		line-height: 0.85;
+		letter-spacing: -0.05em;
+		color: transparent;
+		-webkit-text-stroke: 2px var(--color);
+	}
+	.numeral span {
+		font-size: 0.45em;
+		color: var(--color);
+		-webkit-text-stroke: 0;
+		margin-left: 1px;
+	}
+	/* Cada dato curioso, con un rombo del color de la edición (también los que pinta el script) */
+	.album :global(.dato) {
+		position: relative;
+		padding-left: 1.1rem;
+		overflow-wrap: anywhere;
+	}
+	.album :global(.dato)::before {
+		content: '◆';
+		position: absolute;
+		left: 0;
+		top: 0.05em;
+		font-size: 0.75em;
+		color: var(--color);
+	}
+	.polaroid {
+		transform: rotate(var(--giro));
+		transition: transform 0.2s ease;
+	}
+	.polaroid:active,
+	.polaroid:hover {
+		transform: rotate(0deg) scale(1.03);
+	}
+	.foto {
+		position: relative;
+		display: block;
+		aspect-ratio: 1;
+		overflow: hidden;
+		background: color-mix(in srgb, #efe2c2 var(--papel), white);
+		border: 5px solid color-mix(in srgb, #efe2c2 var(--papel), white);
+		border-bottom-width: 16px;
+		box-shadow: 0 1px 3px rgb(0 0 0 / 0.22);
+	}
+	.foto img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		filter: sepia(var(--sepia)) saturate(var(--saturacion)) contrast(var(--contraste)) brightness(var(--brillo));
+	}
+	/* Bordes oscurecidos, como una foto que ha pasado años en una caja */
+	.foto::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		background: radial-gradient(ellipse at center, transparent 55%, rgb(70 45 10 / var(--vineta)) 100%);
+	}
+	/* La fecha naranja de las cámaras de antes */
+	.sello {
+		position: absolute;
+		right: 5px;
+		bottom: 3px;
+		z-index: 1;
+		font-family: ui-monospace, 'Courier New', monospace;
+		font-size: 10px;
+		font-weight: 700;
+		color: #ff9a2e;
+		text-shadow: 0 0 3px rgb(255 120 0 / 0.7);
+		letter-spacing: 0.05em;
+	}
+
+	/* ── Visor ── */
+	.visor-recuerdos {
+		width: 100vw;
+		max-width: none;
+		height: 100dvh;
+		max-height: none;
+		margin: 0;
+		padding: 0 0 env(safe-area-inset-bottom);
+		border: 0;
+		background: rgb(17 14 10 / 0.97);
+	}
+	.visor-recuerdos::backdrop {
+		background: rgb(0 0 0 / 0.8);
+	}
+	.pista {
+		scrollbar-width: none;
+	}
+	.pista :global(img) {
+		max-width: 100%;
+		max-height: 100%;
+		object-fit: contain;
+		border: 6px solid color-mix(in srgb, #efe2c2 var(--papel), white);
+		border-bottom-width: 22px;
+		filter: sepia(var(--sepia)) saturate(var(--saturacion)) contrast(var(--contraste)) brightness(var(--brillo));
+	}
+	.flecha {
+		position: absolute;
+		top: 50%;
+		display: none;
+		width: 2.75rem;
+		height: 2.75rem;
+		translate: 0 -50%;
+		place-items: center;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 0.12);
+		color: white;
+		font-size: 28px;
+		line-height: 1;
+	}
+	@media (hover: hover) and (min-width: 640px) {
+		.flecha {
+			display: grid;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.pila,
+		.polaroid {
+			transition: none;
+		}
+		.punto-directo {
+			animation: none;
+		}
+	}
+</style>

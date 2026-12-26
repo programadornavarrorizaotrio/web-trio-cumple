@@ -1,0 +1,31 @@
+{
+	"Enrique la Rana": {
+		"tipo": "agua",
+		"ps": 340,
+		"habilidad": "Dueño del Estanque",
+		"habilidadTexto": "Mientras Enrique esté en el nenúfar, nadie puede tirarle al agua más de tres veces.",
+		"coste": ["agua", "agua", "incoloro"],
+		"ataque": "Salto del nenúfar",
+		"dano": 250,
+		"debilidad": "rayo",
+		"resistencia": "fuego",
+		"retirada": 1,
+		"altura": 0.3,
+		"peso": 0.5,
+		"ilustrador": "Ilus. Enrique",
+		"regla": "Regla de la mascota ex",
+		"reglaTexto": "Si Enrique se queda sin PS, todos los invitados beben un chupito en su honor."
+	},
+	"Juan": {
+		"ps": 670,
+		"habilidad": "Six Seven",
+		"habilidadTexto": "Cada vez que alguien diga «67», Juan se bebe otra cerveza.",
+		"ataque": "Otra cerveza",
+		"dano": 67,
+		"debilidad": "agua",
+		"resistencia": "fuego",
+		"retirada": 4,
+		"ilustrador": "Ilus. La Presión"
+	},
+	"Fran": { "tipo": "oscuridad" }
+}

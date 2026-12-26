@@ -3,7 +3,10 @@ import { Image } from 'astro:assets';
 import Cromo from './Cromo.astro';
 import FotosDemo from './FotosDemo.astro';
 import Acabados from './Acabados.astro';
+import Pegatinas from './Pegatinas.astro';
 import Sobre from './Sobre.astro';
+import Encuadre from './Encuadre.astro';
+import EditarCarta from './EditarCarta.astro';
 import { imagenTema } from '../../layouts/temas';
 import { LISTA_TIPOS, TIPOS } from './tiposCarta';
 import './energias.css';
@@ -48,7 +51,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		</div>
 	</header>
 
-	<div class="mt-6 lg:grid lg:grid-cols-[27rem_1fr] lg:items-start lg:gap-10">
+	<div class="mt-6 lg:grid lg:grid-cols-[27rem_minmax(0,1fr)] lg:items-start lg:gap-10">
 		<!-- Carta destacada sobre el tapete -->
 		<div data-foco class="tapete scroll-mt-20 lg:sticky lg:top-20">
 			<div data-inclinar class="inclinar">
@@ -81,19 +84,32 @@ const simbolo = imagenTema('cartas', 'simbolo');
 				<span data-reflejo class="reflejo" aria-hidden="true"></span>
 			</div>
 			<p class="mt-3 text-center text-xs font-semibold text-tinta-suave">Toca la carta para verla en grande · Muévela con el dedo</p>
-			<button
-				type="button"
-				data-descargar-carta
-				class="mx-auto mt-3 flex items-center gap-2 rounded-full border-2 border-granate px-4 py-2 text-sm font-bold text-granate transition-colors hover:bg-granate hover:text-white active:bg-granate active:text-white disabled:pointer-events-none disabled:opacity-50"
-			>
-				Descargar carta <span aria-hidden="true">↓</span>
-			</button>
+			<!-- Descargar y, si es la suya, editar: uno al lado del otro -->
+			<div class="mt-3 flex justify-center gap-2">
+				<button
+					type="button"
+					data-descargar-carta
+					class="flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-granate px-4 py-2 text-sm font-bold text-granate transition-colors hover:bg-granate hover:text-white active:bg-granate active:text-white disabled:pointer-events-none disabled:opacity-50"
+				>
+					Descargar <span aria-hidden="true">↓</span>
+				</button>
+				<!-- Cada invitado, su propia carta -->
+				<EditarCarta />
+			</div>
 			<p data-descargar-error hidden role="alert" class="mt-2 text-center text-xs font-bold text-granate"></p>
+			<!-- Las cartas ex (los cumpleañeros y el registro 67) y a quien se lo activen en /admin, con su propia carta delante -->
+			<label data-cambiar-foto hidden class="cambiar-foto">
+				<input data-cambiar-foto-archivo type="file" accept="image/*" class="sr-only" />
+				<span data-cambiar-foto-texto>📷 Cambiar mi foto</span>
+			</label>
+			<p data-cambiar-foto-aviso hidden role="status" class="mt-2 text-center text-xs font-bold text-granate"></p>
 		</div>
 
-		<div class="mt-8 lg:mt-0">
+		<!-- min-w-0: que nada de dentro (la fila de versiones, que crece con cada acabado) ensanche la columna -->
+		<div class="mt-8 min-w-0 lg:mt-0">
 			<!-- Versiones de la carta propia -->
 			<Acabados />
+			<Pegatinas />
 
 			<!-- Filtros: conseguidas / faltan y tipo -->
 			<div class="filtros">
@@ -134,6 +150,9 @@ const simbolo = imagenTema('cartas', 'simbolo');
 
 <!-- Donde salen las versiones nuevas de la carta propia -->
 <Sobre />
+
+<!-- Encuadre de la foto nueva de la carta propia -->
+<Encuadre />
 
 <!-- Carta en grande al tocarla -->
 <dialog data-zoom class="zoom" aria-label="Carta en grande">
@@ -644,6 +663,15 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		inset: 0;
 		background: linear-gradient(180deg, rgb(0 0 0 / 0.55), transparent 22%, transparent 70%, rgb(0 0 0 / 0.6));
 	}
+	.carpeta :global(.mini.es-especial .mini-nombre) {
+		color: #f7c948;
+		-webkit-text-stroke: 0.8cqw #1d1d1f;
+		paint-order: stroke fill;
+	}
+	.carpeta :global(.mini.es-especial .mini-ex) {
+		color: #1d1d1f;
+		-webkit-text-stroke: 0.8cqw #f7c948;
+	}
 	.carpeta :global(.mini.es-especial .mini-cabecera),
 	.carpeta :global(.mini.es-especial .mini-numero) {
 		position: relative;
@@ -769,6 +797,33 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		font-style: italic;
 	}
 
+	.cambiar-foto {
+		display: flex;
+		width: fit-content;
+		min-height: 2.75rem;
+		align-items: center;
+		margin: 0.5rem auto 0;
+		padding: 0 1rem;
+		font-size: 0.875rem;
+		font-weight: 700;
+		color: #1d1d1f;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		cursor: pointer;
+	}
+	.cambiar-foto[hidden] {
+		display: none;
+	}
+	.cambiar-foto:has(input:focus-visible) {
+		outline: 3px solid #e3350d;
+		outline-offset: 2px;
+		border-radius: 9999px;
+	}
+	.cambiar-foto[aria-disabled='true'] {
+		pointer-events: none;
+		opacity: 0.5;
+	}
+
 	@media (prefers-reduced-motion: reduce) {
 		.inclinar {
 			transform: none !important;
@@ -780,11 +835,20 @@ const simbolo = imagenTema('cartas', 'simbolo');
 </style>
 
 <script>
-	import { obtenerAlbum } from './datos';
+	import { conFoto, obtenerAlbum } from './datos';
 	import { ajustarTexto, energia, pintarCromo, pintarFoto } from './pintar';
 	import { datosCarta } from './tiposCarta';
 	import { montarAcabados } from './acabadosPanel';
+	import { montarPegatinas } from './pegatinasPanel';
+	import { mostrarPegatinaNueva } from './cartaNueva';
+	import { contarVistos, ganarPegatina, pintarPegatinas } from './pegatinas';
+	import { montarEditarCarta } from './editarCarta';
+	import { descargarElemento } from './capturar';
 	import { invitadoActual } from '../registro/sesion';
+	import { puedeCambiarFoto, subirFoto } from '../registro/datos';
+	import { encuadrar } from './encuadre';
+	import { usaBD } from '../../lib/rpc';
+	import { cartaAPng } from './descargar';
 
 	const album = document.querySelector<HTMLElement>('[data-album]')!;
 	const carpeta = album.querySelector<HTMLElement>('[data-carpeta]')!;
@@ -795,6 +859,12 @@ const simbolo = imagenTema('cartas', 'simbolo');
 
 	const { cromos, total } = await obtenerAlbum();
 	const porNumero = new Map(cromos.map((c) => [c.numero, c]));
+	// La carta del propio invitado (si ya está en el álbum)
+	const sesion = invitadoActual();
+	const yo = cromos.find((c) => c.id === sesion?.id);
+	const cambiarFoto = foco.querySelector<HTMLElement>('[data-cambiar-foto]')!;
+	// Cambiar la foto después del registro: las cartas ex siempre; el resto, con el permiso de /admin (llega después)
+	let dejaCambiarFoto = Boolean(yo?.especial);
 	const tres = (n: number) => String(n).padStart(3, '0');
 
 	// Muestra el reverso y gira hasta la carta (se reinicia en cada carta nueva)
@@ -812,11 +882,23 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		if (!c) return;
 		actual = c;
 		pintarCromo(tarjeta, c, total);
+		cambiarFoto.hidden = !dejaCambiarFoto || c !== yo;
 		voltear();
 		// Todas las fundas, también las de hojas que no se ven
 		minis.forEach((b, cid) => b.setAttribute('aria-pressed', String(cid === id)));
 		// En móvil la carta destacada puede quedar fuera de pantalla al tocar abajo en la carpeta
 		if (desplazar && foco.getBoundingClientRect().top < 0) foco.scrollIntoView({ behavior: 'smooth', block: 'start' });
+	}
+
+	// Secreto: abrir la carta de todos los demás da la pegatina «Fisgón» (con el álbum casi vacío no tiene gracia)
+	const ajenas = cromos.filter((c) => c !== yo).map((c) => c.id);
+	const abierta = contarVistos('trio-cartas-vistas', () => ajenas);
+	let refrescarPegatinas = async () => {};
+	async function fisgar(id: string) {
+		if (!abierta(id) || !yo || ajenas.length < 10) return;
+		if (!(await ganarPegatina('fisgon'))) return;
+		await mostrarPegatinaNueva('fisgon', { enAlbum: true });
+		await refrescarPegatinas();
 	}
 
 	// Una carta por número del álbum
@@ -843,7 +925,11 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		li.querySelector('[data-c-ps]')!.textContent = String(carta.ps);
 		li.querySelector('[data-c-tipo]')!.replaceChildren(energia(carta.tipo));
 		pintarFoto(li.querySelector('img')!, li.querySelector<HTMLElement>('[data-c-inicial]')!, c);
-		boton.addEventListener('click', () => seleccionar(c.id, true));
+		pintarPegatinas(boton, c);
+		boton.addEventListener('click', () => {
+			seleccionar(c.id, true);
+			void fisgar(c.id);
+		});
 		minis.set(c.id, boton);
 		return li;
 	});
@@ -1030,6 +1116,10 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		pagina = 0;
 		pintarHojas();
 	}
+	// Se abre por la hoja de tu carta (pintarHojas la ajusta a la doble página)
+	const miLi = yo && minis.get(yo.id)?.closest('li');
+	const miFunda = miLi ? fundas.indexOf(miLi) : -1;
+	if (miFunda > 0) pagina = Math.floor(miFunda / POR_HOJA);
 	pintarHojas();
 	const grupo = (sel: string, alPulsar: (b: HTMLButtonElement) => void) => {
 		const botones = album.querySelectorAll<HTMLButtonElement>(sel);
@@ -1106,32 +1196,24 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		botonDescarga.textContent = 'Preparando…';
 		errorDescarga.hidden = true;
 		try {
-			const url = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/+esm';
-			const { toBlob } = await import(/* @vite-ignore */ url);
-			// Se dibuja una copia sin animaciones, fuera de la inclinación 3D
-			const copia = tarjeta.cloneNode(true) as HTMLElement;
-			copia.classList.remove('entra');
-			const lienzo = document.createElement('div');
-			lienzo.style.cssText = 'position:fixed;left:-10000px;top:0;width:27rem';
-			lienzo.append(copia);
-			document.body.append(lienzo);
-			try {
-				const blob: Blob | null = await toBlob(copia, { pixelRatio: 3, includeQueryParams: true });
-				if (!blob) throw new Error('sin imagen');
-				const nombre = actual.apodo
-					.normalize('NFD')
-					.replace(/[̀-ͯ]/g, '')
-					.toLowerCase()
-					.replace(/[^a-z0-9]+/g, '-')
-					.replace(/^-|-$/g, '');
-				const enlace = document.createElement('a');
-				enlace.href = URL.createObjectURL(blob);
-				enlace.download = `carta-${nombre || actual.numero}.png`;
-				enlace.click();
-				setTimeout(() => URL.revokeObjectURL(enlace.href), 10000);
-			} finally {
-				lienzo.remove();
-			}
+			const nombre = actual.apodo
+				.normalize('NFD')
+				.replace(/[̀-ͯ]/g, '')
+				.toLowerCase()
+				.replace(/[^a-z0-9]+/g, '-')
+				.replace(/^-|-$/g, '');
+			// Una copia sin animaciones, fuera de la inclinación 3D (capturar.ts). En el iPhone la foto puede no
+			// salir dentro del SVG de la librería: cartaAPng la pinta aparte (descargar.ts)
+			await descargarElemento(tarjeta, {
+				archivo: `carta-${nombre || actual.numero}.png`,
+				ancho: '27rem',
+				ajustar: (copia) => {
+					copia.classList.remove('entra');
+					// Sin foto, la librería intentaría incrustar una imagen vacía y fallaría la descarga entera
+					copia.querySelector('[data-c-foto][hidden]')?.remove();
+				},
+				aPng: cartaAPng,
+			});
 		} catch {
 			errorDescarga.textContent = 'No se ha podido crear la imagen. Haz una captura de pantalla de la carta.';
 			errorDescarga.hidden = false;
@@ -1141,15 +1223,96 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		}
 	});
 
-	// Empieza siempre por la carta de número más bajo (la nº 1)
-	const inicial = cromos.reduce<(typeof cromos)[number] | undefined>((min, c) => (!min || c.numero < min.numero ? c : min), undefined);
+	// Empieza por tu carta; si no tienes (o no está en el álbum), por la de número más bajo
+	const inicial = yo ?? cromos.reduce<(typeof cromos)[number] | undefined>((min, c) => (!min || c.numero < min.numero ? c : min), undefined);
 	if (inicial) seleccionar(inicial.id);
 
-	// "Tu carta": las versiones que ha conseguido y cuál luce
-	const sesion = invitadoActual();
-	const yo = cromos.find((c) => c.id === sesion?.id);
+	if (yo && !dejaCambiarFoto && usaBD()) {
+		puedeCambiarFoto()
+			.then((puede) => {
+				dejaCambiarFoto = puede;
+				cambiarFoto.hidden = !puede || actual !== yo;
+			})
+			// Sin respuesta, se queda sin botón
+			.catch(() => {});
+	}
+
+	// Cambiar la foto de su carta: se encuadra sobre la carta de verdad y se sube. Sin base de datos (pruebas),
+	// se queda solo en esta pantalla.
+	const archivoFoto = cambiarFoto.querySelector<HTMLInputElement>('[data-cambiar-foto-archivo]')!;
+	const textoFoto = cambiarFoto.querySelector<HTMLElement>('[data-cambiar-foto-texto]')!;
+	const avisoFoto = foco.querySelector<HTMLElement>('[data-cambiar-foto-aviso]')!;
+	archivoFoto.addEventListener('change', async () => {
+		const archivo = archivoFoto.files?.[0];
+		archivoFoto.value = '';
+		if (!archivo || !yo || !dejaCambiarFoto) return;
+		avisoFoto.hidden = true;
+		const avisar = (texto: string) => {
+			avisoFoto.textContent = texto;
+			avisoFoto.hidden = false;
+		};
+		let blob: Blob | null;
+		try {
+			blob = await encuadrar(archivo, yo);
+		} catch {
+			return avisar('Esa imagen no se puede leer. Prueba con otra foto.');
+		}
+		if (!blob) return;
+		const texto = textoFoto.textContent;
+		textoFoto.textContent = 'Subiendo…';
+		cambiarFoto.setAttribute('aria-disabled', 'true');
+		try {
+			const foto = usaBD() ? conFoto(await subirFoto(blob)).foto : URL.createObjectURL(blob);
+			yo.foto = foto;
+			const mini = minis.get(yo.id);
+			if (mini) {
+				const img = mini.querySelector('img')!;
+				img.loading = 'eager';
+				pintarFoto(img, mini.querySelector<HTMLElement>('[data-c-inicial]')!, yo);
+			}
+			if (actual === yo) pintarCromo(tarjeta, yo, total);
+			// Las muestras de «Tu carta» (las que ya tenían foto)
+			document.querySelectorAll<HTMLImageElement>('[data-acabados] img.muestra-foto').forEach((img) => foto && (img.src = foto));
+			avisar('¡Foto cambiada!');
+		} catch (e) {
+			const codigo = e instanceof Error ? e.message : '';
+			avisar(
+				codigo === 'demasiados'
+					? 'Has cambiado la foto muchas veces. Espera un rato y vuelve a probar.'
+					: codigo === 'sin-permiso'
+						? 'Ahora mismo no puedes cambiar la foto. Pídeselo a los organizadores.'
+						: 'No se ha podido subir la foto. Comprueba la conexión y vuelve a probar.',
+			);
+		} finally {
+			textoFoto.textContent = texto;
+			cambiarFoto.removeAttribute('aria-disabled');
+		}
+	});
+
+	// "Editar mi carta": al guardar cambian su carta grande y la de la carpeta
 	if (yo) {
-		void montarAcabados({
+		montarEditarCarta({
+			yo,
+			total,
+			guardada: () => {
+				const carta = datosCarta(yo);
+				const mini = minis.get(yo.id);
+				if (mini) {
+					const li = mini.closest('li')!;
+					mini.dataset.tipo = carta.tipo;
+					li.dataset.tipo = carta.tipo;
+					li.querySelector('[data-c-ps]')!.textContent = String(carta.ps);
+					li.querySelector('[data-c-tipo]')!.replaceChildren(energia(carta.tipo));
+				}
+				if (actual === yo) pintarCromo(tarjeta, yo, total);
+				else seleccionar(yo.id, true);
+			},
+		});
+	}
+
+	// "Tu carta": las versiones que ha conseguido y cuál luce
+	if (yo) {
+		const acabadosListos = montarAcabados({
 			yo,
 			probar: (acabado) => {
 				if (actual !== yo) seleccionar(yo.id, true);
@@ -1165,6 +1328,21 @@ const simbolo = imagenTema('cartas', 'simbolo');
 				}
 				if (actual === yo) pintarCromo(tarjeta, yo, total);
 			},
+		});
+		// "Pegatinas": las nuevas se enseñan después del sobre, para que no salgan las dos cosas a la vez
+		const pegatinasListas = montarPegatinas({
+			campeon: yo.campeon,
+			puestas: (huecos) => {
+				yo.pegatinas = huecos;
+				const mini = minis.get(yo.id);
+				if (mini) pintarPegatinas(mini, yo);
+				if (actual !== yo) seleccionar(yo.id);
+				else pintarPegatinas(tarjeta, yo);
+			},
+		});
+		void Promise.all([pegatinasListas, acabadosListos]).then(([refrescar]) => {
+			refrescarPegatinas = refrescar;
+			return refrescar();
 		});
 	}
 </script>

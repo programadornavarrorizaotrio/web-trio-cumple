@@ -40,8 +40,6 @@ const estiloEnergias = energias
 			<span data-c-tipo-icono class="tipo-icono"></span>
 		</div>
 
-		<p class="subtitulo-ex">Cumpleañero · 4ª edición</p>
-
 		<!-- Ilustración -->
 		<div class="ilustracion">
 			<img data-c-foto alt="" hidden />
@@ -77,7 +75,7 @@ const estiloEnergias = energias
 		<!-- Pie: ilustrador, reglamento, colección, número y texto de la entrada -->
 		<div class="pie">
 			<div class="pie-izquierda">
-				<p class="ilustrador">Ilus. Trio Feliz</p>
+				<p data-c-ilustrador class="ilustrador">Ilus. Trio Feliz</p>
 				<p class="coleccion">
 					<span class="caja">J</span><span class="caja">TF4<small>ES</small></span>
 					<span data-c-numero class="numero"></span>
@@ -85,7 +83,7 @@ const estiloEnergias = energias
 				</p>
 			</div>
 			<p data-c-frase class="entrada"></p>
-			<p class="regla-ex"><b>Regla de los cumpleañeros ex</b> Cuando un cumpleañero ex se va a dormir, cada invitado coge 2 chupitos de Premio.</p>
+			<p class="regla-ex"><b data-c-regla>Regla de los cumpleañeros ex</b> <span data-c-regla-texto>Cuando un cumpleañero ex se va a dormir, cada invitado coge 2 chupitos de Premio.</span></p>
 		</div>
 	</div>
 	<p class="derechos">©2027 Trio Feliz</p>
@@ -295,6 +293,10 @@ const estiloEnergias = energias
 	}
 	.ataque-nombre {
 		flex: 1;
+		/* En una línea: si no cabe, pintarCromo() baja la letra */
+		min-width: 0;
+		overflow: hidden;
+		white-space: nowrap;
 		font-size: 4.9cqw;
 		font-weight: 700;
 		letter-spacing: -0.01em;
@@ -436,15 +438,6 @@ const estiloEnergias = energias
 		paint-order: stroke fill;
 		text-shadow: 0 0.4cqw 0 rgb(0 0 0 / 0.35);
 	}
-	.subtitulo-ex {
-		display: none;
-		top: 7.3cqw;
-		left: 17cqw;
-		font-size: 1.9cqw;
-		font-style: italic;
-		font-weight: 600;
-		color: rgb(0 0 0 / 0.65);
-	}
 	.regla-ex {
 		display: none;
 		max-width: 40cqw;
@@ -459,9 +452,6 @@ const estiloEnergias = energias
 	.regla-ex b {
 		display: block;
 		font-size: 1.75cqw;
-	}
-	.cromo.es-especial .subtitulo-ex {
-		display: block;
 	}
 	.cromo.es-especial .regla-ex {
 		display: block;
@@ -527,9 +517,16 @@ const estiloEnergias = energias
 		color: #fff;
 		text-shadow: 0 0.25cqw 0.6cqw rgb(0 0 0 / 0.85);
 	}
-	.cromo.es-especial .subtitulo-ex {
-		color: rgb(255 255 255 / 0.85);
-		text-shadow: 0 0.25cqw 0.6cqw rgb(0 0 0 / 0.85);
+	/* Nombre de los cumpleañeros: dorado con borde negro */
+	.cromo.es-especial .nombre {
+		color: #f7c948;
+		-webkit-text-stroke: 0.55cqw #1d1d1f;
+		paint-order: stroke fill;
+	}
+	/* Y el «ex» al revés: negro con borde dorado */
+	.cromo.es-especial .marca-ex {
+		color: #1d1d1f;
+		-webkit-text-stroke: 0.55cqw #f7c948;
 	}
 	.cromo.es-especial .habilidad-nombre {
 		color: #ff6b6b;

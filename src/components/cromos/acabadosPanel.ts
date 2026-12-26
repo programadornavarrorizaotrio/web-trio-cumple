@@ -1,8 +1,33 @@
 // Rellena "Tu carta" (Acabados.astro): la colección de acabados, el sobre de los nuevos y la palabra secreta.
-import { ACABADOS, acabadosVistos, decirPalabra, misAcabados, ponerAcabado, type AcabadoId, type CasillaAcabado } from './acabados';
+import { ACABADOS, acabadosVistos, decirPalabra, esNavidad, misAcabados, ponerAcabado, type AcabadoId, type CasillaAcabado } from './acabados';
 import { inicial } from './pintar';
 import { abrirSobre } from './sobre';
 import type { Cromo } from './tipos';
+import fiesta from '../../data/fiesta.json';
+import { estadoFotos } from '../fotos/ventana';
+import { ABREN } from '../juegos/apertura';
+import { ligaCerrada } from '../juegos/liga';
+
+// El orden de la colección (el de `acabados.orden` en la base): así se sabe qué secreta es cada casilla tapada
+const ORDEN = Object.keys(ACABADOS) as AcabadoId[];
+const diaAbre = (iso: string) => new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' }).format(new Date(iso));
+
+/** Por qué una carta no se puede conseguir ahora mismo (su sección aún no ha abierto o ya cerró), o null si se puede */
+function bloqueo(id: AcabadoId | undefined): string | null {
+	const ligaAntes = Date.now() < new Date(ABREN).getTime();
+	if (id === 'flash') {
+		const estado = estadoFotos(fiesta.fotos);
+		if (estado === 'proximamente') return `Tiene que ver con Tuenti, que abre el ${diaAbre(`${fiesta.fotos.abiertasDesde}T12:00:00+01:00`)}.`;
+		if (estado !== 'abierto') return 'Tenía que ver con Tuenti, que ya ha cerrado.';
+	}
+	if (id === 'ludopata' || id === 'n67') {
+		if (ligaAntes) return `Tiene que ver con la liga de juegos, que empieza el ${diaAbre(ABREN)}.`;
+		if (ligaCerrada()) return 'Tenía que ver con la liga de juegos, que ya ha terminado.';
+	}
+	if (id === 'navidad' && !esNavidad()) return 'Solo se podía conseguir el día de Navidad.';
+	if ((id === 'holo' || id === 'arcoiris' || id === 'dorado') && ligaAntes) return `La liga empieza el ${diaAbre(ABREN)}.`;
+	return null;
+}
 
 interface Opciones {
 	/** El cromo del propio invitado */
@@ -101,12 +126,18 @@ export async function montarAcabados({ yo, probar, puesto }: Opciones) {
 		$('[data-ac-cuenta]').textContent = `${conseguidas} de ${casillas.length}`;
 		lista.replaceChildren(
 			casilla('Normal', muestra(null), () => ver(null), true),
-			...casillas.map((c) => {
-				if (c.oculto)
+			...casillas.map((c, i) => {
+				if (c.oculto) {
+					// Secreta: si ahora mismo no se puede conseguir, con candado y una pista de por qué
+					const motivo = bloqueo(ORDEN[i]);
+					if (motivo)
+						return casilla('???', el('span', 'muestra muestra-falta', '🔒'), () => verFalta(`Esta todavía no se puede conseguir. ${motivo}`), false, 'Carta secreta bloqueada');
 					return casilla('???', el('span', 'muestra muestra-falta', '?'), () => verFalta('Nadie sabe cómo se consigue. O eso dicen.'), false, 'Carta secreta sin descubrir');
+				}
 				const { titulo } = ACABADOS[c.id];
 				if (c.conseguido) return casilla(titulo, muestra(c.id), () => ver(c.id), true);
-				return casilla(titulo, el('span', 'muestra muestra-falta', '🔒'), () => verFalta(`${titulo}: llega a ${c.rango} en la liga (${c.desde} LP).`), false, `${titulo}, sin conseguir`);
+				const motivo = bloqueo(c.id);
+				return casilla(titulo, el('span', 'muestra muestra-falta', '🔒'), () => verFalta(`${titulo}: llega a ${c.rango} en la liga (${c.desde} LP).${motivo ? ` ${motivo}` : ''}`), false, `${titulo}, sin conseguir`);
 			}),
 		);
 		const indice = llevado === null ? 0 : casillas.findIndex((c) => !c.oculto && c.id === llevado) + 1;

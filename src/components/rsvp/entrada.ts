@@ -235,13 +235,14 @@ function entrada(ctx: Ctx, d: DatosEntrada) {
 	ctx.fillText(nombre, izq, TY + 390);
 
 	// Datos
-	const filas: [string, string][] = [
+	// Sin «Contigo» mientras no se pregunte por acompañantes (llega vacío)
+	const filas = ([
 		['CUÁNDO', d.fecha],
 		['LLEGADA', `Desde las ${d.llegada}`],
 		['DÓNDE', d.lugar],
 		['CONTIGO', d.contigo],
 		['ALERGIAS', d.alergias],
-	];
+	] as [string, string][]).filter(([, valor]) => valor);
 	let y = TY + 500;
 	for (const [etiqueta, valor] of filas) {
 		fuente(ctx, 900, 24);

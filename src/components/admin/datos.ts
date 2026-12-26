@@ -4,6 +4,7 @@ import { rpcConClave } from '../../lib/rpc';
 import type { EquipoId } from '../juegos/liga';
 import type { AcabadoId } from '../cromos/acabados';
 import type { FichaTrio, Persona } from '../trio/fichas';
+import type { Recuerdo } from '../fotos/recuerdos';
 
 export interface Resumen {
 	invitados: number;
@@ -27,6 +28,8 @@ export interface InvitadoAdmin {
 	frase: string | null;
 	/** Ruta de su foto en el bucket `cromos` (ver `urlFoto`), o null */
 	foto: string | null;
+	/** Le hemos dejado cambiar la foto después de registrarse (las cartas ex pueden siempre) */
+	puedeCambiarFoto: boolean;
 	rol: 'invitado' | 'admin';
 	especial: boolean;
 	visible: boolean;
@@ -86,6 +89,10 @@ export const nuevoMovil = (invitadoId: string) => rpcConClave<void>('admin_nuevo
 
 /** Quita la foto de su cromo (vuelve a la inicial). Error: 'no-existe'. */
 export const quitarFoto = (invitadoId: string) => rpcConClave<void>('admin_quitar_foto', { invitado_id: invitadoId });
+
+/** Deja (o deja de dejar) que cambie la foto de su cromo desde Participantes. Error: 'no-existe'. */
+export const permitirFoto = (invitadoId: string, permitir: boolean) =>
+	rpcConClave<void>('admin_permitir_foto', { invitado_id: invitadoId, permitir });
 
 /** Errores: 'datos', 'sin-equipo'. */
 export const ajustarPuntos = (invitadoId: string, puntos: number, motivo: string) =>
@@ -148,7 +155,19 @@ export const ranaCallar = (mensaje: number) => rpcConClave<void>('admin_rana_cal
 export interface AcabadosAdmin {
 	/** La palabra secreta del álbum, o null si no hay */
 	palabra: string | null;
-	conseguidos: { id: AcabadoId; cuantos: number }[];
+	/** Por acabado, en el orden de la colección. Sin contar a los admins (los tienen todos). */
+	conseguidos: { id: AcabadoId; cuantos: number; quienes: QuienTieneAcabado[] }[];
+}
+
+export interface QuienTieneAcabado {
+	nombre: string;
+	apodo: string | null;
+	/** Ya ha abierto el sobre */
+	visto: boolean;
+	/** Lo lleva puesto en el álbum */
+	puesto: boolean;
+	/** Cuándo lo consiguió (ISO) */
+	en: string;
 }
 
 export const acabados = () => rpcConClave<AcabadosAdmin>('admin_acabados');
@@ -201,6 +220,11 @@ export const cancionAnadida = (cancion: number, anadida: boolean) => rpcConClave
 export const juegoVisible = (juego: number, visible: boolean) => rpcConClave<void>('admin_juego_visible', { juego, visible });
 
 /** Mensaje para los errores de las RPC */
+// ── Recuerdos (supabase/migrations/…_recuerdos.sql) ──
+/** Guarda los textos de una edición anterior y devuelve cómo han quedado. Error: 'datos'. */
+export const guardarRecuerdo = (r: Recuerdo) =>
+	rpcConClave<Recuerdo>('admin_guardar_recuerdo', { edicion: r.edicion, fecha: r.fecha, lugar: r.lugar, lema: r.lema, datos: r.datos });
+
 export function mensajeError(e: unknown): string {
 	const codigo = e instanceof Error ? e.message : '';
 	const mensajes: Record<string, string> = {
@@ -216,6 +240,11 @@ export function mensajeError(e: unknown): string {
 		foto: 'La foto no se ha podido subir. Inténtalo otra vez.',
 		'foto-tipo': 'Esa foto no vale. Prueba con otra (JPG o PNG).',
 		demasiados: 'Demasiadas fotos seguidas: espera un rato.',
+		'dato-a-medias': 'A un dato curioso le falta la cifra o el texto.',
 	};
 	return mensajes[codigo] ?? 'No se ha podido hacer. Comprueba la conexión e inténtalo otra vez.';
 }
+
+// ── Enlace de invitar a la lista de Spotify (supabase/migrations/…_spotify_invitacion.sql) ──
+/** Vacío: lo quita y vuelve el de la web. Error: 'datos' (no es un enlace de Spotify). */
+export const guardarInvitacionSpotify = (enlace: string) => rpcConClave<void>('admin_guardar_spotify_invitacion', { enlace });

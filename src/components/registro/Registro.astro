@@ -9,6 +9,7 @@ import Cromo from '../cromos/Cromo.astro';
 import EscudoTrio from './EscudoTrio.astro';
 import Sobre from '../cromos/Sobre.astro';
 import FotosDemo from '../cromos/FotosDemo.astro';
+import Encuadre from '../cromos/Encuadre.astro';
 import { EXIGIR_REGISTRO } from './sesion';
 import { MIN_CONTRASENA, PIN_DEMO } from './datos';
 // Detrás de la ventanilla, con gafas y sin ganas de trabajar (el resto de poses son las de la mascota)
@@ -36,6 +37,7 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 
 <FotosDemo />
 <Sobre />
+<Encuadre />
 
 <div data-registro data-ranas={JSON.stringify(ranas)} class="sepe mx-auto w-full max-w-md">
 	{
@@ -206,7 +208,7 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 				</label>
 				<button type="button" data-quitar-foto hidden class="volver">Quitar</button>
 			</div>
-			<p class="nota">Saldrá en su cromo. Se recorta sola: mire cómo queda en la vista previa.</p>
+			<p class="nota">Saldrá en su cromo. Al elegirla podrá encuadrarla a su gusto.</p>
 
 			<label class="jura">
 				<input type="checkbox" required />
@@ -275,6 +277,22 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 			<p class="nota centrada">Y no olvide confirmar si viene en la portada: hay plazo.</p>
 		</div>
 	</section>
+
+	<!-- Premio para quien se registra en el puesto 67 (premio_67 en …_registro_67.sql) -->
+	<dialog data-premio67 class="premio67" aria-labelledby="premio67-titulo">
+		<div data-premio67-lluvia class="premio67-lluvia" aria-hidden="true"></div>
+		<div class="premio67-papel">
+			<p class="papel-cab">Resolución extraordinaria</p>
+			<span class="premio67-sello" aria-hidden="true">Registro<strong>Nº 67</strong></span>
+			<h2 id="premio67-titulo" class="premio67-titulo">Es usted el registro número 67</h2>
+			<p class="premio67-texto">
+				Six seven. Esto no había pasado nunca en esta ventanilla. Se le concede el acabado de carta{' '}
+				<strong>«Registro 67»</strong>, que solo tiene una persona, y su cromo pasa a ser <strong>ex</strong>, como el de
+				los cumpleañeros: puede cambiar la foto cuando quiera desde Participantes.
+			</p>
+			<button type="button" data-premio67-cerrar class="boton">🫴 Six seven</button>
+		</div>
+	</dialog>
 </div>
 
 <style>
@@ -1051,6 +1069,92 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 			transform: translate(2px, 2px);
 		}
 	}
+	/* Premio del registro 67 */
+	.premio67 {
+		max-width: none;
+		max-height: none;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		border: 0;
+		padding: 1rem;
+		background: transparent;
+		overflow: hidden;
+	}
+	.premio67[open] {
+		display: grid;
+		place-items: center;
+	}
+	.premio67::backdrop {
+		background: rgb(10 20 40 / 0.78);
+	}
+	.premio67-lluvia {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+	}
+	.premio67-lluvia :global(span) {
+		position: absolute;
+		top: -3rem;
+		font-weight: 900;
+		color: #e9c14d;
+		text-shadow: 0 2px 0 #0006;
+		animation: premio67-cae linear both;
+	}
+	.premio67-papel {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		gap: 0.6rem;
+		width: min(100%, 22rem);
+		border-radius: 0.4rem;
+		background: var(--papel);
+		padding: 1.1rem 1rem 1rem;
+		color: var(--tinta-sepe);
+		box-shadow: 0 18px 40px #0008;
+		animation: sepe-entra 0.35s ease-out;
+	}
+	.premio67-sello {
+		align-self: center;
+		display: grid;
+		justify-items: center;
+		margin: 0.4rem 0 1rem;
+		rotate: -10deg;
+		font-family: 'Archivo Variable', Arial, sans-serif;
+		border: 6px double #c8102e;
+		border-radius: 0.6rem;
+		padding: 0.2rem 1rem 0.1rem;
+		font-size: 0.9rem;
+		font-weight: 700;
+		letter-spacing: 0.3em;
+		text-transform: uppercase;
+		color: #c8102e;
+		mix-blend-mode: multiply;
+		animation: sepe-estampa 0.45s cubic-bezier(0.2, 1.6, 0.5, 1) 0.3s both;
+	}
+	.premio67-sello strong {
+		font-size: 3.4rem;
+		line-height: 1;
+		letter-spacing: 0.02em;
+	}
+	.premio67-titulo {
+		font-family: 'Archivo Variable', Arial, sans-serif;
+		text-align: center;
+		font-size: 1.25rem;
+		font-weight: 800;
+		line-height: 1.15;
+		color: var(--azul);
+	}
+	.premio67-texto {
+		text-align: center;
+		font-size: 0.9rem;
+		line-height: 1.4;
+	}
+	@keyframes premio67-cae {
+		to {
+			transform: translateY(calc(100dvh + 6rem)) rotate(var(--giro, 0deg));
+		}
+	}
 	@keyframes sepe-estampa {
 		from {
 			opacity: 0;
@@ -1100,7 +1204,6 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 		entrarConCodigo,
 		entrarConContrasena,
 		ponerContrasena,
-		prepararFoto,
 		registrar,
 		subirFoto,
 		type Coincidencia,
@@ -1109,7 +1212,9 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 	import { guardarSesion, leerSesion } from './sesion';
 	import { obtenerAlbum, conFoto } from '../cromos/datos';
 	import { abrirSobre } from '../cromos/sobre';
+	import { premio67 } from '../cromos/acabados';
 	import { pintarCromo } from '../cromos/pintar';
+	import { encuadrar } from '../cromos/encuadre';
 	import type { Cromo } from '../cromos/tipos';
 
 	// Ya registrado en este dispositivo: directo a la fiesta
@@ -1363,16 +1468,20 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 	const campoImpreso = (n: string) => formImpreso.elements.namedItem(n) as HTMLInputElement;
 
 	/** `animar` solo al abrir el impreso: al escribir se repinta sin relanzar la entrada (si no, parpadea) */
-	function pintarPrevia(animar = false) {
-		if (!elegido) return;
-		pintarCromo(previa, {
+	function cromoPrevia(): Cromo | null {
+		if (!elegido) return null;
+		return {
 			id: elegido.id,
 			numero: 67,
 			nombre: elegido.nombre,
 			apodo: campoImpreso('apodo').value.trim() || 'Tu alias',
 			frase: campoImpreso('frase').value.trim() || null,
 			foto: fotoUrl,
-		}, undefined, { animar });
+		};
+	}
+	function pintarPrevia(animar = false) {
+		const cromo = cromoPrevia();
+		if (cromo) pintarCromo(previa, cromo, undefined, { animar });
 	}
 
 	// ── Fotografía de carnet ──
@@ -1395,9 +1504,13 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 	campoFoto.addEventListener('change', async () => {
 		const archivo = campoFoto.files?.[0];
 		if (!archivo) return;
-		$('[data-foto-texto]').textContent = 'Revelando…';
+		const cromo = cromoPrevia();
+		if (!cromo) return;
 		try {
-			const blob = await prepararFoto(archivo);
+			const blob = await encuadrar(archivo, cromo);
+			// Vacío, para poder volver a elegir el mismo archivo. Si cancela el encuadre, se queda la foto que tuviera
+			campoFoto.value = '';
+			if (!blob) return;
 			if (fotoUrl) URL.revokeObjectURL(fotoUrl);
 			fotoBlob = blob;
 			fotoUrl = URL.createObjectURL(blob);
@@ -1467,6 +1580,9 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 			void habla('aprobado', '¡Tramitado! Ha quedado usted dado de alta en el Trío Feliz.');
 			await sellar(formImpreso, true);
 			await entregar(final, fotoPerdida);
+			void premio67()
+				.then((si) => (si ? celebrar67() : undefined))
+				.catch(() => {});
 		} catch (e) {
 			const codigo = e instanceof Error ? e.message : '';
 			error.textContent =
@@ -1549,6 +1665,29 @@ const hoy = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short' }).format(new 
 	});
 
 	// ───── Entrega del carnet y sobre ─────
+	// El registro número 67: sellazo, lluvia de 67 y la funcionaria fuera de sí
+	async function celebrar67() {
+		await esperar(1400);
+		const dialogo = $<HTMLDialogElement>('[data-premio67]');
+		const lluvia = $('[data-premio67-lluvia]');
+		lluvia.replaceChildren();
+		if (!reducido()) {
+			for (let i = 0; i < 40; i++) {
+				const n = document.createElement('span');
+				n.textContent = i % 5 ? '67' : '🫴';
+				n.style.cssText = `left:${Math.random() * 96}%;font-size:${1 + Math.random() * 1.8}rem;animation-duration:${2.6 + Math.random() * 2.4}s;animation-delay:${Math.random() * 2.5}s;--giro:${Math.round(Math.random() * 120 - 60)}deg`;
+				lluvia.append(n);
+			}
+		}
+		dialogo.showModal();
+		raiz.classList.remove('temblor');
+		void raiz.offsetWidth;
+		raiz.classList.add('temblor');
+		vibrar([67, 40, 67, 40, 200]);
+		void habla('aprobado', '¡¿El 67?! Six seven. Voy a llamar a mi superior, esto no me había pasado nunca.');
+		$('[data-premio67-cerrar]').addEventListener('click', () => dialogo.close(), { once: true });
+	}
+
 	async function entregar(cromo: Cromo, fotoPerdida = false) {
 		const propio = conFoto(cromo);
 		tramite('entrega');

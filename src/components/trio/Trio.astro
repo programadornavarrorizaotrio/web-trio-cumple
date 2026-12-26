@@ -359,16 +359,28 @@ const fondos = await Promise.all(
 		width: 100%;
 		height: auto;
 	}
+	/* Onda: sale por debajo del nenúfar (detrás de la hoja), como en el agua de verdad. Ocupa la elipse de la hoja
+	   (viewBox 120×50: de y=12 a y=50). Dos anillos (::before y ::after), el segundo un poco después. */
 	.onda {
 		position: absolute;
-		left: 0;
-		right: 0;
-		bottom: 0.15rem;
-		height: 1rem;
-		border: 2px solid rgb(255 255 255 / 0.8);
-		border-radius: 50%;
-		opacity: 0;
+		z-index: -1;
+		left: 2%;
+		right: 2%;
+		top: 22%;
+		bottom: 0;
 		pointer-events: none;
+	}
+	.onda::before,
+	.onda::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border: 1.5px solid rgb(220 255 250 / 0.55);
+		border-radius: 50%;
+		box-shadow:
+			0 0 0.4rem rgb(220 255 250 / 0.25),
+			inset 0 0 0.4rem rgb(220 255 250 / 0.2);
+		opacity: 0;
 	}
 	.mece {
 		position: relative;
@@ -855,15 +867,21 @@ const fondos = await Promise.all(
 			--giro: -5deg;
 			animation: salto 1.1s both;
 		}
-		.fase[data-anim].dentro .rana-sitio .onda {
-			animation: onda 1.3s ease-out 0.85s;
+		.fase[data-anim].dentro .rana-sitio .onda::before {
+			animation: onda 1.6s ease-out 0.85s;
+		}
+		.fase[data-anim].dentro .rana-sitio .onda::after {
+			animation: onda 1.6s ease-out 1.2s;
 		}
 		.fase[data-anim].dentro .entra {
 			transform-origin: 50% 100%;
 			animation: cae 0.55s both var(--cae);
 		}
-		.fase[data-anim].dentro .chibi .onda {
-			animation: onda 1.3s ease-out calc(var(--cae) + 0.38s);
+		.fase[data-anim].dentro .chibi .onda::before {
+			animation: onda 1.6s ease-out calc(var(--cae) + 0.38s);
+		}
+		.fase[data-anim].dentro .chibi .onda::after {
+			animation: onda 1.6s ease-out calc(var(--cae) + 0.73s);
 		}
 		.dialogo:not([hidden]) {
 			animation: sale 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
@@ -921,12 +939,12 @@ const fondos = await Promise.all(
 	}
 	@keyframes onda {
 		0% {
-			opacity: 0.9;
-			transform: scale(0.6);
+			opacity: 1;
+			transform: scale(0.95);
 		}
 		100% {
 			opacity: 0;
-			transform: scale(1.7);
+			transform: scale(1.55, 1.45);
 		}
 	}
 	@keyframes reflejos {

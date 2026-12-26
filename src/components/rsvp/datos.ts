@@ -7,6 +7,10 @@ export interface Asistencia {
 
 import { rpcConClave, usaBD } from '../../lib/rpc';
 
+/** Si se pregunta por acompañantes. De momento no: la parte de las ranitas y la línea «Contigo» de la entrada no
+ *  salen, y se guarda el número que ya tuviera cada uno (0 si nunca lo dijo). Para activarlo, ponerlo a true. */
+export const ACOMPANANTES_ACTIVOS = false;
+
 const CLAVE_DEMO = 'trio-demo-asistencia';
 
 // RPC `get_invitado(clave)` (su campo `asistencia`). Sin registro en la BD, la de ejemplo del navegador.

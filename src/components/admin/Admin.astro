@@ -5,6 +5,9 @@ import Button from '../common/Button.astro';
 import AdminFicha from './AdminFicha.astro';
 import AdminRana from './AdminRana.astro';
 import AdminPropuestas from './AdminPropuestas.astro';
+import AdminRecuerdos from './AdminRecuerdos.astro';
+// Para las muestras de «Quién tiene cada carta»
+import '../cromos/acabados.css';
 
 // Barra de abajo. El Wordle, los ajustes y el PIN van dentro de Liga: se tocan poco.
 const pestanas = [
@@ -48,6 +51,14 @@ const campo =
 					<span class="min-w-0 flex-1">
 						<span class="block text-lg font-black leading-tight">Propuestas</span>
 						<span class="mt-0.5 block text-xs font-bold text-tinta-suave">Canciones para meter en la lista y juegos para la fiesta</span>
+					</span>
+					<span class="text-xl text-tinta-suave" aria-hidden="true">›</span>
+				</button>
+				<button type="button" data-ir="recuerdos" class="col-span-2 flex items-center gap-4 rounded-xl border-2 border-granate/15 bg-white p-4 text-left text-granate shadow-chapa active:translate-y-0.5">
+					<span class="text-3xl" aria-hidden="true">📼</span>
+					<span class="min-w-0 flex-1">
+						<span class="block text-lg font-black leading-tight">Recuerdos</span>
+						<span class="mt-0.5 block text-xs font-bold text-tinta-suave">Fecha, lugar, lema y datos curiosos de las ediciones anteriores</span>
 					</span>
 					<span class="text-xl text-tinta-suave" aria-hidden="true">›</span>
 				</button>
@@ -112,11 +123,15 @@ const campo =
 				<p class="text-sm text-tinta-suave">La rana insinúa en Participantes que hay algo oculto, y quien le diga la palabra se lleva la carta Fantasma. Da igual mayúsculas y tildes, y si se quedan cerca les dice «casi…». Sin palabra, la rana no sale.</p>
 				<input name="palabra" maxlength="40" autocomplete="off" placeholder="Sin palabra: no se puede conseguir" class={campo} />
 				<Button type="submit" class="w-full">Guardar palabra</Button>
-				<div>
-					<p class="text-sm font-bold">Quién tiene cada carta</p>
-					<ul data-lista-acabados class="mt-1.5 flex flex-wrap gap-1.5"></ul>
-				</div>
 			</form>
+
+			<!-- Quién tiene cada acabado: un chip por carta para filtrar y, debajo, la carta con sus dueños -->
+			<div class="rounded-xl bg-white p-4 shadow-chapa">
+				<h3 class="text-lg text-granate">Quién tiene cada carta</h3>
+				<p class="mt-1 text-sm text-tinta-suave">Sin contar a los admins, que las tienen todas. <span class="ad-sin-abrir">•</span> aún no ha abierto el sobre · ★ la lleva puesta.</p>
+				<div data-filtro-acabados class="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1"></div>
+				<ul data-lista-acabados class="mt-3 space-y-3"></ul>
+			</div>
 
 			<form data-form-ajustes class="space-y-4 rounded-xl bg-white p-4 shadow-chapa">
 				<h3 class="text-lg text-granate">Ajustes de la liga</h3>
@@ -145,9 +160,10 @@ const campo =
 		<!-- Rana: lo que dice la mascota en la web -->
 		<AdminRana />
 
-		<!-- Mi ficha y Propuestas: se abren desde Inicio -->
+		<!-- Mi ficha, Propuestas y Recuerdos: se abren desde Inicio -->
 		<AdminFicha />
 		<AdminPropuestas />
+		<AdminRecuerdos />
 
 		<!-- Barra de abajo, al alcance del pulgar -->
 		<nav class="fixed inset-x-0 bottom-0 z-20 border-t-2 border-granate/15 bg-crema/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label="Secciones del admin">
@@ -215,6 +231,12 @@ const campo =
 				<Button type="button" data-quitar-foto variante="borde" class="w-full text-granate">Quitar foto</Button>
 			</div>
 
+			<div data-ficha-permiso-foto class="space-y-2 border-t-2 border-granate/15 pt-4">
+				<h4 class="font-bold text-granate">Cambiar su foto</h4>
+				<p data-permiso-foto-texto class="text-xs text-tinta-suave"></p>
+				<Button type="button" data-permitir-foto variante="borde" class="w-full text-granate">Dejar que cambie su foto</Button>
+			</div>
+
 			<div data-ficha-movil class="space-y-2 border-t-2 border-granate/15 pt-4">
 				<h4 class="font-bold text-granate">Nuevo móvil</h4>
 				<p class="text-xs text-tinta-suave">Cierra su sesión y borra su contraseña para que se vuelva a registrar (olvidó la contraseña, perdió el móvil o se registró otro por él). Conserva asistencia, equipo y puntos.</p>
@@ -233,7 +255,8 @@ const campo =
 	import { montarFicha } from './ficha';
 	import { montarRana } from './rana';
 	import { montarPropuestas } from './propuestas';
-	import { ACABADOS } from '../cromos/acabados';
+	import { montarRecuerdos } from './recuerdos';
+	import { ACABADOS, type AcabadoId } from '../cromos/acabados';
 	import type { InvitadoAdmin } from './datos';
 
 	const raiz = document.querySelector<HTMLElement>('[data-admin]')!;
@@ -273,6 +296,7 @@ const campo =
 	const rana = montarRana(raiz, { avisar, accion });
 	const miFicha = montarFicha(raiz, { accion });
 	const propuestas = montarPropuestas(raiz, { accion });
+	const recuerdos = montarRecuerdos(raiz, { accion });
 
 	// ── Pestañas ──
 	const cargadas = new Set<string>();
@@ -286,10 +310,11 @@ const campo =
 		rana: () => rana.pintar(),
 		ficha: () => miFicha.pintar(),
 		propuestas: () => propuestas.pintar(),
+		recuerdos: () => recuerdos.pintar(),
 	};
 	async function abrir(id: string) {
-		// "Mi ficha" y "Propuestas" no tienen pestaña: cuelgan de Inicio
-		const pestana = id === 'ficha' || id === 'propuestas' ? 'inicio' : id;
+		// "Mi ficha", "Propuestas" y "Recuerdos" no tienen pestaña: cuelgan de Inicio
+		const pestana = ['ficha', 'propuestas', 'recuerdos'].includes(id) ? 'inicio' : id;
 		raiz.querySelectorAll<HTMLButtonElement>('[data-pestana]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pestana === pestana)));
 		raiz.querySelectorAll<HTMLElement>('[data-vista]').forEach((v) => (v.hidden = v.dataset.vista !== id));
 		// Al principio de la sección, sin que la tape la cabecera fija
@@ -359,7 +384,7 @@ const campo =
 					const punto = el('span', 'mr-2 inline-block rounded-full');
 					Object.assign(punto.style, { background: equipoPorId(e.equipo).color, width: '0.75rem', height: '0.75rem' });
 					nombre.append(punto, equipoPorId(e.equipo).nombre);
-					li.append(nombre, el('span', 'text-sm text-tinta-suave', `${e.puntos} LP · ${e.miembros} ${e.miembros === 1 ? 'jugador' : 'jugadores'}`));
+					li.append(nombre, el('span', 'text-sm text-tinta-suave', `${e.puntos.toLocaleString('es-ES')} LP de media · ${e.miembros} ${e.miembros === 1 ? 'jugador' : 'jugadores'}`));
 					return li;
 				}),
 		);
@@ -486,6 +511,12 @@ const campo =
 		const foto = urlFoto(i?.foto ?? null);
 		$('[data-ficha-foto]').hidden = !foto;
 		if (foto) $<HTMLImageElement>('[data-ficha-foto-img]').src = foto;
+		// Las cartas ex pueden siempre: no hay nada que activar
+		$('[data-ficha-permiso-foto]').hidden = !i?.registrado || i.especial;
+		$('[data-permiso-foto-texto]').textContent = i?.puedeCambiarFoto
+			? 'Ahora puede: le sale «Cambiar mi foto» debajo de su carta en Participantes, hasta que lo quites.'
+			: 'Ahora no puede. Si lo activas, le saldrá «Cambiar mi foto» debajo de su carta en Participantes.';
+		$('[data-permitir-foto]').textContent = i?.puedeCambiarFoto ? 'Ya no dejar que la cambie' : 'Dejar que cambie su foto';
 		ficha.showModal();
 	}
 
@@ -557,6 +588,24 @@ const campo =
 			await admin.quitarFoto(actual.id);
 			ficha.close();
 			avisar(`Foto de ${actual.nombre} quitada`);
+			await pintarInvitados();
+		} catch (e) {
+			errorEnFicha(e);
+		} finally {
+			boton.disabled = false;
+		}
+	});
+
+	$('[data-permitir-foto]').addEventListener('click', async (ev) => {
+		const boton = ev.currentTarget as HTMLButtonElement;
+		if (!actual) return;
+		const { id, nombre } = actual;
+		const permitir = !actual.puedeCambiarFoto;
+		boton.disabled = true;
+		try {
+			await admin.permitirFoto(id, permitir);
+			ficha.close();
+			avisar(permitir ? `${nombre} ya puede cambiar su foto` : `${nombre} ya no puede cambiar su foto`);
 			await pintarInvitados();
 		} catch (e) {
 			errorEnFicha(e);
@@ -708,12 +757,66 @@ const campo =
 	// ── Acabados y palabra secreta ──
 	const formPalabra = $<HTMLFormElement>('[data-form-palabra]');
 	const campoPalabra = formPalabra.elements.namedItem('palabra') as HTMLInputElement;
+	let filtroAcabado: AcabadoId | null = null;
+	let acabadosConseguidos: admin.AcabadosAdmin['conseguidos'] = [];
+
+	/** Carta pequeña con el acabado puesto (los estilos son los de la colección, acabados.css) */
+	function muestraAcabado(id: AcabadoId) {
+		const carta = el('span', 'ad-muestra cromo mini');
+		carta.dataset.acabado = id;
+		carta.append(el('span', 'ad-muestra-foto muestra-foto', '🐸'));
+		return carta;
+	}
+
+	function pintarListaAcabados() {
+		$('[data-filtro-acabados]').replaceChildren(
+			...[null, ...acabadosConseguidos.map((c) => c.id)].map((id) => {
+				const cuantos = id ? acabadosConseguidos.find((c) => c.id === id)!.cuantos : null;
+				const chip = el('button', 'ad-chip', id ? `${ACABADOS[id].titulo} · ${cuantos}` : 'Todas');
+				chip.type = 'button';
+				chip.setAttribute('aria-pressed', String(filtroAcabado === id));
+				chip.addEventListener('click', () => {
+					filtroAcabado = id;
+					pintarListaAcabados();
+				});
+				return chip;
+			}),
+		);
+		$('[data-lista-acabados]').replaceChildren(
+			...acabadosConseguidos
+				.filter((c) => !filtroAcabado || c.id === filtroAcabado)
+				.map((c) => {
+					const li = el('li', 'flex gap-3 rounded-lg bg-crema-oscuro p-3');
+					const info = el('div', 'min-w-0 flex-1');
+					const cabecera = el('p', 'flex items-baseline justify-between gap-2');
+					cabecera.append(el('span', 'font-bold', ACABADOS[c.id].titulo), el('span', 'shrink-0 text-sm font-bold text-granate', String(c.cuantos)));
+					info.append(cabecera);
+					if (!c.quienes.length) info.append(el('p', 'mt-1 text-sm text-tinta-suave', 'Nadie todavía.'));
+					else {
+						const nombres = el('ul', 'mt-1.5 flex flex-wrap gap-1');
+						nombres.append(
+							...c.quienes.map((q) => {
+								const chip = el('li', 'rounded-full bg-white px-2 py-0.5 text-xs font-bold');
+								chip.title = `Desde el ${new Date(q.en).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
+								if (!q.visto) chip.append(el('span', 'ad-sin-abrir', '• '));
+								chip.append(q.apodo ? `${q.nombre} (${q.apodo})` : q.nombre);
+								if (q.puesto) chip.append(' ★');
+								return chip;
+							}),
+						);
+						info.append(nombres);
+					}
+					li.append(muestraAcabado(c.id), info);
+					return li;
+				}),
+		);
+	}
+
 	async function pintarAcabados() {
 		const a = await admin.acabados();
 		campoPalabra.value = a.palabra ?? '';
-		$('[data-lista-acabados]').replaceChildren(
-			...a.conseguidos.map((c) => el('li', 'rounded-full bg-crema-oscuro px-3 py-1 text-xs font-bold', `${ACABADOS[c.id].titulo}: ${c.cuantos}`)),
-		);
+		acabadosConseguidos = a.conseguidos;
+		pintarListaAcabados();
 	}
 	formPalabra.addEventListener('submit', (ev) => {
 		ev.preventDefault();
@@ -805,5 +908,44 @@ const campo =
 		border-color: var(--color-granate);
 		background: #fdf0f1;
 		color: var(--color-granate);
+	}
+	/* «Quién tiene cada carta»: se pinta con JS, así que va en global */
+	:global(.ad-muestra) {
+		position: relative;
+		display: block;
+		flex-shrink: 0;
+		width: 3.4rem;
+		aspect-ratio: 63 / 88;
+		overflow: hidden;
+		border-radius: 0.35rem;
+		background: linear-gradient(160deg, #eceef0, #cfd2d6 45%, #e4e6e9 70%, #c6c9cd);
+		padding: 6%;
+		box-shadow: 0 2px 6px rgb(0 0 0 / 0.18);
+	}
+	:global(.ad-muestra-foto) {
+		display: grid;
+		place-items: center;
+		width: 100%;
+		height: 100%;
+		border-radius: 0.2rem;
+		background: #f8cf3f;
+		font-size: 1.3rem;
+	}
+	:global(.ad-chip) {
+		flex-shrink: 0;
+		border-radius: 9999px;
+		border: 2px solid color-mix(in srgb, var(--color-granate) 25%, transparent);
+		padding: 0.3rem 0.75rem;
+		font-size: 0.8rem;
+		font-weight: 700;
+		white-space: nowrap;
+	}
+	:global(.ad-chip[aria-pressed='true']) {
+		border-color: var(--color-granate);
+		background: var(--color-granate);
+		color: white;
+	}
+	:global(.ad-sin-abrir) {
+		color: #e3350d;
 	}
 </style>

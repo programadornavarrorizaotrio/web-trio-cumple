@@ -1,0 +1,154 @@
+---
+// "Pegatinas": las que ha encontrado el invitado y en qué sitio de su carta van. Se elige un sitio y se toca una
+// pegatina. Lo rellena `montarPegatinas()` de pegatinasPanel.ts; sin cromo propio se queda escondido.
+import './pegatinas.css';
+
+const sitios = ['Arriba', 'Izquierda', 'Derecha'];
+---
+
+<section data-pegatinas hidden class="pegs" aria-labelledby="pegatinas-titulo">
+	<div class="pegs-cabecera">
+		<h3 id="pegatinas-titulo">Pegatinas</h3>
+		<p data-pg-cuenta class="pegs-cuenta"></p>
+	</div>
+	<div class="pegs-sitios" role="group" aria-label="Sitio de la carta">
+		{
+			sitios.map((s, i) => (
+				<button type="button" data-pg-sitio={i + 1} aria-pressed="false" class="pegs-sitio">
+					<span data-pg-hueco class="pegs-hueco" />
+					{s}
+				</button>
+			))
+		}
+	</div>
+	<div class="pegs-campeon">
+		<span data-pg-medalla class="pegs-medalla"></span>
+		<p data-pg-campeon></p>
+	</div>
+	<ul data-pg-lista class="pegs-lista" aria-label="Tus pegatinas"></ul>
+	<p data-pg-texto role="status" class="pegs-texto"></p>
+</section>
+
+<style is:global>
+	.pegs {
+		margin-bottom: 1.5rem;
+		border-radius: 1rem;
+		background: #fff;
+		padding: 0.9rem 1rem 1rem;
+		box-shadow:
+			0 0 0 3px #1d1d1f,
+			0 6px 18px rgb(0 0 0 / 0.12);
+	}
+	.pegs[hidden] {
+		display: none;
+	}
+	.pegs-cabecera {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+	}
+	.pegs-cabecera h3 {
+		font-size: 1.2rem;
+		color: #e3350d;
+	}
+	.pegs-cuenta {
+		font-size: 0.85rem;
+		font-weight: 700;
+		color: #6b6b6b;
+	}
+	.pegs-sitios {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 0.5rem;
+		margin-top: 0.6rem;
+	}
+	.pegs-sitio {
+		display: grid;
+		justify-items: center;
+		gap: 0.3rem;
+		border-radius: 0.75rem;
+		background: #f3f3f3;
+		padding: 0.6rem 0.25rem 0.5rem;
+		font-size: 0.75rem;
+		font-weight: 700;
+		color: #1d1d1f;
+	}
+	.pegs-sitio[aria-pressed='true'] {
+		outline: 3px solid #e3350d;
+	}
+	.pegs-hueco {
+		display: block;
+		width: 3rem;
+		height: 3rem;
+		border-radius: 50%;
+	}
+	.pegs-hueco:empty {
+		border: 2px dashed #a5a5a5;
+	}
+	.pegs-campeon {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin-top: 0.5rem;
+		border-radius: 0.75rem;
+		background: #fff6dc;
+		padding: 0.6rem 0.75rem;
+		font-size: 0.8rem;
+		line-height: 1.3;
+		color: #1d1d1f;
+	}
+	.pegs-medalla {
+		flex: none;
+		width: 3rem;
+	}
+	.pegs-medalla.sin-ganar {
+		filter: grayscale(1);
+		opacity: 0.45;
+	}
+	.pegs-lista {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr));
+		gap: 0.6rem 0.4rem;
+		margin-top: 0.9rem;
+	}
+	.pegs-una {
+		display: grid;
+		width: 100%;
+		justify-items: center;
+		align-content: start;
+		gap: 0.25rem;
+		border-radius: 0.5rem;
+		font-size: 0.68rem;
+		font-weight: 700;
+		line-height: 1.15;
+		color: #1d1d1f;
+	}
+	.pegs-una > :first-child {
+		width: 3.25rem;
+		height: 3.25rem;
+	}
+	.pegs-una[aria-pressed='true'] > :first-child {
+		border-radius: 50%;
+		outline: 3px solid #e3350d;
+		outline-offset: 1px;
+	}
+	.pegs-una:disabled {
+		opacity: 0.6;
+	}
+	.pegs-falta {
+		display: grid;
+		place-items: center;
+		border-radius: 50%;
+		background: #dcdcdc;
+		font-size: 1.4rem;
+		font-weight: 900;
+		color: #767676;
+	}
+	.pegs-texto {
+		min-height: 2.3rem;
+		margin-top: 0.7rem;
+		font-size: 0.85rem;
+		line-height: 1.3;
+		color: #444;
+	}
+</style>

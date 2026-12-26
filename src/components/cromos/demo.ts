@@ -2,8 +2,10 @@
 // `buscar_invitados`, `registrar` y `listar_cromos`. Los registros se guardan en localStorage.
 // TODO(B): borrar este archivo cuando existan las RPC y apuntar datos.ts a src/lib/supabase.ts.
 import { acabadoDemo } from './acabados';
+import { pegatinasDemo } from './pegatinas';
 import trio from '../../data/trio.json';
 import type { Album, Cromo } from './tipos';
+import type { CartaElegida } from './tiposCarta';
 import { invitadoActual } from '../registro/sesion';
 
 interface InvitadoDemo {
@@ -116,7 +118,22 @@ export async function demoAlbum(): Promise<Album> {
 		const datos = i.cromo ?? locales[i.id];
 		if (!datos) return [];
 		const asiste = i.id === yo ? (asistenciaPropia() ?? datos.asiste ?? true) : (datos.asiste ?? true);
-		return asiste ? [{ ...aCromo(i, datos), acabado: i.id === yo ? acabadoDemo() : null }] : [];
+		return asiste ? [{ ...aCromo(i, datos), acabado: i.id === yo ? acabadoDemo() : null, pegatinas: i.id === yo ? pegatinasDemo() : null, carta: i.id === yo ? cartaDemo() : null }] : [];
 	});
 	return { cromos, total: INVITADOS.length };
+}
+
+// La carta que ha editado el invitado actual (en la base de datos sería `invitados.carta`)
+const CLAVE_CARTA = 'trio-demo-carta';
+function cartaDemo(): CartaElegida | null {
+	try {
+		return JSON.parse(localStorage.getItem(CLAVE_CARTA) ?? 'null');
+	} catch {
+		return null;
+	}
+}
+export async function demoGuardarCarta(carta: CartaElegida | null) {
+	if (carta && Object.keys(carta).length) localStorage.setItem(CLAVE_CARTA, JSON.stringify(carta));
+	else localStorage.removeItem(CLAVE_CARTA);
+	return cartaDemo();
 }

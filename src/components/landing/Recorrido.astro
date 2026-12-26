@@ -1,11 +1,17 @@
 ---
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import fiesta from '../../data/fiesta.json';
 import { mapaLugar, nombreLugar } from '../../lib/lugar';
 import saluda from '../../assets/mascota/saluda.png';
+// El 25 de diciembre saluda vestida de Papá Noel (se cambia en el navegador: la página es la misma todo el año)
+import saludaNavidad from '../../assets/mascota/saluda-navidad.png';
+// Huevo de Pascua: la rana ninja que sale del agua cada tres caídas (ver el script del final)
+import ninja from '../../assets/mascota/greninja.png';
 import reloj from '../../assets/mascota/reloj.png';
 import mapa from '../../assets/mascota/mapa.png';
 import Contador from './Contador.astro';
+
+const navidad = await getImage({ src: saludaNavidad, widths: [300, 460, 640], format: 'webp' });
 
 // La portada son TRES SECCIONES normales, una debajo de otra, con el scroll de siempre (nada de
 // páginas fijas ni scroll secuestrado):
@@ -65,7 +71,7 @@ const luciernagas = [
 				<ellipse cx="60" cy="31" rx="56" ry="19" fill="rgb(6 40 38 / 0.6)"></ellipse>
 				<path d="M60 25L115 21.5A56 20 0 1 0 115 28.5Z" fill="url(#hoja-1)" stroke="#14502f" stroke-width="1.2"></path>
 			</svg>
-			<div class="rana">
+			<div class="rana" data-navidad-src={navidad.src} data-navidad-srcset={navidad.srcSet.attribute}>
 				<div class="flota">
 					<Image
 						src={saluda}
@@ -76,7 +82,19 @@ const luciernagas = [
 						loading="eager"
 						fetchpriority="high"
 					/>
+					<Image
+						src={ninja}
+						alt=""
+						class="ninja"
+						hidden
+						widths={[360, 540, 720]}
+						sizes="(min-width: 1024px) 233px, (min-width: 640px) 203px, 166px"
+						format="webp"
+						loading="eager"
+						fetchpriority="low"
+					/>
 				</div>
+				<i class="humo" aria-hidden="true"></i>
 			</div>
 			</div>
 			<i class="onda"></i>
@@ -451,16 +469,28 @@ const luciernagas = [
 		width: 100%;
 		height: auto;
 	}
+	/* Onda: sale por debajo del nenúfar (detrás de la hoja), como en el agua de verdad. Ocupa la elipse de la hoja
+	   (viewBox 120×50: de y=12 a y=50). Dos anillos (::before y ::after), el segundo un poco después. */
 	.onda {
 		position: absolute;
-		left: 0;
-		right: 0;
-		bottom: 0.15rem;
-		height: 1rem;
-		border: 2px solid rgb(255 255 255 / 0.8);
-		border-radius: 50%;
-		opacity: 0;
+		z-index: -1;
+		left: 2%;
+		right: 2%;
+		top: 22%;
+		bottom: 0;
 		pointer-events: none;
+	}
+	.onda::before,
+	.onda::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border: 1.5px solid rgb(220 255 250 / 0.55);
+		border-radius: 50%;
+		box-shadow:
+			0 0 0.4rem rgb(220 255 250 / 0.25),
+			inset 0 0 0.4rem rgb(220 255 250 / 0.2);
+		opacity: 0;
 	}
 	.rana {
 		position: absolute;
@@ -474,6 +504,38 @@ const luciernagas = [
 		width: 100%;
 		height: auto;
 		filter: drop-shadow(0 10px 12px rgb(0 0 0 / 0.45));
+	}
+	/* Huevo de Pascua: la rana ninja ocupa el sitio de la normal. Es más ancha (bufanda y shuriken): se agranda y se
+	   corre a la izquierda para que la cabeza y los pies coincidan con los de la rana que saluda */
+	.flota {
+		position: relative;
+	}
+	.rana :global(img.ninja) {
+		position: absolute;
+		bottom: 0;
+		left: -10.5%;
+		width: 110.5%;
+		max-width: none;
+	}
+	.rana :global(img[hidden]) {
+		display: none;
+	}
+	/* Nube de humo ninja al volver a ser la de siempre */
+	.humo {
+		position: absolute;
+		left: -15%;
+		right: -15%;
+		top: 5%;
+		aspect-ratio: 1;
+		border-radius: 50%;
+		background:
+			radial-gradient(circle at 35% 40%, rgb(255 255 255 / 0.95) 0 18%, transparent 30%),
+			radial-gradient(circle at 65% 35%, rgb(255 255 255 / 0.9) 0 16%, transparent 28%),
+			radial-gradient(circle at 50% 62%, rgb(235 245 255 / 0.95) 0 22%, transparent 34%),
+			radial-gradient(circle at 28% 66%, rgb(225 238 255 / 0.85) 0 14%, transparent 26%),
+			radial-gradient(circle at 72% 64%, rgb(225 238 255 / 0.85) 0 14%, transparent 26%);
+		opacity: 0;
+		pointer-events: none;
 	}
 
 	/* Bocadillo: junto a la cabeza de la rana, en el lado donde hay sitio (.der = a su derecha) */
@@ -795,8 +857,11 @@ const luciernagas = [
 		.rec[data-anim] .fase.dentro .rana {
 			animation: salto 1.1s both;
 		}
-		.rec[data-anim] .fase.dentro .onda {
-			animation: onda 1.3s ease-out 0.85s;
+		.rec[data-anim] .fase.dentro .onda::before {
+			animation: onda 1.6s ease-out 0.85s;
+		}
+		.rec[data-anim] .fase.dentro .onda::after {
+			animation: onda 1.6s ease-out 1.2s;
 		}
 	}
 
@@ -821,12 +886,12 @@ const luciernagas = [
 	}
 	@keyframes onda {
 		0% {
-			opacity: 0.9;
-			transform: scale(0.6);
+			opacity: 1;
+			transform: scale(0.95);
 		}
 		100% {
 			opacity: 0;
-			transform: scale(1.7);
+			transform: scale(1.55, 1.45);
 		}
 	}
 	@keyframes reflejos {
@@ -882,7 +947,8 @@ const luciernagas = [
 	// ===== Huevo de Pascua: «no toques el nenúfar» =====
 	// En la primera sección la rana avisa de que no se toque el nenúfar. Si se toca, protesta (dos avisos,
 	// cada vez más nerviosa) y a la tercera se cae al agua con salpicaduras; después vuelve a subirse
-	// empapada. Cada vez que cae cambian los textos. Con «reducir movimiento» solo cambia el bocadillo.
+	// empapada. Cada vez que cae cambian los textos. A la tercera caída (y a la sexta…) sale del agua hecha una
+	// rana ninja y, con una nube de humo, vuelve a ser la de siempre. Con «reducir movimiento» solo cambia el bocadillo.
 	const huevo = rec?.querySelector<HTMLElement>('[data-huevo]');
 	if (huevo) {
 		const sitio = huevo.closest<HTMLElement>('.sitio')!;
@@ -891,6 +957,14 @@ const luciernagas = [
 		const onda = sitio.querySelector<HTMLElement>('.onda')!;
 		const gotas = [...sitio.querySelectorAll<HTMLElement>('.gotas i')];
 		const texto = sitio.querySelector<HTMLElement>('[data-huevo-texto]')!;
+		// Cada tres caídas sale del agua convertida en rana ninja y, al rato, vuelve a ser la de siempre
+		const normal = ranaEl.querySelector<HTMLImageElement>('img:not(.ninja)')!;
+		const ninja = ranaEl.querySelector<HTMLImageElement>('img.ninja')!;
+		const humo = ranaEl.querySelector<HTMLElement>('.humo')!;
+		function ponerNinja(si: boolean) {
+			ninja.hidden = !si;
+			normal.hidden = si;
+		}
 
 		const rondas = [
 			{ avisos: ['¡Eh! ¡Que no se toca!', 'Te lo advierto: una más y me caigo.'], caida: '¡NOOOO…!', vuelta: 'Ya te vale. Mira cómo me has puesto.' },
@@ -942,13 +1016,14 @@ const luciernagas = [
 
 		// Ondas y gotas donde cae
 		function salpicar() {
+			// Los anillos son ::before y ::after de .onda: dos tandas, cada vez más grandes
 			[1.8, 2.5, 3.2].forEach((fin, i) =>
 				onda.animate(
 					[
-						{ opacity: 0.9, transform: 'scale(0.6)' },
+						{ opacity: 1, transform: 'scale(0.95)' },
 						{ opacity: 0, transform: `scale(${fin})` },
 					],
-					{ duration: 1200, delay: i * 180, easing: 'ease-out' },
+					{ duration: 1200, delay: i * 180, easing: 'ease-out', pseudoElement: i % 2 ? '::after' : '::before' },
 				),
 			);
 			gotas.forEach((g, i) => {
@@ -965,21 +1040,36 @@ const luciernagas = [
 			});
 		}
 
-		/** Lo que dice al volver. La tercera vez, si es la primera que lo consigue, se lleva el acabado empapado */
-		async function despedida(r: (typeof rondas)[number], tercera: boolean) {
-			if (!tercera) return r.vuelta;
+		/** La tercera vez, si es la primera que lo consigue, se lleva el acabado empapado. Devuelve si lo ha ganado ahora */
+		async function ganaEmpapado(tercera: boolean) {
+			if (!tercera) return false;
 			try {
-				if (await tocarNenufar()) return 'Vale, tú ganas. Te he dejado un sobre en Participantes. Y ahora, aire.';
+				return await tocarNenufar();
 			} catch {
-				// sin conexión o sin registrar: se queda en la broma
+				return false; // sin conexión o sin registrar: se queda en la broma
 			}
-			return r.vuelta;
+		}
+		const SOBRE = 'Te he dejado un sobre en Participantes.';
+
+		/** Nube de humo: a mitad, la ninja vuelve a ser la rana de siempre */
+		async function deshacerNinja() {
+			const nube = humo.animate(
+				[
+					{ opacity: 0, transform: 'scale(0.3) rotate(0)' },
+					{ opacity: 1, transform: 'scale(1) rotate(25deg)', offset: 0.35 },
+					{ opacity: 0, transform: 'scale(1.5) rotate(60deg)' },
+				],
+				{ duration: 900, easing: 'ease-out' },
+			);
+			await espera(300);
+			ponerNinja(false);
+			await nube.finished;
 		}
 
-		async function caer(r: (typeof rondas)[number], tercera: boolean) {
+		async function caer(r: (typeof rondas)[number], tercera: boolean, evoluciona: boolean) {
 			ocupado = true;
 			decir(r.caida);
-			const vuelta = despedida(r, tercera);
+			const premio = ganaEmpapado(tercera);
 			hoja.animate(
 				[
 					{ transform: 'rotate(0)' },
@@ -1004,8 +1094,13 @@ const luciernagas = [
 			await caida.finished;
 			await espera(1500);
 
-			// Vuelve a subirse al nenúfar de un salto, empapada
-			decir(await vuelta, tercera ? 6500 : 3800);
+			// Vuelve a subirse al nenúfar de un salto, empapada (o hecha una ninja). Si acaba de ganar el acabado
+			// empapado, lo dice la ninja, que se queda más rato para que dé tiempo a leerlo
+			const sobre = await premio;
+			if (evoluciona) {
+				ponerNinja(true);
+				decir(`Me has tirado tantas veces al agua que he evolucionado.${sobre ? ` ${SOBRE}` : ''}`);
+			} else decir(sobre ? `${r.vuelta} ${SOBRE}` : r.vuelta, sobre ? 6500 : 3800);
 			ranaEl.animate(
 				[
 					{ transform: 'translate(0, 5rem) scale(0.8)', opacity: 0, offset: 0 },
@@ -1018,6 +1113,11 @@ const luciernagas = [
 			caida.cancel();
 			salpicar();
 			await espera(900);
+			if (evoluciona) {
+				await espera(sobre ? 5500 : 2800);
+				await deshacerNinja();
+				decir(r.vuelta, 3800);
+			}
 			ocupado = false;
 		}
 
@@ -1037,8 +1137,14 @@ const luciernagas = [
 			toques = 0;
 			ronda++;
 			const tercera = ronda === rondas.length;
-			if (quieto) void despedida(r, tercera).then((t) => decir(t, tercera ? 6500 : 3500));
-			else caer(r, tercera);
+			// Secreto: seguir tirándola después de la carta «Empapada», hasta seis veces, da la pegatina «Pesado»
+			if (ronda === rondas.length * 2) {
+				void Promise.all([ganarPegatina('pesado'), espera(quieto ? 0 : 7500)]).then(([nueva]) => {
+					if (nueva) void mostrarPegatinaNueva('pesado');
+				});
+			}
+			if (quieto) void ganaEmpapado(tercera).then((sobre) => decir(sobre ? `${r.vuelta} ${SOBRE}` : r.vuelta, sobre ? 6500 : 3500));
+			else caer(r, tercera, ronda % rondas.length === 0);
 		}
 		huevo.addEventListener('click', tocar);
 		huevo.addEventListener('keydown', (e) => {
@@ -1053,7 +1159,20 @@ const luciernagas = [
 	// móvil; cuando B4 lo conecte a la BD no hay que cambiar nada aquí). Se actualiza al cargar y cada
 	// vez que la sección 3 vuelve a verse (por si ha confirmado más abajo, en la sección de asistencia).
 	import { obtenerAsistencia } from '../rsvp/datos';
-	import { tocarNenufar } from '../cromos/acabados';
+	import { esNavidad, tocarNenufar } from '../cromos/acabados';
+	import { ganarPegatina } from '../cromos/pegatinas';
+	import { mostrarPegatinaNueva } from '../cromos/cartaNueva';
+
+	// Navidad: hoy la rana que saluda va de Papá Noel
+	if (esNavidad()) {
+		const rana = rec?.querySelector<HTMLElement>('.rana[data-navidad-src]');
+		const img = rana?.querySelector<HTMLImageElement>('img:not(.ninja)');
+		if (rana && img) {
+			img.srcset = rana.dataset.navidadSrcset!;
+			img.src = rana.dataset.navidadSrc!;
+			img.alt = 'La rana de juguete con corbata, vestida de Papá Noel con gorro, barba y un saco de regalos, que te saluda';
+		}
+	}
 
 	const f2 = rec?.querySelector<HTMLElement>('.f2');
 	async function actualizarBocadillo() {

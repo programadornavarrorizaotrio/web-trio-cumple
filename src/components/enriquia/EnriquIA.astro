@@ -4,14 +4,37 @@
 // palabra a palabra, se equivoca con gracia). Lo pone el Layout en todas las páginas salvo el registro y el admin.
 import { getImage } from 'astro:assets';
 import cara from '../../assets/enriquia/avatar.png';
+// La del modo six seven: la cara de la rana perjudicada (recortada de mascota/perjudicado.png)
+import cara67 from '../../assets/enriquia/avatar-perjudicado.png';
+// La rana entera y perjudicada: sale en el chat al entrar en el modo six seven
+import cuerpo67 from '../../assets/mascota/perjudicado.png';
+// El 25 de diciembre, vestida de Papá Noel: la normal y la perjudicada (se elige en el navegador: la página es la
+// misma todo el año)
+import caraNavidad from '../../assets/enriquia/avatar-navidad.png';
+import cara67Navidad from '../../assets/enriquia/avatar-perjudicado-navidad.png';
+import cuerpo67Navidad from '../../assets/mascota/perjudicado-navidad.png';
 import './enriquia.css';
 
 const avatar = (await getImage({ src: cara, width: 128, height: 128, format: 'webp' })).src;
+const avatar67 = (await getImage({ src: cara67, width: 128, height: 128, format: 'webp' })).src;
+const perjudicado = (await getImage({ src: cuerpo67, width: 440, format: 'webp' })).src;
+const avatarNavidad = (await getImage({ src: caraNavidad, width: 128, height: 128, format: 'webp' })).src;
+const avatar67Navidad = (await getImage({ src: cara67Navidad, width: 128, height: 128, format: 'webp' })).src;
+const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, format: 'webp' })).src;
 ---
 
-<div class="eq" data-enriquia data-avatar={avatar}>
+<div
+	class="eq"
+	data-enriquia
+	data-avatar={avatar}
+	data-avatar-malo={avatar67}
+	data-perjudicado={perjudicado}
+	data-avatar-navidad={avatarNavidad}
+	data-avatar-malo-navidad={avatar67Navidad}
+	data-perjudicado-navidad={perjudicadoNavidad}
+>
 	<p class="eq-gancho" data-eq-gancho hidden>
-		<span>¿Dudas sobre la fiesta? Pregúntame ✨</span>
+		<span>¡Me he vuelto más inteligente! Pregúntame por Pencho, Fran y Juan ✨</span>
 		<button type="button" class="eq-gancho-x" data-eq-gancho-x aria-label="Cerrar aviso">✕</button>
 	</p>
 
@@ -59,14 +82,38 @@ const avatar = (await getImage({ src: cara, width: 128, height: 128, format: 'we
 
 <script>
 	import { leerSesion } from '../registro/sesion';
-	import { alAzar, BIENVENIDA, buscarTema, NO_SE, PENSANDO, SUGERENCIAS } from './respuestas';
+	import { vomitarRana, cotillear, esNavidad } from '../cromos/acabados';
+	import {
+		alAzar,
+		BIENVENIDA,
+		EXCUSAS,
+		buscarTema,
+		COTILLA,
+		SUGERENCIAS_OTRAS,
+		trioNombrado,
+		contarSixSeven,
+		MALA_VALORACION,
+		NO_SE,
+		PENSANDO,
+		PENSANDO_MALO,
+		respuestaMala,
+		sixSevenSeguidos,
+		SUGERENCIAS,
+		SUGERENCIAS_MALAS,
+		VOMITADA,
+	} from './respuestas';
 
 	type Mensaje = { de: 'yo' | 'ia'; texto: string };
 
 	const raiz = document.querySelector<HTMLElement>('[data-enriquia]');
 	if (raiz) {
 		const $ = <T extends HTMLElement = HTMLElement>(sel: string) => raiz.querySelector<T>(sel)!;
-		const avatar = raiz.dataset.avatar!;
+		// En Navidad va de Papá Noel, y en el modo six seven, de Papá Noel perjudicado
+		const navidad = esNavidad();
+		const AVATAR = navidad ? raiz.dataset.avatarNavidad! : raiz.dataset.avatar!;
+		const AVATAR_67 = navidad ? raiz.dataset.avatarMaloNavidad! : raiz.dataset.avatarMalo!;
+		const PERJUDICADO = navidad ? raiz.dataset.perjudicadoNavidad! : raiz.dataset.perjudicado!;
+		let avatar = AVATAR;
 		const boton = $<HTMLButtonElement>('[data-eq-abrir]');
 		const panel = $('[data-eq-panel]');
 		const lista = $('[data-eq-mensajes]');
@@ -79,6 +126,16 @@ const avatar = (await getImage({ src: cara, width: 128, height: 128, format: 'we
 		const nombre = leerSesion()?.nombre.split(' ')[0] || 'crack';
 		const personalizar = (t: string) => t.replaceAll('{nombre}', nombre);
 		const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+		// Modo six seven: una vez encendido sigue en toda la pestaña, aunque se cambie de página. Solo lo apaga
+		// «Nueva conversación» (↻): refrescar la IA
+		const CLAVE_67 = 'trio-enriquia-67';
+		let modo67 = false;
+		try {
+			modo67 = sessionStorage.getItem(CLAVE_67) === '1';
+		} catch {
+			// sin almacenamiento: dura hasta cambiar de página
+		}
 		const esperar = (ms: number) => new Promise((r) => setTimeout(r, reducido ? 0 : ms));
 
 		// La conversación se guarda mientras dure la pestaña: al cambiar de página sigue ahí
@@ -155,7 +212,7 @@ const avatar = (await getImage({ src: cara, width: 128, height: 128, format: 'we
 					b.classList.add('elegido');
 					if (icono === '👎')
 						void responder(
-							alAzar([
+							modo67 ? alAzar(MALA_VALORACION) : alAzar([
 								'Lo siento. He enviado tu valoración a mis creadores. (No tengo creadores, tengo primos.)',
 								'Anotado. Me reentrenaré esta noche en la charca.',
 								'Vaya. ¿Pruebas a preguntarlo de otra forma?',
@@ -204,7 +261,8 @@ const avatar = (await getImage({ src: cara, width: 128, height: 128, format: 'we
 			frase.className = 'eq-pensando';
 			frase.innerHTML = '<i></i><i></i><i></i> ';
 			const rotulo = document.createElement('span');
-			rotulo.textContent = alAzar(PENSANDO);
+			const pensando = modo67 ? PENSANDO_MALO : PENSANDO;
+			rotulo.textContent = alAzar(pensando);
 			frase.append(rotulo);
 			p.append(frase);
 			abajo();
@@ -213,7 +271,7 @@ const avatar = (await getImage({ src: cara, width: 128, height: 128, format: 'we
 			const vueltas = 1 + Math.min(2, Math.floor(texto.length / 120));
 			for (let i = 0; i < vueltas; i++) {
 				await esperar(700 + Math.random() * 500);
-				rotulo.textContent = alAzar(PENSANDO.filter((f) => f !== rotulo.textContent));
+				rotulo.textContent = alAzar(pensando.filter((f) => f !== rotulo.textContent));
 			}
 
 			li.classList.remove('pensando');
@@ -234,9 +292,113 @@ const avatar = (await getImage({ src: cara, width: 128, height: 128, format: 'we
 
 			historial.push({ de: 'ia', texto });
 			guardar();
-			ponerSugerencias(luego ?? alAzar([SUGERENCIAS, ['¿A qué hora?', '¿Qué hago en la web?', 'Six seven']]));
+			ponerSugerencias(luego ?? (modo67 ? SUGERENCIAS_MALAS : alAzar([SUGERENCIAS, SUGERENCIAS_OTRAS])));
 			bloquear(false);
 		}
+
+		// Six seven seguidos: se suman los de cada mensaje («67 67 67» ya son tres) hasta que llega otro mensaje
+		let racha = 0;
+		const estado = $('.eq-estado');
+		const ESTADO_NORMAL = estado.innerHTML;
+		const ESTADO_MALO = '🫴 MODO SIX SEVEN · enriquIA-6.7 Colocado';
+
+		/** Lo que pasa en el chat con muchos six seven: fiesta (modo) o se «cuelga» (colapso) */
+		async function efectoSixSeven(efecto: 'modo' | 'colapso') {
+			// La carta «Vomitada»: se pide ya, y se avisa cuando termine de contestar (avisarVomitada)
+			premioVomitada = vomitarRana().catch(() => false);
+			if (!reducido) navigator.vibrate?.(efecto === 'colapso' ? [67, 67, 67, 67, 300] : [60, 40, 60, 40, 120]);
+			if (efecto === 'colapso') {
+				// Mientras se «reinicia» no se puede escribir
+				bloquear(true);
+				sugerencias.replaceChildren();
+				panel.classList.add('eq-colapso');
+				estado.textContent = '⚠️ Reiniciando… · enriquIA-6.7 Turbo';
+				await esperar(2200);
+				panel.classList.remove('eq-colapso');
+				// Del colapso sale ya en modo six seven
+				ponerModo67();
+				aparecePerjudicado();
+				return;
+			}
+			ponerModo67();
+			aparecePerjudicado();
+			panel.classList.add('eq-temblor');
+			const lluvia = document.createElement('div');
+			lluvia.className = 'eq-lluvia-67';
+			lluvia.setAttribute('aria-hidden', 'true');
+			if (!reducido)
+				for (let i = 0; i < 24; i++) {
+					const gota = document.createElement('span');
+					gota.textContent = i % 3 ? '67' : '🫴';
+					gota.style.left = `${Math.random() * 92}%`;
+					gota.style.animationDelay = `${Math.random() * 1.6}s`;
+					gota.style.fontSize = `${1 + Math.random() * 1.2}rem`;
+					lluvia.append(gota);
+				}
+			panel.append(lluvia);
+			await esperar(3400);
+			lluvia.remove();
+			panel.classList.remove('eq-temblor');
+		}
+
+		function ponerModo67() {
+			modo67 = true;
+			try {
+				sessionStorage.setItem(CLAVE_67, '1');
+			} catch {
+				// no pasa nada
+			}
+			panel.classList.add('eq-modo-67');
+			raiz!.classList.add('eq-malo');
+			estado.textContent = ESTADO_MALO;
+			cambiarCara(AVATAR_67);
+		}
+		/** La rana entera, hecha polvo: sube desde abajo, se tambalea y se cae de lado. No tapa los toques */
+		function aparecePerjudicado() {
+			panel.querySelector('.eq-perjudicado')?.remove();
+			const capa = document.createElement('div');
+			capa.className = 'eq-perjudicado';
+			capa.setAttribute('aria-hidden', 'true');
+			const img = document.createElement('img');
+			img.src = PERJUDICADO;
+			img.alt = '';
+			capa.append(img);
+			panel.append(capa);
+			// Sin animación (movimiento reducido) se queda quieta un momento y se va
+			const quitar = () => capa.remove();
+			img.addEventListener('animationend', quitar, { once: true });
+			setTimeout(quitar, reducido ? 1800 : 4000);
+		}
+
+		/** Si al entrar en el modo six seven ha ganado la carta «Vomitada» por primera vez, enriquIA se lo dice */
+		let premioVomitada: Promise<boolean> | null = null;
+		async function avisarVomitada() {
+			const nueva = await premioVomitada;
+			premioVomitada = null;
+			if (nueva) await responder(alAzar(VOMITADA), SUGERENCIAS_MALAS, { pulgares: false });
+		}
+
+		/** La cara de la rana en el botón, la cabecera y los mensajes */
+		function cambiarCara(src: string) {
+			avatar = src;
+			raiz!.querySelectorAll<HTMLImageElement>('.eq-boton img, .eq-cabecera-cara, .eq-msg-cara').forEach((img) => (img.src = src));
+		}
+
+		function quitarModo67() {
+			modo67 = false;
+			racha = 0;
+			try {
+				sessionStorage.removeItem(CLAVE_67);
+			} catch {
+				// no pasa nada
+			}
+			panel.classList.remove('eq-modo-67');
+			raiz!.classList.remove('eq-malo');
+			estado.innerHTML = ESTADO_NORMAL;
+			cambiarCara(AVATAR);
+		}
+		if (modo67) ponerModo67();
+		else if (navidad) cambiarCara(AVATAR);
 
 		async function preguntar(texto: string) {
 			texto = texto.trim();
@@ -247,17 +409,85 @@ const avatar = (await getImage({ src: cara, width: 128, height: 128, format: 'we
 			entrada.value = '';
 			abajo();
 
+			apuntarCotilla(texto);
+			const n = contarSixSeven(texto);
+			racha = n ? racha + n : 0;
+
+			// Ya en modo six seven: más six seven lo «cuelgan» otra vez; lo demás, respuesta mala
+			if (modo67) {
+				if (racha >= 5) {
+					racha = 0;
+					const { textos } = sixSevenSeguidos(5);
+					await responder(textos[0], undefined, { pulgares: false });
+					await efectoSixSeven('colapso');
+					await responder(textos[1], SUGERENCIAS_MALAS);
+					await avisarVomitada();
+					return;
+				}
+				await responder(respuestaMala(texto), SUGERENCIAS_MALAS);
+				return;
+			}
+
+			if (racha >= 2) {
+				const { textos, efecto } = sixSevenSeguidos(racha);
+				if (efecto === 'colapso') {
+					racha = 0;
+					await responder(textos[0], undefined, { pulgares: false });
+					await efectoSixSeven('colapso');
+					await responder(textos[1], SUGERENCIAS_MALAS);
+					await avisarVomitada();
+					return;
+				}
+				if (efecto) void efectoSixSeven(efecto);
+				await responder(textos[0], efecto ? SUGERENCIAS_MALAS : ['Six seven', '67 67 67']);
+				await avisarVomitada();
+				return;
+			}
+
 			const tema = buscarTema(texto);
 			if (!tema) return responder(alAzar(NO_SE), SUGERENCIAS);
-			const r = tema.respuesta();
+			const r = tema.respuesta(texto);
 			await responder(Array.isArray(r) ? alAzar(r) : r, tema.luego);
+			await avisarCotilla();
+		}
+
+		// La carta «Cotilla»: preguntar por los tres cumpleañeros (en este móvil, por perfil). Cuenta aunque esté en
+		// modo six seven; la carta se da en la siguiente respuesta normal.
+		const CLAVE_COTILLA = `trio-cotilla:${leerSesion()?.id ?? ''}`;
+		function apuntarCotilla(texto: string) {
+			const nombrados = trioNombrado(texto);
+			if (!nombrados.length) return;
+			try {
+				const ya = new Set<string>(JSON.parse(localStorage.getItem(CLAVE_COTILLA) ?? '[]'));
+				nombrados.forEach((n) => ya.add(n));
+				localStorage.setItem(CLAVE_COTILLA, JSON.stringify([...ya]));
+			} catch {
+				// sin almacenamiento: no se cuenta
+			}
+		}
+		async function avisarCotilla() {
+			let ya: string[] = [];
+			try {
+				ya = JSON.parse(localStorage.getItem(CLAVE_COTILLA) ?? '[]');
+				if (ya.includes('dada')) return;
+			} catch {
+				return;
+			}
+			if (ya.length < 3) return;
+			const nueva = await cotillear().catch(() => null);
+			if (nueva === null) return; // sin conexión: se intenta en la próxima respuesta
+			localStorage.setItem(CLAVE_COTILLA, JSON.stringify([...ya, 'dada']));
+			if (nueva) await responder(alAzar(COTILLA), SUGERENCIAS, { pulgares: false });
 		}
 
 		function empezar() {
 			lista.replaceChildren();
 			historial = [];
 			guardar();
-			void responder(BIENVENIDA, SUGERENCIAS, { pulgares: false });
+			// Si venía del modo six seven, vuelve a ser normal y se excusa como puede
+			const veniaDeMalo = modo67;
+			quitarModo67();
+			void responder(veniaDeMalo ? alAzar(EXCUSAS) : BIENVENIDA, SUGERENCIAS, { pulgares: false });
 		}
 
 		let empezado = false;
@@ -268,9 +498,11 @@ const avatar = (await getImage({ src: cara, width: 128, height: 128, format: 'we
 			boton.setAttribute('aria-expanded', 'true');
 			if (!empezado) {
 				empezado = true;
+				// La rana perjudicada, ya descargada por si llega el modo six seven
+				new Image().src = PERJUDICADO;
 				if (historial.length) {
 					historial.forEach((m, i) => pintar(m, i));
-					ponerSugerencias(SUGERENCIAS);
+					ponerSugerencias(modo67 ? SUGERENCIAS_MALAS : SUGERENCIAS);
 					abajo();
 				} else empezar();
 			}

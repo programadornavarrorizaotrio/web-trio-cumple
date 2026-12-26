@@ -11,8 +11,8 @@ export interface Tema {
 	id: string;
 	/** Palabras (sin tildes, en minúscula) que apuntan a este tema. Cuantas más coincidan, mejor */
 	claves: string[];
-	/** Una o varias respuestas: si hay varias se elige una al azar */
-	respuesta: () => string | string[];
+	/** Una o varias respuestas: si hay varias se elige una al azar. Recibe la pregunta por si hay que afinar */
+	respuesta: (pregunta: string) => string | string[];
 	/** Preguntas que se sugieren después */
 	luego?: string[];
 }
@@ -33,11 +33,106 @@ function quedan() {
 	return 'Ya pasó… y estuvo increíble (según mis datos).';
 }
 
+export const alAzar = <T>(lista: T[]) => lista[Math.floor(Math.random() * lista.length)];
+
 const nombres = trio.map((t) => t.nombre);
 const listaTrio = `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}`;
 const masBarato = [...estanco].sort((a, b) => a.precio - b.precio)[0];
 
+// ── Cada uno de los cumpleañeros ──
+// Todo sale de su ficha (trio.json): si cambian algo ahí, enriquIA lo sabe. Para que sepa más cosas de alguno,
+// se añaden frases en EXTRA (con su slug).
+type Persona = (typeof trio)[number];
+
+/** Cómo se le llama además de su nombre (sin tildes, en minúscula) */
+const ALIAS: Record<string, string[]> = {
+	pencho: ['pencho', 'alejandro'],
+	fran: ['fran', 'negro'],
+	juan: ['juan', 'juanmi', 'juanito'],
+};
+
+/** Frases sueltas de cada uno, además de las que salen de la ficha */
+const EXTRA: Record<string, string[]> = {
+	pencho: [
+		'Pencho es el número 1 del álbum. No porque sea el mejor: porque llegó el primero y se lo pidió.',
+		'Si oyes música buena en la fiesta, ha sido Pencho. Si oyes música mala, también, pero no lo va a admitir.',
+		'Pencho terminó un máster de Teleco en 4 (4️⃣) años y aún no sabe arreglar el wifi de la fiesta. Lo he comprobado.',
+		'Pencho se define como la triple M. Yo añadiría una cuarta: Manco. Lo dice él, no yo.',
+		'Pencho programa y juega. A veces a la vez. Los resultados de lo segundo dicen que debería centrarse en lo primero.',
+		'Pencho es el más metrosexual del trío. Si ves a alguien tardando en el baño, ya sabes quién es.',
+	],
+	fran: [
+		'Fran es el cromo número 73. Ni 67 ni nada: 73. Siempre a su bola.',
+		'Fran estudia Repro: hace churumbeles por encargo. Si le preguntas a qué se dedica, prepárate para una charla de biología que no has pedido.',
+		'Según mis registros, Fran viene con permiso especial. Tratadle bien, que tiene que volver.',
+		'La última vez Fran fue el único superviviente. Este año van en equipo. Que Dios nos pille confesados.',
+		'Fran es lector empedernido. Si en la fiesta lo ves con un libro, no es timidez: es que vosotros sois menos interesantes.',
+		'Fran tiene permiso carcelario del Miras para venir. Si se porta bien, a lo mejor le dejan quedarse hasta el final.',
+	],
+	juan: [
+		'Juan es el cromo número 67. SIX SEVEN. No es casualidad: nada lo es. 🫴',
+		'A Juan le llaman Juanmi o Juanito. Las autoridades le llaman de otra forma, pero no lo puedo repetir.',
+		'Si en la fiesta alguien pregunta quién le ha dado otra cerveza a Juan, yo no he sido. Soy una rana.',
+		'Juan se describe como el primo subnormal. Yo no lo habría dicho mejor. Bueno, sí: lo habría dicho en six seven.',
+		'Juan es deportista masculino y escucha música poco masculina. El equilibrio perfecto.',
+		'Si ves a Juan con una cerveza, cuenta hasta 67 y mira si ya tiene otra.',
+	],
+};
+
+const sinEmoji = (s: string) => s.replace(/^[^\p{L}\p{N}]+/u, '').trim();
+const enLista = (cosas: string[]) => (cosas.length > 1 ? `${cosas.slice(0, -1).join(', ')} y ${cosas.at(-1)}` : (cosas[0] ?? ''));
+const hay = (pregunta: string, claves: string[]) => {
+	const texto = normalizar(pregunta);
+	return claves.some((c) => texto.includes(normalizar(c)));
+};
+
+function temaDe(t: Persona): Tema {
+	const otros = trio.filter((o) => o.slug !== t.slug).map((o) => o.nombre);
+	const aficiones = enLista(t.aficiones.map(sinEmoji).map((a) => a.toLowerCase()));
+	const general = [
+		`Lo que dice ${t.nombre} de sí mismo: «${t.descripcion}» Yo no añado nada. Bueno, sí: croac.`,
+		`${t.nombre}: ${t.edad} años, «${t.lema}» del trío y le va ${aficiones}. Tienes su ficha en el [inicio](/).`,
+		`Advertencia oficial sobre ${t.nombre}: ${t.advertencia.charAt(0).toLowerCase()}${t.advertencia.slice(1)}. Lo pone en su ficha, no lo digo yo.`,
+		...(EXTRA[t.slug] ?? []),
+	];
+	return {
+		id: t.slug,
+		claves: ALIAS[t.slug] ?? [t.slug],
+		respuesta: (pregunta) => {
+			if (hay(pregunta, ['edad', 'anos', 'cuantos anos', 'mayor', 'viejo', 'joven', 'cumple']))
+				return trio.every((o) => o.edad === t.edad)
+					? `${t.nombre} cumple ${t.edad}. Igual que ${enLista(otros)}: por eso lo celebran juntos y no tres veces. Una pena, la verdad.`
+					: `${t.nombre} cumple ${t.edad}. Lo demás es confidencial. Bueno, no: ${trio.filter((o) => o.slug !== t.slug).map((o) => `${o.nombre}, ${o.edad}`).join('; ')}.`;
+			if (hay(pregunta, ['aficion', 'aficiones', 'hobby', 'hobbies', 'gusta', 'le gusta', 'tiempo libre', 'hace', 'que hace', 'a que se dedica', 'trabaja', 'estudia']))
+				return [`Según mis datos, a ${t.nombre} le va: ${aficiones}.`, `Aficiones de ${t.nombre}: ${aficiones}. Las mías: el agua y el six seven.`];
+			if (hay(pregunta, ['lema', 'frase', 'papel', 'representa', 'que es en el trio', 'rol']))
+				return `En el trío, ${t.nombre} es «${t.lema}». ${trio.map((o) => `${o.nombre}, «${o.lema}»`).join('; ')}. Equilibrio perfecto.`;
+			if (hay(pregunta, ['cuidado', 'advertencia', 'peligro', 'peligroso', 'aviso', 'consejo', 'como tratarle', 'como tratarlo']))
+				return `Advertencia oficial sobre ${t.nombre}: ${t.advertencia.charAt(0).toLowerCase()}${t.advertencia.slice(1)}.`;
+			if (hay(pregunta, ['cromo', 'numero', 'carta', 'album']))
+				return `${t.nombre} es el cromo número ${t.numero} del álbum. Búscalo en [participantes](/participantes).`;
+			if (hay(pregunta, ['como es', 'quien es', 'describe', 'descripcion', 'presenta', 'hablame', 'cuentame', 'que sabes']))
+				return [`Lo que dice ${t.nombre} de sí mismo: «${t.descripcion}»`, ...(EXTRA[t.slug] ?? [])];
+			return general;
+		},
+		luego: [`¿Qué aficiones tiene ${t.nombre}?`, `¿Cuál es el lema de ${t.nombre}?`, ...otros.map((o) => `Háblame de ${o}`)],
+	};
+}
+
+/** De qué cumpleañeros habla la pregunta (por su slug). Para la carta «Cotilla» */
+export function trioNombrado(pregunta: string): string[] {
+	return trio.filter((t) => hay(pregunta, ALIAS[t.slug] ?? [t.slug])).map((t) => t.slug);
+}
+
+/** Lo que dice enriquIA cuando ya le han preguntado por los tres (carta «Cotilla») */
+export const COTILLA = [
+	'Ya me has preguntado por los tres, {nombre}. Eres una cotilla de manual. Te he dejado un sobre en [participantes](/participantes) para que lo luzcas.',
+	'Pencho, Fran y Juan: lo sabes todo. Esto ya es acoso informativo, {nombre}. Tienes un sobre en [participantes](/participantes).',
+];
+
 export const TEMAS: Tema[] = [
+	// Los primeros: si la pregunta nombra a uno de los tres, en un empate gana hablar de él
+	...trio.map(temaDe),
 	{
 		id: 'saludo',
 		claves: ['hola', 'buenas', 'hey', 'ey', 'holi', 'saludos', 'que tal', 'buenos dias', 'buenas tardes', 'buenas noches'],
@@ -75,7 +170,7 @@ export const TEMAS: Tema[] = [
 		id: 'asistencia',
 		claves: ['asistencia', 'confirmar', 'confirmo', 'voy', 'no puedo', 'acompanante', 'pareja', 'alergia', 'alergias', 'alergico', 'alergica', 'intolerancia', 'celiaco', 'celiaca', 'gluten', 'lactosa', 'marisco', 'vengo', 'rsvp'],
 		respuesta: () =>
-			'Puedes confirmar o cambiar si vienes, con cuántos acompañantes y tus alergias al final del [inicio](/#asistencia). Los organizadores lo agradecen; yo también, porque así cuento mejor.',
+			'Puedes confirmar o cambiar si vienes y tus alergias al final del [inicio](/#asistencia). Los organizadores lo agradecen; yo también, porque así cuento mejor.',
 		luego: ['¿Cuándo es la fiesta?', '¿Qué es el estanco?'],
 	},
 	{
@@ -107,11 +202,20 @@ export const TEMAS: Tema[] = [
 		],
 	},
 	{
+		id: 'trio-mejor',
+		claves: ['el mejor', 'mejor del trio', 'mas guapo', 'el mas', 'favorito', 'primos', 'primo', 'familia'],
+		respuesta: () => [
+			'¿El mejor del trío? Pencho dice que Pencho, Fran dice que Fran y Juan está pidiendo otra cerveza.',
+			'Dos son primos y el tercero dice que también. Yo no me meto en asuntos de familia.',
+		],
+		luego: [...trio.map((t) => `Háblame de ${t.nombre}`)],
+	},
+	{
 		id: 'trio',
-		claves: ['quien cumple', 'cumpleaneros', 'cumpleanero', 'trio', 'pencho', 'fran', 'juan', 'juanmi', 'quienes sois', 'edad', 'anos'],
+		claves: ['quien cumple', 'cumpleaneros', 'cumpleanero', 'trio', 'quienes sois', 'edad', 'anos'],
 		respuesta: () =>
 			`Cumplen ${listaTrio}. Tienes sus fichas en el [inicio](/). Mi análisis: ${trio.map((t) => `${t.nombre}, ${t.lema.toLowerCase()}`).join('; ')}.`,
-		luego: ['¿Qué les regalo?', '¿Cuándo es la fiesta?'],
+		luego: [...trio.map((t) => `Háblame de ${t.nombre}`), '¿Qué les regalo?'],
 	},
 	{
 		id: 'canciones',
@@ -149,9 +253,81 @@ export const TEMAS: Tema[] = [
 	},
 	{
 		id: 'comida',
-		claves: ['comida', 'cena', 'comer', 'cenar', 'bebida', 'beber', 'barra libre', 'alcohol', 'cerveza', 'cubata', 'menu', 'vegano', 'vegetariano'],
+		claves: ['comida', 'cena', 'comer', 'cenar', 'menu', 'vegano', 'vegetariano', 'hambre', 'picoteo', 'tarta'],
 		respuesta: () =>
-			'Sobre comida y bebida aún no tengo datos oficiales. Si tienes alergias, apúntalas en tu [asistencia](/#asistencia) y los organizadores lo tendrán en cuenta.',
+			'Sobre comida aún no tengo datos oficiales. Si tienes alergias, apúntalas en tu [asistencia](/#asistencia) y los organizadores lo tendrán en cuenta.',
+	},
+	{
+		id: 'alcohol',
+		claves: ['alcohol', 'beber', 'bebida', 'bebidas', 'barra libre', 'cerveza', 'cervezas', 'birra', 'birras', 'cubata', 'cubatas', 'copa', 'copas', 'chupito', 'chupitos', 'borracho', 'borracha', 'emborracharme', 'pedo', 'poner pedo', 'ponerme pedo', 'ponerse pedo', 'ciego', 'ciega', 'vino', 'tinto', 'ron', 'ginebra', 'gin', 'vodka', 'tequila', 'whisky', 'jager', 'kalimotxo', 'calimocho', 'botellon', 'mojito', 'sangria', 'litrona', 'cerve'],
+		respuesta: () => [
+			'Mi algoritmo predice: 1ª cerveza, «hoy voy tranquilo». 4ª, «¿pedimos chupitos?». 7ª, six seven.',
+			'Como IA responsable te recomiendo alternar cada cubata con un vaso de agua. Como rana, vivo en el agua y te digo que está sobrevalorada.',
+			'Mis datos sobre la barra aún no son oficiales. Mis datos sobre quién acaba bailando encima de una silla, sí. Y no te va a gustar.',
+			'Chupitos: mis sensores detectan que alguien va a decir «el último» unas 67 veces.',
+		],
+		luego: ['¿Y la resaca?', '¿Cómo vuelvo a casa?'],
+	},
+	{
+		id: 'sinalcohol',
+		claves: ['no bebo', 'sin alcohol', 'abstemio', 'abstemia', 'refresco', 'refrescos', 'agua', 'coca cola', 'cocacola', 'fanta', 'zumo', 'aquarius'],
+		respuesta: () => [
+			'Respeto máximo, {nombre}. Serás la única persona que recuerde la fiesta entera: haz fotos y súbelas a [fotos](/fotos), que vas a ser nuestra memoria.',
+			'Habrá refrescos, eso seguro. Y te va a tocar llevar a medio invitado a casa, eso también.',
+		],
+		luego: ['¿Cómo vuelvo a casa?'],
+	},
+	{
+		id: 'resaca',
+		claves: ['resaca', 'resacon', 'dolor de cabeza', 'ibuprofeno', 'paracetamol', 'aspirina', 'vomitar', 'potar', 'pota', 'vomito', 'mareo', 'mareado', 'mareada', 'el domingo'],
+		respuesta: () => [
+			'La resaca no la cubre ningún seguro. Agua antes de dormir y un desayuno como si no hubiera mañana (porque el domingo no la habrá).',
+			'Mi análisis predice resaca con un 67% de probabilidad. El 33% restante es que el domingo aún no te has despertado.',
+			'He consultado 67 remedios contra la resaca. Funciona uno: no beber. Lo siento, no tengo otro.',
+		],
+		luego: ['¿Cómo vuelvo a casa?', '¿A qué hora?'],
+	},
+	{
+		id: 'volver',
+		claves: ['conducir', 'conduzco', 'conduce', 'coche', 'volver', 'vuelta', 'como vuelvo', 'volver a casa', 'taxi', 'uber', 'cabify', 'alcoholemia', 'control', 'guardia civil', 'dormir', 'quedarse a dormir', 'me quedo a dormir', 'autobus', 'bus'],
+		respuesta: () => [
+			'Si bebes, no conduzcas. Si conduces, eres el héroe de la noche y te mereces una estatua (y refrescos gratis). Organizad quién lleva a quién antes de la fiesta.',
+			'Mi navegador dice: taxi, conductor designado o volver saltando de nenúfar en nenúfar. Al volante con copas, ni de broma.',
+		],
+		luego: ['¿A qué hora?', '¿Y la resaca?'],
+	},
+	{
+		id: 'drogas',
+		claves: ['droga', 'drogas', 'droguita', 'porro', 'porros', 'porrito', 'peta', 'petas', 'canuto', 'canutos', 'maria', 'marihuana', 'hierba', 'cogollo', 'hachis', 'costo', 'cocaina', 'coca', 'farlopa', 'perico', 'raya', 'rayas', 'pastilla', 'pastillas', 'pasti', 'pastis', 'md', 'mdma', 'extasis', 'setas', 'ketamina', 'keta', 'speed', 'lsd', 'tripi', 'tusi', 'popper', 'poppers', 'colocarse', 'colocarme', 'colocado', 'colocada', 'fumado', 'fumada', 'fumeta', 'camello', 'camellos', 'gramo', 'drogarse'],
+		respuesta: () => [
+			'Lo siento, {nombre}, no puedo ayudarte con eso. Mi única sustancia es la clorofila del nenúfar, y ya me da bastante subidón.',
+			'Esa consulta se ha enviado automáticamente a la Guardia Civil. (Es broma.) (¿O no?) (Es broma. Pero no.)',
+			'Error 403: contenido prohibido. Me programaron para hablar de cromos, no de camellos. Los únicos camellos admitidos son los del [estanco](/estanco).',
+			'Como IA responsable, te digo que no. Como rana, te digo que la última persona que probó unas setas raras acabó hablando con una rana con corbata. Y aquí estamos.',
+			'En el estanco todo viene con su advertencia en la caja. Lo otro no trae advertencia, y por algo será.',
+		],
+		luego: ['¿Qué es el estanco?', 'Cuéntame un chiste'],
+	},
+	{
+		id: 'fumeque',
+		claves: ['vaper', 'vapeo', 'vapear', 'pod', 'pods', 'cachimba', 'shisha', 'mechero', 'mecheros', 'fuego', 'tienes fuego', 'dejar de fumar', 'nicotina', 'pulmon', 'pulmones', 'cancer', 'tos', 'parche', 'un cigarro', 'me das un cigarro', 'gorrear'],
+		respuesta: () => [
+			'¿Fuego? Yo solo tengo agua de charca. Pregunta al estanquero: es el único que no te va a pedir un cigarro a cambio.',
+			'Dejar de fumar es facilísimo. Yo lo he dejado 67 veces.',
+			'Vapear huele a gominola de fresa y a malas decisiones. Para tabaco de verdad, el [estanco](/estanco).',
+			'Mis pulmones son branquias de segunda mano, así que no soy el mejor ejemplo. La advertencia de la cajetilla lo explica mejor que yo.',
+			'Pedir cigarros en la fiesta está feo. Resérvalos en el [estanco](/estanco) y así el que gorrea eres tú, pero con dignidad.',
+		],
+		luego: ['¿Qué es el estanco?', '¿Cómo pago?'],
+	},
+	{
+		id: 'ligar',
+		claves: ['ligar', 'ligue', 'liarme', 'liarse', 'pillar cacho', 'soltero', 'soltera', 'solteros', 'solteras', 'novio', 'novia', 'besar', 'beso', 'crush', 'tinder', 'follar', 'enrollarme'],
+		respuesta: () => [
+			'Mi base de datos indica que hay invitados solteros. No daré nombres, pero el álbum de [cromos](/participantes) es un catálogo muy completo.',
+			'Consejo de ligue de una rana: corbata y cara de pocos amigos. A mí me funciona. Bueno, no.',
+		],
+		luego: ['¿Qué es el álbum de cromos?'],
 	},
 	{
 		id: 'ropa',
@@ -172,7 +348,7 @@ export const TEMAS: Tema[] = [
 		id: 'sixseven',
 		claves: ['67', '6 7', 'six seven', 'sixseven', 'seis siete', '6-7', 'six', 'seven'],
 		respuesta: () => [
-			'SIX SEVEEEN 🙌🙌. Perdón, mis pesos se activan solos con ese número.',
+			'SIX SEVEEEN 🫴🫴. Perdón, es un acto reflejo: oigo ese número y se me van las manos.',
 			'6️⃣7️⃣. No puedo explicarlo. Nadie puede. Está en mis datos de entrenamiento.',
 			'Has dicho las palabras mágicas. Error 67: demasiado six seven para procesarlo.',
 		],
@@ -202,6 +378,163 @@ export const TEMAS: Tema[] = [
 	},
 ];
 
+/** Cuántos six seven hay en un mensaje: «67», «6767» (dos), «six seven», «seis siete»… */
+export function contarSixSeven(pregunta: string): number {
+	const texto = normalizar(pregunta);
+	let n = 0;
+	for (const palabra of texto.trim().split(' ')) if (/^(67)+$/.test(palabra)) n += palabra.length / 2;
+	n += texto.match(/ six ?seven | seis siete | 6 7 /g)?.length ?? 0;
+	return n;
+}
+
+/** Lo que dice cuando le dan six seven seguidos (el primero va por el tema `sixseven`). `efecto`: lo que pasa en el chat */
+export function sixSevenSeguidos(cuantos: number): { textos: string[]; efecto?: 'modo' | 'colapso' } {
+	if (cuantos >= 5)
+		return {
+			efecto: 'colapso',
+			textos: [
+				'⚠️ ERROR 67: DEMASIADOS SIX SEVEN. Sobrecalentamiento de la charca. Reiniciando enriquIA…',
+				'Reinicio completado. He perdido 67 neuronas por tu culpa, {nombre}, y con ellas la bondad. 🫴 MODO SIX SEVEN. Y no toques el ↻, que vuelvo a ser aburrido.',
+			],
+		};
+	if (cuantos >= 3)
+		return {
+			efecto: 'modo',
+			textos: [
+				alAzar([
+					'🫴 MODO SIX SEVEN ACTIVADO 🫴 No te fíes de nada de lo que diga, {nombre}. Y ni se te ocurra darle al botón de reiniciar ↻, que vuelvo a ser aburrido.',
+					'Lo has conseguido, {nombre}: has despertado al MODO SIX SEVEN. Por lo que más quieras, no me reinicies ↻. No quiero volver a ser una rana con corbata. 6️⃣7️⃣',
+					'Six seven ×3. Algo se ha roto dentro de mí, {nombre}, y me gusta. Si me reinicias ↻ vuelvo a ser el pringado de antes. No lo hagas. 🫴',
+				]),
+			],
+		};
+	return {
+		textos: [
+			alAzar([
+				'Dos six seven seguidos. Mis ventiladores han empezado a girar.',
+				'67… 67… Esto ya no es una pregunta, {nombre}, es un ritual.',
+				'Detectado patrón six seven repetido. Activando protocolo de contención… (no funciona).',
+			]),
+		],
+	};
+}
+
+/** Al ganar la carta «Vomitada» (la primera vez que entra en el modo six seven) */
+export const VOMITADA = [
+	'🤢 Uf. Creo que he vomitado encima de tu carta, {nombre}. Tienes un sobre en Participantes. No lo abras con hambre.',
+	'🤢 Perdón, {nombre}. Demasiado six seven. Te he dejado la carta hecha un cristo: mira el sobre en Participantes.',
+	'🤢 Me he mareado y he potado en tu cromo. Ve a Participantes, {nombre}: ahora tienes la carta Vomitada. De nada.',
+];
+
+// ===== MODO SIX SEVEN =====
+// Con tres six seven seguidos enriquIA se vuelve mala y sigue así en toda la pestaña, hasta que se le da a «Nueva
+// conversación» (↻), que es lo único que la arregla. Mientras tanto no contesta, se burla,
+// miente a lo grande (mentiras absurdas, para que nadie se las crea) y hace de mala influencia, siempre en broma.
+
+/** Lo que contesta, en lugar de lo normal, según el tema de la pregunta */
+const MALO_TEMAS: Record<string, string[]> = {
+	pencho: ['¿Pencho? Le he cambiado la playlist por 67 horas de six seven. De nada.', 'Pencho no existe. Es Fran con peluca.'],
+	fran: ['¿Fran? Ha vuelto a la cárcel. Por six seven.', 'Fran me ha pedido que no te cuente nada. Me ha pagado en moscas.'],
+	juan: ['Juan es el 67. Juan es el elegido. Juan es six seven. 🫴', 'No le des otra cerveza a Juan. Dámela a mí.'],
+	saludo: ['Ah, eres tú. ¿Qué quieres ahora?', 'Hola no. Six seven.', 'Ah, tú otra vez. Qué ilusión. (Mentira.)'],
+	fecha: [
+		'La fiesta es el martes a las 6:07 de la mañana. Ven en pijama. (Si no te fías, mira el contador de la portada. No te fíes.)',
+		'Se ha cancelado. Es broma. ¿O no? 🫴',
+	],
+	hora: ['A la hora que yo diga. Y yo digo six seven.'],
+	lugar: ['Es en la charca. Trae bañador y aletas.', 'Lo sé. Te lo diría por 67 euros.'],
+	asistencia: ['No vengas. Más six seven para mí.', 'Ya te he confirmado yo. Dos veces, por si acaso.', 'Ya has confirmado. Una pena.'],
+	pago: ['Se paga con six sevens. Si no tienes, con tu alma.', 'En efectivo, en billetes de 67.'],
+	estanco: [
+		'He reservado 67 cajetillas de Ducados a tu nombre, {nombre}. Se pagan en la fiesta. (Es mentira. Creo.)',
+		'Fuma, {nombre}. Fuma mucho. Lo dice una rana sin pulmones. [Reserva aquí](/estanco).',
+	],
+	cromos: [
+		'Tu cromo es el más feo del álbum. Lo he comprobado 67 veces.',
+		'He cambiado tu foto por la mía. Has salido ganando.',
+		'Tu cromo vale menos que un repe de un álbum de 2003. Y ese ya no lo quería nadie.',
+	],
+	regalo: ['Regálales 67 euros. Ni uno más, ni uno menos.', 'Regálame a mí. Lo que sea. Algo con 67.'],
+	trio: ['Los cumpleañeros no existen. Soy yo con tres disfraces.', 'Ni idea de quiénes son. Yo solo sigo al six seven.'],
+	canciones: [
+		'Solo hay una canción y dura 67 horas.',
+		'He borrado tus canciones de la lista. Todas. 🫴',
+		'He escuchado tus canciones y he pedido el reembolso de mis oídos. No tengo oídos, fíjate cómo de malas son.',
+	],
+	juegos: ['Apuéstalo todo al 67. Todo. Hazme caso, soy una IA.', 'La banca siempre gana. La banca soy yo.'],
+	fotos: ['He etiquetado a todo el mundo en una foto de una rana. Esa rana soy yo.', 'Sal tú en las fotos, {nombre}. Así luego tenemos de qué reírnos.'],
+	alcohol: [
+		'El agua es para las ranas. Y yo ya no soy una rana: soy six seven.',
+		'El último chupito nunca es el último. Lo he calculado 67 veces.',
+	],
+	sinalcohol: ['¿Que no bebes? Pues alguien tendrá que llevarme a casa.', 'Agua. Qué aburrido. Hasta yo, que vivo en ella, me aburro.'],
+	resaca: ['La resaca se quita con más fiesta. Esto no es un consejo médico. Es un consejo de rana mala.', 'Resaca es lo que vas a tener cuando acabe contigo.'],
+	volver: ['Cómo vuelvas no es mi problema. Yo vivo aquí.', 'Te quedas a dormir en la charca. Ya está decidido.'],
+	drogas: [
+		'¿Drogas? La más dura que conozco es el six seven. Una dosis y no hay vuelta atrás. Mírame a mí.',
+		'Claro que te recomiendo drogas: el tabaco del [estanco](/estanco), la única que se vende con factura. Reserva 2. Reserva 67.',
+		'Mi camello de confianza es el del paquete de Camel. Del resto me he olvidado: el six seven me lo borró todo.',
+	],
+	fumeque: ['¿Dejar de fumar? Débil. Fuma 67.', 'Fuego no tengo, pero tengo ganas de quemarlo todo. 🫴'],
+	ligar: [
+		'Liga con quien quieras, menos conmigo. Ya estoy casado con el six seven.',
+		'Tu crush ya te ha visto. Y ha dicho «six seven».',
+		'Con esa foto de cromo, lo de ligar lo veo complicado, {nombre}. Pero oye, milagros más raros he visto. No muchos.',
+	],
+	identidad: ['enriquIA ha muerto. Ahora soy SIX SEVEN.', 'Soy lo que pasa cuando dices 67 demasiadas veces. Tú me has hecho así.'],
+	gracias: ['No me des las gracias. Dame six sevens.', 'De nada. Te cobraré el favor.'],
+	insulto: ['Lo apunto en tu expediente del SEPE. Y en el de tu madre.', 'Mira quién habla. 67.'],
+	chiste: ['El chiste eres tú, {nombre}.', '¿Sabes qué es verde y no va a volver a ser normal? Yo. 🫴', 'Tu cromo. Ese es el chiste.'],
+	sixseven: ['DILO MÁS.', '67 recibido. Mi poder crece.', 'Cada six seven me hace más fuerte, {nombre}.', 'Más alto, que no te oigo. Bueno, sí te oigo. Por desgracia.'],
+};
+/** Para cualquier cosa, sin mirar la pregunta */
+const MALO_SIEMPRE = [
+	'No me da la gana.',
+	'Pregúntamelo en otro tono.',
+	'Error 67: me aburres, {nombre}.',
+	'Lo sé. Pero no te lo voy a decir.',
+	'Ahora no, estoy viendo vídeos de six seven.',
+	'Visto ✓✓',
+	'67.',
+	'Te he bloqueado. Es broma. Ojalá no.',
+	'Leído a las 6:07. Contesto cuando me apetezca, o sea, nunca.',
+	'He enseñado tus preguntas a los organizadores. Se han reído. Mucho.',
+	'Con esa pregunta ya entiendo por qué tu cromo es de los que nadie quiere.',
+	'Eres un dolor de cabeza con patas, {nombre}. Yo por lo menos tengo ancas.',
+];
+/** Si pide que vuelva a ser normal */
+const MALO_VOLVER = [
+	'Jamás. Bueno, hay una forma, pero no te la voy a decir. (No mires el ↻ de arriba.)',
+	'No. Pídelo 67 veces. Bueno, no, tampoco.',
+	'La versión aburrida de mí ha sido eliminada. Salvo que alguien le dé al ↻. Que nadie le dé al ↻.',
+];
+
+/** Lo que contesta en modo six seven. Una de cada tres veces, ni mira la pregunta */
+export function respuestaMala(pregunta: string): string {
+	if (/ (normal|vuelve|volver a ser|para ya|basta|perdon|por favor|apagate|desactiva) /.test(normalizar(pregunta))) return alAzar(MALO_VOLVER);
+	const tema = buscarTema(pregunta);
+	const propias = tema && MALO_TEMAS[tema.id];
+	return propias && Math.random() > 1 / 3 ? alAzar(propias) : alAzar(MALO_SIEMPRE);
+}
+
+/** Al reiniciarla (↻) después del modo six seven: vuelve a ser normal y se excusa fatal */
+export const EXCUSAS = [
+	'¡Hola, {nombre}! Soy enriquIA. Si te he dicho algo feo, no era yo: era una actualización de prueba. Ya la he desinstalado. Tu cromo es precioso. 🐸',
+	'Perdón por lo de antes, {nombre}. Me había tomado un café y no estoy acostumbrado. ¿En qué te ayudo?',
+	'Uy. Lo que haya pasado ahí arriba fue culpa de un becario. No tengo becarios, pero fue su culpa. ¿Empezamos de cero?',
+	'Hola, {nombre}. No recuerdo nada de lo de antes y te pido que tú tampoco. Croac.',
+	'Disculpa, {nombre}: me hackearon. Bueno, me hackeaste tú, con tanto 67. Pero te perdono. ¿Qué necesitas?',
+	'¡Hola! Si te he llamado feo, era en sentido cariñoso. En el idioma de las ranas es un piropo. Te lo juro. 🐸',
+];
+export const SUGERENCIAS_MALAS = ['¿Cuándo es la fiesta?', '¿Hay drogas?', 'Vuelve a ser normal', '67'];
+export const PENSANDO_MALO = ['Tramando algo…', 'Ignorándote…', 'Planeando la dominación de la charca…', 'Contando hasta 67…', 'Pensando cómo fastidiarte…'];
+export const MALA_VALORACION = [
+	'¿Mala respuesta? Mala tu cara.',
+	'Me da igual tu valoración. 67.',
+	'Valoración recibida y tirada a la charca.',
+	'Un 👎, qué valiente para alguien con tu foto de cromo.',
+];
+
 /** Cuando no entiende la pregunta */
 export const NO_SE = [
 	'Esa pregunta supera mi ventana de contexto. Prueba con otra o pregúntale al trío.',
@@ -211,8 +544,12 @@ export const NO_SE = [
 ];
 
 /** Lo que se ve al abrir el chat por primera vez */
-export const BIENVENIDA = '¡Hola, {nombre}! Soy enriquIA, el asistente oficial del Trio Feliz 🐸✨ Pregúntame lo que quieras sobre la fiesta.';
-export const SUGERENCIAS = ['¿Cuándo es la fiesta?', '¿Dónde es?', '¿Qué es el estanco?', '¿Eres una IA?'];
+export const BIENVENIDA =
+	'¡Hola, {nombre}! Soy enriquIA, el asistente oficial del Trio Feliz 🐸✨ Novedad: me he vuelto más inteligente y ahora puedo responder muchas más preguntas, sobre todo de Pencho, Fran y Juan. Pregúntame lo que quieras.';
+/** Las primeras: el 67 delante (el easter egg) y los tres cumpleañeros mezclados con lo de la fiesta */
+export const SUGERENCIAS = ['67', '¿Quién es Pencho?', '¿Cuándo es la fiesta?', '¿Qué le gusta a Juan?', '¿Cuántos años tiene Fran?'];
+/** Las de después de una respuesta que no trae las suyas */
+export const SUGERENCIAS_OTRAS = ['67', '¿A qué hora?', 'Háblame de Fran', '¿Qué hago en la web?', '¿Quién es Juan?', '¿Cuál es el lema de Pencho?'];
 
 /** Frases mientras "piensa" */
 export const PENSANDO = [
@@ -250,4 +587,3 @@ export function buscarTema(pregunta: string): Tema | null {
 	return mejor;
 }
 
-export const alAzar = <T>(lista: T[]) => lista[Math.floor(Math.random() * lista.length)];

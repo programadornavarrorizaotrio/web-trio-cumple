@@ -1,6 +1,7 @@
 [
 	{
 		"slug": "pencho",
+		"numero": 1,
 		"poster": "modelos/pencho-poster.png",
 		"nombre": "Pencho",
 		"foto": "pencho.jpg",
@@ -17,6 +18,7 @@
 	},
 	{
 		"slug": "fran",
+		"numero": 73,
 		"poster": "modelos/fran-poster.png",
 		"nombre": "Fran",
 		"foto": "fran.jpg",
@@ -30,6 +32,7 @@
 	},
 	{
 		"slug": "juan",
+		"numero": 67,
 		"poster": "modelos/juan-poster.png",
 		"nombre": "Juan",
 		"foto": "juan.jpg",

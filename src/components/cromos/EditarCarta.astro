@@ -1,0 +1,475 @@
+---
+// "Editar mi carta": cada invitado cambia lo que quiera de la suya (tipo, PS, habilidad, ataque…) y lo que no
+// toque sigue saliendo al azar. La fase no se cambia: siempre es «Básico».
+// Lo rellena `montarEditarCarta()` de editarCarta.ts; sin cromo propio no sale.
+import Button from '../common/Button.astro';
+import Cromo from './Cromo.astro';
+import { LIMITES, LISTA_TIPOS, TIPOS } from './tiposCarta';
+
+const { textos: t, numeros: n } = LIMITES;
+const tipos = LISTA_TIPOS.map((id) => ({ id, nombre: TIPOS[id].nombre }));
+const defensas = [
+	['debilidad', 'Débil a (×2)'],
+	['resistencia', 'Resiste a (−30)'],
+] as const;
+---
+
+<button
+	type="button"
+	data-editar-carta
+	hidden
+	class="editar-carta-abrir flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-granate bg-granate px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-white hover:text-granate active:bg-white active:text-granate"
+>
+	✏️ Editar
+</button>
+
+<dialog data-editor-carta class="editor-carta" aria-labelledby="editor-carta-titulo">
+	<form method="dialog" data-ec-form class="ec-form" novalidate>
+		<header class="ec-cabecera bg-granate">
+			<div>
+				<p class="ec-antetitulo">Tu carta</p>
+				<h3 id="editor-carta-titulo">Hazla a tu gusto</h3>
+			</div>
+			<button type="submit" value="cancelar" class="ec-cerrar" aria-label="Cerrar sin guardar">✕</button>
+		</header>
+
+		<!-- La carta mientras se edita, sobre el tapete -->
+		<div class="ec-tapete" aria-hidden="true">
+			<div class="ec-vista-carta" data-ec-vista><Cromo /></div>
+		</div>
+		<p class="ec-ayuda">Lo que no toques sale al azar. Todo el mundo verá tu carta.</p>
+
+		<!-- Tipo y vida -->
+		<section class="ec-caja">
+			<h4>Tipo</h4>
+			<input type="hidden" name="tipo" />
+			<div class="ec-tipos" data-ec-chips="tipo" role="radiogroup" aria-label="Tipo">
+				{
+					tipos.map((x) => (
+						<button type="button" class="ec-tipo" data-valor={x.id} role="radio" aria-checked="false">
+							<span class="energia" data-tipo={x.id} />
+							<span>{x.nombre}</span>
+						</button>
+					))
+				}
+			</div>
+			<p class="ec-etiqueta">Vida (PS)</p>
+			<div class="ec-paso">
+				<button type="button" data-ec-paso="ps" data-delta="-10" aria-label="Diez PS menos">−</button>
+				<input name="ps" type="number" inputmode="numeric" min={n.ps[0]} max={n.ps[1]} step="1" aria-label="Vida (PS)" />
+				<button type="button" data-ec-paso="ps" data-delta="10" aria-label="Diez PS más">+</button>
+			</div>
+		</section>
+
+		<!-- Habilidad -->
+		<section class="ec-caja">
+			<h4>Habilidad</h4>
+			<label class="ec-campo">
+				<span class="ec-etiqueta">Nombre <span class="ec-cuenta" data-ec-cuenta="habilidad"></span></span>
+				<input name="habilidad" maxlength={t.habilidad} />
+			</label>
+			<label class="ec-campo">
+				<span class="ec-etiqueta">Qué hace <span class="ec-cuenta" data-ec-cuenta="habilidadTexto"></span></span>
+				<textarea name="habilidadTexto" maxlength={t.habilidadTexto} rows="3"></textarea>
+			</label>
+		</section>
+
+		<!-- Ataque -->
+		<section class="ec-caja">
+			<h4>Ataque</h4>
+			<label class="ec-campo">
+				<span class="ec-etiqueta">Nombre <span class="ec-cuenta" data-ec-cuenta="ataque"></span></span>
+				<input name="ataque" maxlength={t.ataque} />
+			</label>
+			<p class="ec-etiqueta">Daño</p>
+			<div class="ec-paso">
+				<button type="button" data-ec-paso="dano" data-delta="-10" aria-label="Diez de daño menos">−</button>
+				<input name="dano" type="number" inputmode="numeric" min={n.dano[0]} max={n.dano[1]} step="1" aria-label="Daño" />
+				<button type="button" data-ec-paso="dano" data-delta="10" aria-label="Diez de daño más">+</button>
+			</div>
+			<p class="ec-etiqueta">Energías que cuesta <span class="ec-cuenta">4 como mucho</span></p>
+			<div class="ec-dos">
+				<div class="ec-paso ec-paso-icono">
+					<button type="button" data-ec-paso="costeTipo" data-delta="-1" aria-label="Una energía de su tipo menos">−</button>
+					<span class="ec-icono"><span class="energia" data-ec-icono-tipo data-tipo="incoloro"></span></span>
+					<input name="costeTipo" type="number" inputmode="numeric" min="0" max="4" step="1" aria-label="Energías de su tipo" />
+					<button type="button" data-ec-paso="costeTipo" data-delta="1" aria-label="Una energía de su tipo más">+</button>
+				</div>
+				<div class="ec-paso ec-paso-icono">
+					<button type="button" data-ec-paso="costeIncoloro" data-delta="-1" aria-label="Una energía incolora menos">−</button>
+					<span class="ec-icono"><span class="energia" data-tipo="incoloro"></span></span>
+					<input name="costeIncoloro" type="number" inputmode="numeric" min="0" max="4" step="1" aria-label="Energías incoloras" />
+					<button type="button" data-ec-paso="costeIncoloro" data-delta="1" aria-label="Una energía incolora más">+</button>
+				</div>
+			</div>
+		</section>
+
+		<!-- Debilidad, resistencia y retirada -->
+		<section class="ec-caja">
+			<h4>Debilidad y resistencia</h4>
+			{
+				defensas.map(([nombre, etiqueta]) => (
+					<>
+						<p class="ec-etiqueta">{etiqueta}</p>
+						<input type="hidden" name={nombre} />
+						<div class="ec-iconos" data-ec-chips={nombre} role="radiogroup" aria-label={etiqueta}>
+							<button type="button" class="ec-ninguna" data-valor="" role="radio" aria-checked="false">
+								Nada
+							</button>
+							{tipos.map((x) => (
+								<button type="button" data-valor={x.id} role="radio" aria-checked="false" aria-label={x.nombre} title={x.nombre}>
+									<span class="energia" data-tipo={x.id} />
+								</button>
+							))}
+						</div>
+					</>
+				))
+			}
+			<p class="ec-etiqueta">Retirada</p>
+			<div class="ec-paso">
+				<button type="button" data-ec-paso="retirada" data-delta="-1" aria-label="Una energía de retirada menos">−</button>
+				<input name="retirada" type="number" inputmode="numeric" min={n.retirada[0]} max={n.retirada[1]} step="1" aria-label="Retirada" />
+				<button type="button" data-ec-paso="retirada" data-delta="1" aria-label="Una energía de retirada más">+</button>
+			</div>
+		</section>
+
+		<!-- Letra pequeña -->
+		<section class="ec-caja">
+			<h4>Letra pequeña</h4>
+			<label class="ec-campo">
+				<span class="ec-etiqueta">Ilustrador <span class="ec-cuenta" data-ec-cuenta="ilustrador"></span></span>
+				<input name="ilustrador" maxlength={t.ilustrador} />
+			</label>
+			<!-- La barra de especie no se ve en las cartas especiales (la foto ocupa toda la carta) -->
+			<div class="ec-dos" data-ec-solo-normal>
+				<label class="ec-campo">
+					<span class="ec-etiqueta">Altura (m)</span>
+					<input name="altura" type="number" inputmode="decimal" min={n.altura[0]} max={n.altura[1]} step="0.01" />
+				</label>
+				<label class="ec-campo">
+					<span class="ec-etiqueta">Peso (kg)</span>
+					<input name="peso" type="number" inputmode="decimal" min={n.peso[0]} max={n.peso[1]} step="0.1" />
+				</label>
+			</div>
+			<!-- El recuadro de la regla solo sale en las cartas especiales -->
+			<div data-ec-solo-especial>
+				<label class="ec-campo">
+					<span class="ec-etiqueta">Regla <span class="ec-cuenta" data-ec-cuenta="regla"></span></span>
+					<input name="regla" maxlength={t.regla} />
+				</label>
+				<label class="ec-campo">
+					<span class="ec-etiqueta">Texto de la regla <span class="ec-cuenta" data-ec-cuenta="reglaTexto"></span></span>
+					<textarea name="reglaTexto" maxlength={t.reglaTexto} rows="2"></textarea>
+				</label>
+			</div>
+		</section>
+
+		<footer class="ec-botones">
+			<p data-ec-aviso role="alert" class="ec-aviso"></p>
+			<div class="ec-botones-fila">
+				<button type="button" data-ec-azar class="ec-azar">🎲 Al azar</button>
+				<Button type="button" variante="granate" data-ec-guardar class="flex-1">Guardar</Button>
+			</div>
+		</footer>
+	</form>
+</dialog>
+
+<style is:global>
+	.editar-carta-abrir[hidden] {
+		display: none;
+	}
+
+	/* Hoja que sube desde abajo en el móvil, sin llegar arriba (se ve la página detrás); ventana centrada en
+	 * pantallas grandes */
+	.editor-carta {
+		width: 100%;
+		max-width: 28rem;
+		max-height: 78dvh;
+		margin: auto auto 0;
+		overflow: auto;
+		overscroll-behavior: contain;
+		/* Sin barra de desplazamiento (en el ordenador se ve): se baja igual con la rueda o el dedo */
+		scrollbar-width: none;
+		border-radius: 1.25rem 1.25rem 0 0;
+		background: #efefef;
+		padding: 0;
+		color: #1d1d1f;
+	}
+	@media (min-width: 640px) {
+		.editor-carta {
+			margin: auto;
+			max-height: min(44rem, calc(100dvh - 4rem));
+			border-radius: 1.25rem;
+			box-shadow: 0 0 0 3px #1d1d1f;
+		}
+	}
+	.editor-carta[open] {
+		animation: ec-sube 0.25s ease-out;
+	}
+	@keyframes ec-sube {
+		from {
+			transform: translateY(2rem);
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.editor-carta[open] {
+			animation: none;
+		}
+	}
+	.editor-carta::-webkit-scrollbar {
+		display: none;
+	}
+	.editor-carta::backdrop {
+		background: rgb(0 0 0 / 0.6);
+	}
+
+	.ec-cabecera {
+		position: sticky;
+		top: 0;
+		z-index: 3;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 0.55rem 0.75rem 0.55rem 1rem;
+		color: #fff;
+		box-shadow: 0 3px 0 #1d1d1f;
+	}
+	.ec-antetitulo {
+		font-size: 0.7rem;
+		font-weight: 800;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		opacity: 0.85;
+	}
+	.ec-cabecera h3 {
+		font-size: 1.1rem;
+		font-weight: 800;
+		line-height: 1.15;
+	}
+	.ec-cerrar {
+		display: grid;
+		width: 2.5rem;
+		height: 2.5rem;
+		place-items: center;
+		border-radius: 9999px;
+		background: rgb(255 255 255 / 0.18);
+		font-size: 1.1rem;
+		font-weight: 800;
+	}
+
+	/* La carta pequeña se queda a la vista mientras se baja */
+	.ec-tapete {
+		position: sticky;
+		top: 3.4rem;
+		z-index: 2;
+		display: flex;
+		justify-content: center;
+		background: #efefef;
+		padding: 0.6rem 0 0.5rem;
+		box-shadow: 0 8px 8px -8px rgb(0 0 0 / 0.3);
+	}
+	.ec-vista-carta {
+		width: 7rem;
+		filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.25));
+	}
+	.ec-ayuda {
+		margin: 0.6rem 1rem 0.2rem;
+		text-align: center;
+		font-size: 0.8rem;
+		font-weight: 600;
+		color: #666;
+	}
+
+	.ec-caja {
+		margin: 0.9rem 0.75rem 0;
+		border-radius: 1rem;
+		background: #fff;
+		padding: 0.8rem 0.9rem 0.9rem;
+		box-shadow:
+			0 0 0 3px #1d1d1f,
+			0 6px 14px rgb(0 0 0 / 0.1);
+	}
+	.ec-caja h4 {
+		margin-bottom: 0.5rem;
+		font-size: 1.05rem;
+		font-weight: 800;
+		color: var(--color-granate);
+	}
+	.ec-etiqueta {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		margin: 0.6rem 0 0.3rem;
+		font-size: 0.8rem;
+		font-weight: 800;
+	}
+	.ec-cuenta {
+		font-size: 0.7rem;
+		font-weight: 600;
+		color: #888;
+	}
+	.ec-campo {
+		display: block;
+	}
+	.ec-form input:not([type='hidden']),
+	.ec-form textarea {
+		display: block;
+		width: 100%;
+		border: 2px solid #1d1d1f;
+		border-radius: 0.6rem;
+		background: #fff;
+		padding: 0.5rem 0.65rem;
+		/* 16px: si no, el iPhone hace zoom al escribir */
+		font-size: 1rem;
+		font-weight: 600;
+	}
+	.ec-form input:focus-visible,
+	.ec-form textarea:focus-visible,
+	.ec-form button:focus-visible {
+		outline: 3px solid var(--color-amarillo, #f0bc44);
+		outline-offset: 1px;
+	}
+	.ec-form textarea {
+		resize: vertical;
+		line-height: 1.35;
+	}
+	.ec-dos {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.6rem;
+	}
+
+	/* Tipos: icono y nombre, 2 filas de 5 */
+	.ec-tipos {
+		display: grid;
+		grid-template-columns: repeat(5, 1fr);
+		gap: 0.4rem;
+	}
+	.ec-tipo {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.2rem;
+		border-radius: 0.7rem;
+		padding: 0.4rem 0.1rem 0.3rem;
+		font-size: 0.62rem;
+		font-weight: 800;
+		line-height: 1.1;
+		color: #444;
+		box-shadow: inset 0 0 0 2px #e2e2e2;
+	}
+	.ec-tipo .energia {
+		width: 1.9rem;
+		height: 1.9rem;
+	}
+	.ec-tipo[aria-checked='true'] {
+		background: #fff6dc;
+		color: #1d1d1f;
+		box-shadow: inset 0 0 0 3px var(--color-granate);
+	}
+
+	/* Debilidad y resistencia: solo iconos */
+	.ec-iconos {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.3rem;
+	}
+	.ec-iconos button {
+		display: grid;
+		min-width: 2.25rem;
+		height: 2.25rem;
+		place-items: center;
+		border-radius: 9999px;
+		box-shadow: inset 0 0 0 2px #e2e2e2;
+	}
+	.ec-iconos .energia {
+		width: 1.55rem;
+		height: 1.55rem;
+	}
+	.ec-iconos .ec-ninguna {
+		padding: 0 0.6rem;
+		font-size: 0.75rem;
+		font-weight: 800;
+	}
+	.ec-iconos button[aria-checked='true'] {
+		background: #fff6dc;
+		box-shadow: inset 0 0 0 3px var(--color-granate);
+	}
+
+	/* Números con − y + */
+	.ec-paso {
+		display: flex;
+		align-items: stretch;
+		overflow: hidden;
+		border: 2px solid #1d1d1f;
+		border-radius: 0.6rem;
+	}
+	.ec-paso button {
+		width: 2.75rem;
+		flex-shrink: 0;
+		background: #f3f3f3;
+		font-size: 1.3rem;
+		font-weight: 800;
+	}
+	.ec-paso button:active {
+		background: #e0e0e0;
+	}
+	.ec-form .ec-paso input {
+		min-width: 0;
+		flex: 1;
+		border: 0;
+		border-radius: 0;
+		text-align: center;
+		font-size: 1.15rem;
+		font-weight: 800;
+		-moz-appearance: textfield;
+	}
+	.ec-paso input::-webkit-inner-spin-button,
+	.ec-paso input::-webkit-outer-spin-button {
+		-webkit-appearance: none;
+		margin: 0;
+	}
+	.ec-paso-icono button {
+		width: 2.1rem;
+	}
+	.ec-icono {
+		display: grid;
+		place-items: center;
+		padding-left: 0.35rem;
+	}
+	.ec-icono .energia {
+		width: 1.35rem;
+		height: 1.35rem;
+	}
+
+	.ec-botones {
+		position: sticky;
+		bottom: 0;
+		z-index: 3;
+		margin-top: 1rem;
+		background: #fff;
+		padding: 0.6rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
+		box-shadow: 0 -3px 0 #1d1d1f;
+	}
+	.ec-aviso {
+		font-size: 0.8rem;
+		font-weight: 700;
+		color: var(--color-granate);
+	}
+	.ec-aviso:not(:empty) {
+		margin-bottom: 0.5rem;
+	}
+	.ec-botones-fila {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+	}
+	.ec-azar {
+		border: 2px solid #1d1d1f;
+		border-radius: 9999px;
+		padding: 0.55rem 0.9rem;
+		font-size: 0.875rem;
+		font-weight: 800;
+	}
+</style>

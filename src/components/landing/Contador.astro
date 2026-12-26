@@ -15,7 +15,7 @@ const unidades = [
 	<div data-estado="cuenta" class="grid grid-cols-4 gap-2 sm:gap-3">
 		{
 			unidades.map((u) => (
-				<div class="caja px-1 py-3 text-center sm:py-4">
+				<div data-caja={u.clave} class="caja relative px-1 py-3 text-center sm:py-4">
 					<span data-unidad={u.clave} class="numero block text-3xl font-black tabular-nums sm:text-5xl">
 						--
 					</span>
@@ -24,6 +24,11 @@ const unidades = [
 			))
 		}
 	</div>
+	<!-- Cuando faltan justo 67 días: la caja de los días se pone dorada, suben manitas y sale este cartel -->
+	<p data-dia-67 hidden class="cartel-67 mt-3 rounded-xl px-4 py-3 text-center font-black">
+		<span class="mano" aria-hidden="true">🫴</span> Faltan 67 días. Six seven. <span class="mano mano-b" aria-hidden="true">🫴</span>
+		<span class="mt-0.5 block text-xs font-bold opacity-80">Hoy es oficialmente el día del 67.</span>
+	</p>
 	<p data-estado="hoy" hidden class="caja numero py-6 text-center text-4xl font-black sm:text-6xl">¡Es hoy!</p>
 	<p data-estado="pasado" hidden class="caja numero py-6 text-center text-3xl font-black sm:text-5xl">¡Gracias por venir!</p>
 </div>
@@ -38,6 +43,78 @@ const unidades = [
 	.numero {
 		color: var(--c-crema);
 		text-shadow: 0 2px 0 rgb(6 28 20 / 0.7);
+	}
+
+	/* ── El día del 67 ── */
+	.dia-67 [data-caja='dias'] {
+		border-color: #ffd400;
+		background: rgb(255 212 0 / 0.18);
+		box-shadow: 0 0 18px rgb(255 212 0 / 0.55);
+		animation: late-67 1.2s ease-in-out infinite;
+	}
+	.dia-67 [data-caja='dias'] .numero {
+		color: #ffd400;
+		-webkit-text-stroke: 1px #111;
+		paint-order: stroke fill;
+	}
+	/* Manitas que suben desde la caja de los días */
+	.dia-67 [data-caja='dias'] :global(.sube-67) {
+		position: absolute;
+		bottom: 40%;
+		left: var(--x);
+		font-size: 1.1rem;
+		pointer-events: none;
+		animation: sube-67 2.4s ease-out var(--retraso) infinite;
+		opacity: 0;
+	}
+	.cartel-67 {
+		border: 2px solid #111;
+		background: #ffd400;
+		color: #111;
+		box-shadow: 4px 4px 0 #111;
+		rotate: -1.5deg;
+	}
+	.cartel-67 .mano {
+		display: inline-block;
+		animation: mano-67 0.35s ease-in-out infinite alternate;
+	}
+	.cartel-67 .mano-b {
+		animation-delay: -0.35s;
+	}
+	@keyframes late-67 {
+		50% {
+			transform: scale(1.06);
+		}
+	}
+	@keyframes sube-67 {
+		0% {
+			opacity: 0;
+			transform: translateY(0) scale(0.6);
+		}
+		20% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+			transform: translateY(-3.5rem) scale(1.1) rotate(15deg);
+		}
+	}
+	@keyframes mano-67 {
+		from {
+			transform: translateY(-4px);
+		}
+		to {
+			transform: translateY(4px);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.dia-67 [data-caja='dias'],
+		.cartel-67 .mano {
+			animation: none;
+		}
+		.dia-67 [data-caja='dias'] :global(.sube-67) {
+			display: none;
+		}
 	}
 </style>
 
@@ -56,6 +133,31 @@ const unidades = [
 			segundos: campo('segundos'),
 		};
 
+		// El día del 67: mientras el contador marca 67 días
+		const cartel67 = raiz.querySelector<HTMLElement>('[data-dia-67]')!;
+		const cajaDias = raiz.querySelector<HTMLElement>('[data-caja="dias"]')!;
+		let es67 = false;
+		function dia67(si: boolean) {
+			if (si === es67) return;
+			es67 = si;
+			raiz.classList.toggle('dia-67', si);
+			cartel67.hidden = !si;
+			cajaDias.querySelectorAll('.sube-67').forEach((el) => el.remove());
+			if (!si) return;
+			// Seis manitas y un siete
+			cajaDias.append(
+				...['🫴', '6', '🫴', '7', '🫴', '🫴', '7'].map((cosa, i) => {
+					const el = document.createElement('span');
+					el.className = 'sube-67';
+					el.setAttribute('aria-hidden', 'true');
+					el.textContent = cosa;
+					el.style.setProperty('--x', `${8 + ((i * 37) % 80)}%`);
+					el.style.setProperty('--retraso', `${(i * 0.34).toFixed(2)}s`);
+					return el;
+				}),
+			);
+		}
+
 		const mostrar = (estado: string) => estados.forEach((el) => (el.hidden = el.dataset.estado !== estado));
 		const dos = (n: number) => String(n).padStart(2, '0');
 
@@ -65,12 +167,15 @@ const unidades = [
 			if (restante <= 0) {
 				const terminada = -restante > DURACION_HORAS * 3_600_000;
 				mostrar(terminada ? 'pasado' : 'hoy');
+				dia67(false);
 				clearInterval(intervalo);
 				return;
 			}
 
 			const s = Math.floor(restante / 1000);
-			campos.dias.textContent = String(Math.floor(s / 86_400));
+			const dias = Math.floor(s / 86_400);
+			campos.dias.textContent = String(dias);
+			dia67(dias === 67);
 			campos.horas.textContent = dos(Math.floor((s % 86_400) / 3600));
 			campos.minutos.textContent = dos(Math.floor((s % 3600) / 60));
 			campos.segundos.textContent = dos(s % 60);

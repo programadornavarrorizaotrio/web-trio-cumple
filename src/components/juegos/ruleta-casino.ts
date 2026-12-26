@@ -6,12 +6,12 @@
 // El giro lo hace el SERVIDOR (`girarRuleta` en liga.ts → RPC `girar_ruleta`): aquí solo se anima la rueda hasta
 // la casilla que ha salido.
 // TODO(admin): las fichas y la apuesta máxima se editarán desde el admin (CONFIG en liga.ts).
-import { bancaCasino, girarRuleta, type ApuestaRuleta } from './liga';
+import { bancaCasino, esVip, girarRuleta, type ApuestaRuleta } from './liga';
 import { conSigno, crearBanca, crearCrupier, crearFichas, crearMesa, el, esperar } from './casino';
 import type { Contexto, Resultado } from './partida';
 
 export const instrucciones =
-	'Elige cuántos LP apuestas y a qué, y gira. Si aciertas cobras: 1 a 1 en color y par/impar, 2 a 1 en las docenas y 35 a 1 en un número. Si sale el 67, la banca se lo queda todo, salvo que hayas apostado al 67.';
+	'Elige cuántos LP apuestas y a qué, y gira. Si aciertas cobras: 1 a 1 en color y par/impar, 2 a 1 en las docenas y 35 a 1 en un número (ahí, 1 LP como mucho). Desde Gran Maestro se abre la mesa VIP, con fichas de 50 y 100. Si sale el 67, la banca se lo queda todo, salvo que hayas apostado al 67.';
 
 // La casilla de la banca: el 67 ocupa el sitio del 0 de la ruleta europea
 const BANCA = 67;
@@ -46,6 +46,8 @@ const APUESTAS: Apuesta[] = [
 const MENSAJES_ERROR: Record<string, string> = {
 	'sin-puntos': 'No tienes tantos LP para apostar',
 	'liga-cerrada': 'La liga ya ha terminado: el casino está cerrado',
+	'liga-sin-abrir': 'La liga aún no ha empezado: el casino está cerrado',
+	'apuesta-invalida': 'La banca no acepta esa apuesta',
 	'sin-equipo': 'Elige equipo antes de apostar',
 };
 
@@ -112,7 +114,7 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, ctx: Contexto
 
 		const escena = el('div', 'casino-escena');
 		const marcador = crearBanca();
-		const crupier = crearCrupier(ctx.crupierSrc, '¡Hagan juego, señores!');
+		const crupier = crearCrupier(ctx.crupierSrc, esVip(inicial.puntos) ? 'La mesa VIP está abierta.' : '¡Hagan juego, señores!');
 		const rueda = el('div', 'ruleta-rueda');
 		const lienzo = document.createElement('canvas');
 		rueda.append(lienzo, el('span', 'ruleta-marca'));
@@ -165,6 +167,7 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, ctx: Contexto
 				numero = a.id === 'numero' ? numero : null;
 				apuestasEl.querySelectorAll('.ruleta-apuesta').forEach((x) => x.classList.toggle('sel', x === b));
 				numerosEl.hidden = a.id !== 'numero';
+				fichas.aNumero(a.id === 'numero');
 				actualizar();
 			});
 			apuestasEl.append(b);

@@ -1,6 +1,8 @@
 // Contrato con la base de datos (tareas de B). Si cambia algo aquí, avisar a quien lleve `supabase/`.
 
 import type { AcabadoId } from './acabados';
+import type { Huecos } from './pegatinas';
+import type { CartaElegida } from './tiposCarta';
 
 // Un cromo activado: invitado ya registrado.
 export interface Cromo {
@@ -16,6 +18,12 @@ export interface Cromo {
 	especial?: boolean;
 	/** Versión especial que ha elegido lucir (ver acabados.ts) */
 	acabado?: AcabadoId | null;
+	/** Las pegatinas que lleva, por sitio de la carta (ver pegatinas.ts) */
+	pegatinas?: Huecos | null;
+	/** Los minijuegos en los que va primero (medalla de campeón). No viene con el cromo: lo añade el álbum (datos.ts) */
+	campeon?: string[];
+	/** Lo que ha cambiado él mismo de su carta (tipo, PS, ataque…). Null: todo al azar */
+	carta?: CartaElegida | null;
 }
 
 // Lo que devuelve la RPC `listar_cromos(clave)`: solo los registrados, más el total de invitados
