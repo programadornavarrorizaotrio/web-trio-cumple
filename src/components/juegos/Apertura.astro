@@ -54,6 +54,8 @@ const dia = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', ti
 
 <script>
 	import { claveBD, rpcConClave } from '../../lib/rpc';
+	import { EXIGIR_REGISTRO } from '../registro/sesion';
+	import { modoPrueba } from './liga';
 
 	const raiz = document.querySelector<HTMLElement>('[data-apertura]');
 	if (raiz) {
@@ -88,9 +90,10 @@ const dia = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', ti
 		actualizar();
 
 		// Los admins la ven abierta antes de tiempo. El rol lo da la base de datos (como el enlace Admin del menú);
-		// en local, sin base de datos, se puede abrir con ?liga=abierta para probarla.
+		// en local y en las previews se abre también con ?liga=abierta o en modo prueba (?probar=si). En producción, no.
 		async function esAdmin() {
-			if (import.meta.env.DEV && new URLSearchParams(location.search).get('liga') === 'abierta') return true;
+			if (modoPrueba()) return true;
+			if ((import.meta.env.DEV || !EXIGIR_REGISTRO) && new URLSearchParams(location.search).get('liga') === 'abierta') return true;
 			if (!claveBD()) return false;
 			const yo = await rpcConClave<{ rol: string } | null>('get_invitado').catch(() => null);
 			return yo?.rol === 'admin';
