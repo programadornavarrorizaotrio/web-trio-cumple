@@ -1,5 +1,5 @@
 /* Pegatinas del cromo (pegatinas.ts). Van en una capa por encima de la carta y de su acabado, en tres sitios fijos
- * de las esquinas de la foto: no tapan el nombre, los ataques ni, casi nunca, la cara. En % de la carta, así valen
+ * de las esquinas de la foto (la cuarta, arriba a la izquierda, es para la medalla del campeón, que no se elige): no tapan el nombre, los ataques ni, casi nunca, la cara. En % de la carta, así valen
  * igual en la grande y en las pequeñas del álbum. */
 .pegatina {
 	display: block;
@@ -35,7 +35,23 @@
 	right: 6.5%;
 	transform: rotate(8deg);
 }
+/* La medalla: algo más grande que las demás, y la corona sobresale por arriba */
+.pegatina-campeon {
+	aspect-ratio: 100 / 114;
+}
+.pegatinas .pegatina-campeon {
+	top: 9.5%;
+	left: 6%;
+	width: 19%;
+	transform: rotate(-9deg);
+}
 /* En las pequeñas, algo más grandes para que se reconozcan */
 .mini > .pegatinas .pegatina {
 	width: 23%;
+}
+/* y la medalla, más abajo: que la corona no tape el nombre */
+.mini > .pegatinas .pegatina-campeon {
+	top: 14%;
+	left: 4%;
+	width: 24%;
 }

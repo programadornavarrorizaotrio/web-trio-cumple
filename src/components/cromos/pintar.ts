@@ -73,7 +73,7 @@ export function pintarCromo(raiz: HTMLElement, c: Cromo, total?: number, { anima
 	raiz.classList.toggle('es-especial', !!c.especial);
 	if (c.acabado) raiz.dataset.acabado = c.acabado;
 	else delete raiz.dataset.acabado;
-	pintarPegatinas(raiz, c.pegatinas);
+	pintarPegatinas(raiz, c);
 
 	// El nombre baja de tamaño si no cabe (después de pintar el "ex" y los PS), y el ataque igual
 	ajustarTexto(campo(raiz, 'apodo'), 6.2, 3);

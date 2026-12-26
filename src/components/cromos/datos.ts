@@ -1,6 +1,7 @@
 import trio from '../../data/trio.json';
 import type { Album, Cromo } from './tipos';
 import type { CartaElegida } from './tiposCarta';
+import { campeonesMinijuegos } from './pegatinas';
 import { demoAlbum, demoGuardarCarta, fotosDemo } from './demo';
 import { rpcConClave, usaBD } from '../../lib/rpc';
 
@@ -19,11 +20,11 @@ export function conFoto(c: Cromo): Cromo {
 	return { ...c, foto: (slug && fotosDemo()[slug]) || null };
 }
 
-// RPC `listar_cromos(clave)`. Sin registro en la base de datos, el álbum de ejemplo.
+// RPC `listar_cromos(clave)`, más las medallas de los campeones de los minijuegos. Sin registro en la base de datos, el álbum de ejemplo.
 export async function obtenerAlbum(): Promise<Album> {
 	if (!usaBD()) return demoAlbum();
-	const album = await rpcConClave<Album>('listar_cromos');
-	return { ...album, cromos: album.cromos.map(conFoto) };
+	const [album, campeones] = await Promise.all([rpcConClave<Album>('listar_cromos'), campeonesMinijuegos()]);
+	return { ...album, cromos: album.cromos.map((c) => ({ ...conFoto(c), campeon: campeones[c.id] })) };
 }
 
 /** RPC `guardar_carta(clave, carta)`: lo que ha cambiado de su carta (null: todo al azar). Devuelve su cromo. Error: 'carta'. */
