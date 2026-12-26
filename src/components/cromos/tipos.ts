@@ -32,5 +32,7 @@ export interface Cromo {
 // para pintar los huecos (cromos boca abajo) del resto de números.
 export interface Album {
 	cromos: Cromo[];
+	/** Ids de los del álbum, del primero que se registró al último */
+	registro?: string[];
 	total: number;
 }
