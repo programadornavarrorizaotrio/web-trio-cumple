@@ -111,7 +111,7 @@ confirmaciones        invitado_id PK, asiste, acompanantes, alergias, updated_at
 
 minijuegos            id PK, titulo, max_puntos, numeros (fichas del hexágono), libre, disponible, servidor (los puntúa el servidor)
 rangos                nombre PK, desde, emblema
-premios               id PK, titulo, descripcion, requisito jsonb, orden, activo
+premios               id PK, titulo, descripcion, requisito jsonb, orden, activo   ← requisito: {"tipo":"rango","rango"} | {"tipo":"podio","desde","hasta"} | {"tipo":"equipo"}
 liga_jugadores        invitado_id PK, equipo ('pencho' | 'fran' | 'juan'), elegido_en
 liga_tiradas          invitado_id, dia, dados jsonb, resultado (minijuego o 'diablo')
 liga_movimientos      invitado_id, dia, tipo ('partida' | 'diablo' | 'casino' | 'ajuste'), minijuego, puntos, detalle
