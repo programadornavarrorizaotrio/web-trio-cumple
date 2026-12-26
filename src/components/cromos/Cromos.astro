@@ -5,6 +5,7 @@ import FotosDemo from './FotosDemo.astro';
 import Acabados from './Acabados.astro';
 import Pegatinas from './Pegatinas.astro';
 import Sobre from './Sobre.astro';
+import PedirDuo from './PedirDuo.astro';
 import JuntarCartas from './JuntarCartas.astro';
 import Encuadre from './Encuadre.astro';
 import EditarCarta from './EditarCarta.astro';
@@ -91,6 +92,13 @@ const simbolo = imagenTema('cartas', 'simbolo');
 				<button type="button" data-duo-ver class="duo-ver"></button>
 				<button type="button" data-duo-quitar hidden class="duo-quitar">Quitar dúo</button>
 			</div>
+			<!-- Sin dúo, en la carta propia: pedírselo a alguien, lo que ha pedido y quién se lo pide -->
+			<div data-duo-peticiones hidden class="duo-barra">
+				<button type="button" data-duo-responder hidden class="duo-juntar"></button>
+				<button type="button" data-duo-pedir class="duo-ver">♥ Hacer dúo con alguien</button>
+				<p data-duo-enviada hidden class="duo-enviada"></p>
+				<button type="button" data-duo-retirar hidden class="duo-quitar">Retirar</button>
+			</div>
 			<p data-duo-aviso hidden role="status" class="mt-2 text-center text-xs font-bold text-granate"></p>
 			<!-- Descargar y, si es la suya, editar: uno al lado del otro -->
 			<div class="mt-3 flex justify-center gap-2">
@@ -161,6 +169,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 
 <!-- Las dos cartas de un dúo se juntan en una -->
 <JuntarCartas />
+<PedirDuo />
 
 <!-- Encuadre de la foto nueva de la carta propia -->
 <Encuadre />
@@ -858,7 +867,14 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		margin-top: 0.25rem;
 		padding-inline: 0.5rem;
 	}
+	.duo-enviada {
+		font-size: 0.875rem;
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
 	.duo-barra[hidden],
+	.duo-juntar[hidden],
+	.duo-ver[hidden],
 	.duo-quitar[hidden] {
 		display: none;
 	}
@@ -964,7 +980,8 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	import { montarPegatinas } from './pegatinasPanel';
 	import { mostrarPegatinaNueva } from './cartaNueva';
 	import { contarVistos, ganarPegatina, pintarPegatinas } from './pegatinas';
-	import { duoEstrenado, porEstrenar, quitarDuo } from './duos';
+	import { duoEstrenado, misPeticiones, porEstrenar, quitarDuo, retirarPeticion, type Peticiones } from './duos';
+	import { elegirDuo, responderPeticion } from './pedirDuo';
 	import { juntarCartas } from './juntarCartas';
 	import { montarEditarCarta } from './editarCarta';
 	import { descargarElemento } from './capturar';
@@ -1007,9 +1024,96 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	const avisoDuo = foco.querySelector<HTMLElement>('[data-duo-aviso]')!;
 	function pintarDuo(c: (typeof cromos)[number]) {
 		barraDuo.hidden = !c.duo;
+		pintarPeticiones(c);
 		verDuo.textContent = c.duo ? `♥ Ver la carta de ${c.duo.apodo}` : '';
 		botonQuitarDuo.hidden = c !== yo;
 	}
+
+	// Peticiones de dúo. Llegan después; mientras (o si fallan) no sale nada.
+	const barraPeticiones = foco.querySelector<HTMLElement>('[data-duo-peticiones]')!;
+	const botonResponder = barraPeticiones.querySelector<HTMLButtonElement>('[data-duo-responder]')!;
+	const botonPedir = barraPeticiones.querySelector<HTMLButtonElement>('[data-duo-pedir]')!;
+	const textoEnviada = barraPeticiones.querySelector<HTMLElement>('[data-duo-enviada]')!;
+	const botonRetirar = barraPeticiones.querySelector<HTMLButtonElement>('[data-duo-retirar]')!;
+	let peticiones: Peticiones | null = null;
+	/** Quienes se lo piden y están en el álbum sin dúo */
+	const pretendientes = () => cromos.filter((c) => !c.duo && peticiones?.recibidas.includes(c.id));
+	function pintarPeticiones(c: (typeof cromos)[number]) {
+		barraPeticiones.hidden = !peticiones || c !== yo || !!c.duo;
+		if (barraPeticiones.hidden) return;
+		const [primero] = pretendientes();
+		botonResponder.hidden = !primero;
+		botonResponder.textContent = primero ? `Responder a ${primero.apodo}` : '';
+		const enviada = cromos.find((x) => x.id === peticiones!.enviada);
+		textoEnviada.hidden = botonRetirar.hidden = !enviada;
+		textoEnviada.textContent = enviada ? `Se lo has pedido a ${enviada.apodo}` : '';
+		botonPedir.hidden = !!enviada;
+	}
+	const avisarDuo = (texto: string) => {
+		avisoDuo.textContent = texto;
+		avisoDuo.hidden = false;
+	};
+	/** Ya son dúo: se apunta en las dos cartas y se enseña cómo se juntan */
+	async function hechos(otro: (typeof cromos)[number]) {
+		if (!yo) return;
+		yo.duo = { id: otro.id, apodo: otro.apodo };
+		otro.duo = { id: yo.id, apodo: yo.apodo };
+		peticiones = { enviada: null, recibidas: [] };
+		for (const c of [yo, otro]) {
+			const mini = minis.get(c.id);
+			if (!mini) continue;
+			mini.querySelector<HTMLElement>('[data-c-duo]')!.hidden = false;
+			mini.setAttribute('aria-label', `${c.apodo} (${c.nombre}), carta ${c.numero}, dúo con ${c.duo!.apodo}`);
+		}
+		seleccionar(yo.id);
+		// Aunque ya lo hubieran sido antes en este móvil
+		duoEstrenado(yo);
+		await juntar(yo, `¡Haces dúo con ${otro.apodo}!`);
+	}
+	/** Enseña una petición recibida. Devuelve si ha quedado contestada. */
+	async function atender(de: (typeof cromos)[number]) {
+		const respuesta = await responderPeticion(de, total);
+		if (respuesta === 'luego' || !peticiones) return false;
+		peticiones.recibidas = peticiones.recibidas.filter((id) => id !== de.id);
+		if (respuesta === 'aceptada') await hechos(de);
+		else if (actual) pintarPeticiones(actual);
+		return true;
+	}
+	botonResponder.addEventListener('click', () => {
+		const [primero] = pretendientes();
+		if (primero) void atender(primero);
+	});
+	botonPedir.addEventListener('click', async () => {
+		avisoDuo.hidden = true;
+		const elegido = await elegirDuo(cromos.filter((c) => c !== yo && !c.duo));
+		if (!elegido || !peticiones || !yo) return;
+		if (elegido.hecho) return hechos(elegido.otro);
+		peticiones.enviada = elegido.otro.id;
+		pintarPeticiones(yo);
+		avisarDuo('Petición enviada. Le saldrá cuando entre en Participantes.');
+	});
+	botonRetirar.addEventListener('click', async () => {
+		botonRetirar.disabled = true;
+		avisoDuo.hidden = true;
+		try {
+			await retirarPeticion();
+			if (peticiones) peticiones.enviada = null;
+			if (yo) pintarPeticiones(yo);
+		} catch {
+			avisarDuo('No se ha podido retirar. Comprueba la conexión y vuelve a probar.');
+		} finally {
+			botonRetirar.disabled = false;
+		}
+	});
+	/** Al entrar: el dúo nuevo o, si no tiene, las peticiones que le han llegado, una detrás de otra */
+	async function saludarDuo() {
+		if (!yo) return;
+		await estrenarDuo();
+		peticiones = await misPeticiones();
+		if (actual === yo) pintarPeticiones(yo);
+		for (const de of yo.duo ? [] : pretendientes()) if (!(await atender(de)) || yo.duo) break;
+	}
+
 	/** La carta del otro, si está en una hoja que se ve, brilla un momento */
 	function brillarDuo(c: (typeof cromos)[number]) {
 		minis.forEach((m) => m.classList.remove('duo-brilla'));
@@ -1083,6 +1187,8 @@ const simbolo = imagenTema('cartas', 'simbolo');
 				pintarCromo(tarjeta, actual, total);
 				pintarDuo(actual);
 			}
+			peticiones ??= await misPeticiones();
+			if (actual === yo) pintarPeticiones(yo);
 			avisoDuo.textContent = 'Dúo quitado.';
 		} catch {
 			avisoDuo.textContent = 'No se ha podido quitar. Comprueba la conexión y vuelve a probar.';
@@ -1538,7 +1644,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 				return refrescar();
 			})
 			.catch(() => {})
-			// Y, lo último, el dúo nuevo
-			.then(estrenarDuo);
+			// Y, lo último, el dúo nuevo o las peticiones
+			.then(saludarDuo);
 	}
 </script>
