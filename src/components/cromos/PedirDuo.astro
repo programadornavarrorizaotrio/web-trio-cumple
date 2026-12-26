@@ -1,0 +1,197 @@
+---
+import Cromo from './Cromo.astro';
+
+// Pedir hacer dúo y responder a quien te lo pide. Dos diálogos que maneja pedirDuo.ts; los data-pd-* son el contrato.
+---
+
+<!-- Elegir a quién -->
+<dialog data-pedir-duo class="hoja" aria-labelledby="pedir-duo-titulo">
+	<div class="hoja-cabecera">
+		<h2 id="pedir-duo-titulo">¿Con quién haces dúo?</h2>
+		<form method="dialog"><button class="cerrar" aria-label="Cerrar">✕</button></form>
+	</div>
+	<p class="explica">Pareja, hermanos, mejores amigos… Le saldrá tu petición al entrar en Participantes. Si acepta, vuestras cartas se juntan.</p>
+	<input data-pd-buscar type="search" placeholder="Buscar por nombre o apodo" aria-label="Buscar por nombre o apodo" autocomplete="off" />
+	<ul data-pd-lista class="lista"></ul>
+	<p data-pd-nadie hidden class="nadie">No hay nadie con ese nombre que esté libre.</p>
+	<p data-pd-error hidden role="alert" class="error"></p>
+</dialog>
+
+<!-- Alguien te lo pide -->
+<dialog data-responder-duo class="hoja respuesta" aria-labelledby="responder-duo-titulo">
+	<p class="ante">Petición de dúo</p>
+	<h2 id="responder-duo-titulo" data-pd-quien></h2>
+	<div class="su-carta"><Cromo /></div>
+	<p class="explica">Si aceptas, vuestras cartas se juntan en el álbum. Lo puedes quitar cuando quieras.</p>
+	<p data-pd-error-respuesta hidden role="alert" class="error"></p>
+	<div class="botones">
+		<button type="button" data-pd-aceptar class="boton boton-lleno">♥ Aceptar</button>
+		<button type="button" data-pd-rechazar class="boton">No, gracias</button>
+	</div>
+	<button type="button" data-pd-luego class="luego">Decidirlo luego</button>
+</dialog>
+
+<style>
+	.hoja {
+		width: min(100% - 1.5rem, 26rem);
+		max-height: calc(100dvh - 2rem);
+		margin: auto;
+		padding: 1.1rem;
+		overflow-y: auto;
+		border-radius: 1rem;
+		background: #fff;
+		color: #1d1d1f;
+	}
+	.hoja::backdrop {
+		background: rgb(20 5 15 / 0.7);
+	}
+	.hoja-cabecera {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+	h2 {
+		font-size: 1.4rem;
+		line-height: 1.15;
+		color: #b3122f;
+		overflow-wrap: anywhere;
+	}
+	.cerrar {
+		width: 2.75rem;
+		height: 2.75rem;
+		font-size: 1.1rem;
+	}
+	.explica {
+		margin-top: 0.4rem;
+		font-size: 0.875rem;
+		color: #5c5c5c;
+	}
+	input {
+		width: 100%;
+		height: 2.9rem;
+		margin-top: 0.9rem;
+		padding: 0 0.9rem;
+		border: 2px solid #d9d9d9;
+		border-radius: 0.7rem;
+		/* 16px: menos, y el iPhone hace zoom al tocar */
+		font-size: 1rem;
+	}
+	input:focus {
+		border-color: #e3350d;
+		outline: none;
+	}
+	.lista {
+		display: grid;
+		gap: 0.35rem;
+		height: min(20rem, 45dvh);
+		margin-top: 0.75rem;
+		overflow-y: auto;
+		align-content: start;
+	}
+	.lista[hidden] {
+		display: none;
+	}
+	.lista :global(button) {
+		display: flex;
+		width: 100%;
+		min-height: 3.25rem;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 0.3rem 0.5rem;
+		border-radius: 0.7rem;
+		background: #f5f5f5;
+		text-align: left;
+	}
+	.lista :global(button:active) {
+		background: #ffe3dc;
+	}
+	.lista :global(button:disabled) {
+		opacity: 0.5;
+	}
+	.lista :global(.cara-mini) {
+		display: grid;
+		width: 2.6rem;
+		height: 2.6rem;
+		flex-shrink: 0;
+		place-items: center;
+		border-radius: 9999px;
+		background: #e3350d;
+		object-fit: cover;
+		font-weight: 700;
+		color: #fff;
+	}
+	.lista :global(.quien) {
+		min-width: 0;
+		line-height: 1.2;
+	}
+	.lista :global(.quien b),
+	.lista :global(.quien small) {
+		display: block;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+	.lista :global(.quien small) {
+		color: #6b6b6b;
+	}
+	.nadie {
+		padding: 1.5rem 0;
+		text-align: center;
+		font-size: 0.875rem;
+		color: #6b6b6b;
+	}
+	.error {
+		margin-top: 0.6rem;
+		font-size: 0.875rem;
+		font-weight: 700;
+		color: #b3122f;
+	}
+	.nadie[hidden],
+	.error[hidden] {
+		display: none;
+	}
+
+	.respuesta {
+		text-align: center;
+	}
+	.ante {
+		font-size: 0.7rem;
+		font-weight: 700;
+		letter-spacing: 0.2em;
+		text-transform: uppercase;
+		color: #6b6b6b;
+	}
+	.su-carta {
+		width: min(62%, 34dvh);
+		margin: 0.9rem auto 0;
+	}
+	.botones {
+		display: flex;
+		gap: 0.6rem;
+		margin-top: 1rem;
+	}
+	.boton {
+		flex: 1;
+		min-height: 2.9rem;
+		border: 2px solid #b3122f;
+		border-radius: 9999px;
+		font-weight: 700;
+		color: #b3122f;
+	}
+	.boton-lleno {
+		background: #b3122f;
+		color: #fff;
+	}
+	.boton:disabled {
+		opacity: 0.5;
+	}
+	.luego {
+		min-height: 2.75rem;
+		margin-top: 0.25rem;
+		font-size: 0.875rem;
+		color: #6b6b6b;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+</style>
