@@ -1,5 +1,5 @@
 // Wordle del trío: adivina la palabra del día en seis intentos. Cada letra se pinta verde si está en su
-// sitio, amarilla si está en otro y gris si no está. Cuanto antes aciertes, más puntos (30, 25, 20…).
+// sitio, amarilla si está en otro y gris si no está. Cuanto antes aciertes, más puntos (30, 30, 26…).
 //
 // Con la base de datos lo corrige el SERVIDOR (RPC `wordle_estado` y `wordle_probar`): el navegador no sabe
 // la palabra hasta el final y los puntos los apunta el servidor. La partida se guarda intento a intento: si
@@ -34,7 +34,7 @@ interface Estado {
 
 const MAX_INTENTOS = 6;
 /** Igual que `privado.wordle_puntos` */
-const puntosPorIntento = (n: number) => Math.max(0, 35 - 5 * n);
+const puntosPorIntento = (n: number) => [30, 30, 26, 22, 18, 12][n - 1] ?? 0;
 
 /** Palabras para jugar sin base de datos (las de verdad las ponen los admins en /admin) */
 const EJEMPLO = ['TRIO', 'FIESTA', 'RANA', 'CHARCA', 'CROMO', 'CERVEZA', 'ESTANCO', 'TARTA', 'VELAS', 'CONGA', 'DADOS', 'NENUFAR', 'PIÑATA'];
@@ -119,6 +119,7 @@ const AVISOS: Record<string, string> = {
 	letras: 'Solo letras',
 	'ya-jugado': 'Ya has jugado hoy al Wordle',
 	'liga-cerrada': 'La liga ya ha terminado',
+	'liga-sin-abrir': 'La liga aún no ha empezado',
 	'no-asignado': 'Hoy no te ha tocado el Wordle',
 	'sin-palabra': 'Los organizadores aún no han puesto palabras',
 };

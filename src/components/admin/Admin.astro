@@ -384,7 +384,7 @@ const campo =
 					const punto = el('span', 'mr-2 inline-block rounded-full');
 					Object.assign(punto.style, { background: equipoPorId(e.equipo).color, width: '0.75rem', height: '0.75rem' });
 					nombre.append(punto, equipoPorId(e.equipo).nombre);
-					li.append(nombre, el('span', 'text-sm text-tinta-suave', `${e.puntos} LP · ${e.miembros} ${e.miembros === 1 ? 'jugador' : 'jugadores'}`));
+					li.append(nombre, el('span', 'text-sm text-tinta-suave', `${e.puntos.toLocaleString('es-ES')} LP de media · ${e.miembros} ${e.miembros === 1 ? 'jugador' : 'jugadores'}`));
 					return li;
 				}),
 		);

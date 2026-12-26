@@ -12,7 +12,7 @@ const MAX_RONDAS = 5;
 const MAX = MINIJUEGOS.find((m) => m.id === 'adivina-cromo')!.maxPuntos;
 const TIEMPO_ACLARADO = 8000; // la foto se ve entera pasado este tiempo
 const DIFUMINADO = 26; // px de blur al empezar
-const SUELO = 0.25; // fracción de los puntos que queda aunque esperes a ver la foto entera
+const SUELO = 0.4; // fracción de los puntos que queda aunque esperes a ver la foto entera
 const PAUSA = 1300;
 
 const barajar = <T>(lista: T[]) => {

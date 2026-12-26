@@ -7,6 +7,7 @@ import { emblema, icono, splash } from './lol/imagenes';
 // Hoja del hexágono Ranking, como la pantalla de clasificatorias del LoL:
 // - Tu perfil: emblema de tu rango, LP (puntos dentro del rango) y, cerca de subir, la serie de ascenso.
 // - Marcador por equipos estilo "Tab": icono del campeón de cada equipo y su nexo (barra) según los puntos.
+// - Los tres mejores de cada minijuego, por los LP que han sacado en él.
 // - Clasificación estilo op.gg: emblema y campeón de cada uno; el top 3 con el splash de su campeón.
 //   Tu fila se queda fija abajo mientras no la tengas a la vista.
 // Además, al subir de rango (en cualquier juego) salta la pantalla de "¡Ascenso!".
@@ -44,6 +45,12 @@ const campeones = Object.fromEntries(
 		<section class="rk-seccion" aria-labelledby="rk-equipos">
 			<h4 id="rk-equipos" class="rk-subtitulo">Marcador por equipos</h4>
 			<ul data-equipos class="rk-marcador"></ul>
+		</section>
+
+		<section data-mejores-seccion hidden class="rk-seccion" aria-labelledby="rk-mejores">
+			<h4 id="rk-mejores" class="rk-subtitulo">Los mejores de cada juego</h4>
+			<ul data-mejores class="rk-mejores"></ul>
+			<p class="rk-mejores-nota">LP sacados en cada juego. En el casino, lo ganado menos lo perdido.</p>
 		</section>
 
 		<section class="rk-seccion" aria-labelledby="rk-todos">
@@ -309,6 +316,71 @@ const campeones = Object.fromEntries(
 		font-family: inherit;
 		font-size: 0.6rem;
 		letter-spacing: 0.1em;
+	}
+
+	/* --- Los tres mejores de cada minijuego --- */
+	.rk-mejores {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.5rem;
+	}
+	.rk-mejor {
+		padding: 0.6rem 0.65rem;
+		border: 1px solid rgb(120 90 40 / 0.6);
+		background: var(--lol-panel);
+	}
+	.rk-mejor h5 {
+		overflow: hidden;
+		margin-bottom: 0.35rem;
+		color: var(--lol-crema);
+		font-family: var(--font-rotulo);
+		font-size: 0.85rem;
+		font-weight: 800;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.rk-mejor li {
+		display: flex;
+		align-items: center;
+		gap: 0.35rem;
+		padding: 0.15rem 0;
+		color: rgb(240 230 210 / 0.8);
+		font-size: 0.75rem;
+		font-weight: 700;
+	}
+	.rk-mejor li:first-child {
+		color: var(--lol-oro);
+	}
+	.rk-mejor li.yo {
+		color: var(--lol-azul);
+	}
+	.rk-mejor-pos {
+		width: 0.7rem;
+		flex-shrink: 0;
+		font-weight: 800;
+	}
+	.rk-mejor li img {
+		width: 1.1rem;
+		height: 1.1rem;
+		flex-shrink: 0;
+		border: 1px solid var(--color);
+		object-fit: cover;
+	}
+	.rk-mejor-nombre {
+		min-width: 0;
+		flex: 1;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.rk-mejor-vacio,
+	.rk-mejores-nota {
+		color: rgb(240 230 210 / 0.55);
+		font-size: 0.7rem;
+		font-weight: 700;
+	}
+	.rk-mejores-nota {
+		margin-top: 0.5rem;
 	}
 
 	/* --- Clasificación (la ladder) --- */
@@ -583,7 +655,7 @@ const campeones = Object.fromEntries(
 </style>
 
 <script>
-	import { estadoLiga, ranking, marcadorEquipos, equipoPorId, RANGOS, type FilaRanking, type Rango } from './liga';
+	import { estadoLiga, ranking, marcadorEquipos, mejoresMinijuegos, equipoPorId, MINIJUEGOS, RANGOS, type FilaRanking, type MejoresMinijuego, type Rango } from './liga';
 	import { ACABADOS, misAcabados } from '../cromos/acabados';
 	import { obtenerAlbum } from '../cromos/datos';
 	import { pintarCromo } from '../cromos/pintar';
@@ -639,10 +711,33 @@ const campeones = Object.fromEntries(
 		return li;
 	}
 
+	function tarjetaMejores({ minijuego, mejores }: MejoresMinijuego) {
+		const tarjeta = el('li', 'rk-mejor');
+		tarjeta.append(el('h5', '', MINIJUEGOS.find((m) => m.id === minijuego)?.titulo ?? minijuego));
+		if (!mejores.length) {
+			tarjeta.append(el('p', 'rk-mejor-vacio', 'Aún sin dueño'));
+			return tarjeta;
+		}
+		const podio = el('ol', '');
+		podio.append(
+			...mejores.map((m, i) => {
+				const li = el('li', m.yo ? 'yo' : '');
+				li.style.setProperty('--color', equipoPorId(m.equipo).color);
+				const icono = img(IMG.campeones[m.equipo].icono, '');
+				icono.title = `Equipo ${equipoPorId(m.equipo).nombre}`;
+				li.append(el('span', 'rk-mejor-pos', String(i + 1)), icono, el('span', 'rk-mejor-nombre', m.yo ? 'Tú' : m.nombre), el('span', '', String(m.puntos)));
+				return li;
+			}),
+		);
+		tarjeta.append(podio);
+		return tarjeta;
+	}
+
 	let observador: IntersectionObserver | null = null;
 
 	async function pintar() {
-		const [estado, marcador, filas] = await Promise.all([estadoLiga(), marcadorEquipos(), ranking(20)]);
+		// Si fallan los mejores de cada juego, el resto del ranking sale igual
+		const [estado, marcador, filas, mejores] = await Promise.all([estadoLiga(), marcadorEquipos(), ranking(20), mejoresMinijuegos().catch(() => [])]);
 		const conEquipo = !!estado.equipo;
 
 		// Tu perfil: emblema, LP dentro del rango y serie de ascenso si estás cerca
@@ -671,7 +766,7 @@ const campeones = Object.fromEntries(
 		// Marcador por equipos: icono del campeón y su nexo, proporcional al líder
 		const max = Math.max(1, ...marcador.map((m) => m.puntos));
 		q('[data-equipos]').replaceChildren(
-			...marcador.map(({ equipo, puntos, miembros }, i) => {
+			...marcador.map(({ equipo, puntos, miembros, activos }, i) => {
 				const li = el('li', `rk-equipo${estado.equipo === equipo.id ? ' mio' : ''}`);
 				li.style.setProperty('--color', equipo.color);
 				const texto = el('div', 'rk-equipo-texto');
@@ -681,13 +776,16 @@ const campeones = Object.fromEntries(
 				const vida = el('div', '');
 				vida.style.width = `${Math.round((puntos / max) * 100)}%`;
 				nexo.append(vida);
-				texto.append(nombre, el('span', 'rk-equipo-sub', `${equipo.campeon.nombre} · ${miembros} ${miembros === 1 ? 'jugador' : 'jugadores'}`), nexo);
-				const pts = el('span', 'rk-equipo-puntos', String(puntos));
-				pts.append(el('small', '', 'LP'));
+				texto.append(nombre, el('span', 'rk-equipo-sub', `${equipo.campeon.nombre} · ${activos} de ${miembros} ${activos === 1 ? 'ha' : 'han'} jugado`), nexo);
+				const pts = el('span', 'rk-equipo-puntos', puntos.toLocaleString('es-ES'));
+				pts.append(el('small', '', 'LP de media'));
 				li.append(img(IMG.campeones[equipo.id].icono, 'rk-equipo-icono'), texto, pts);
 				return li;
 			}),
 		);
+
+		q('[data-mejores-seccion]').hidden = !mejores.length;
+		q('[data-mejores]').replaceChildren(...mejores.map(tarjetaMejores));
 
 		// La ladder
 		const lista = q('[data-clasificacion]');
