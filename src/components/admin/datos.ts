@@ -28,6 +28,8 @@ export interface InvitadoAdmin {
 	frase: string | null;
 	/** Ruta de su foto en el bucket `cromos` (ver `urlFoto`), o null */
 	foto: string | null;
+	/** Le hemos dejado cambiar la foto después de registrarse (las cartas ex pueden siempre) */
+	puedeCambiarFoto: boolean;
 	rol: 'invitado' | 'admin';
 	especial: boolean;
 	visible: boolean;
@@ -87,6 +89,10 @@ export const nuevoMovil = (invitadoId: string) => rpcConClave<void>('admin_nuevo
 
 /** Quita la foto de su cromo (vuelve a la inicial). Error: 'no-existe'. */
 export const quitarFoto = (invitadoId: string) => rpcConClave<void>('admin_quitar_foto', { invitado_id: invitadoId });
+
+/** Deja (o deja de dejar) que cambie la foto de su cromo desde Participantes. Error: 'no-existe'. */
+export const permitirFoto = (invitadoId: string, permitir: boolean) =>
+	rpcConClave<void>('admin_permitir_foto', { invitado_id: invitadoId, permitir });
 
 /** Errores: 'datos', 'sin-equipo'. */
 export const ajustarPuntos = (invitadoId: string, puntos: number, motivo: string) =>

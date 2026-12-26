@@ -97,7 +97,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 				<EditarCarta />
 			</div>
 			<p data-descargar-error hidden role="alert" class="mt-2 text-center text-xs font-bold text-granate"></p>
-			<!-- Solo las cartas ex (los cumpleañeros y el registro 67), con su propia carta delante -->
+			<!-- Las cartas ex (los cumpleañeros y el registro 67) y a quien se lo activen en /admin, con su propia carta delante -->
 			<label data-cambiar-foto hidden class="cambiar-foto">
 				<input data-cambiar-foto-archivo type="file" accept="image/*" class="sr-only" />
 				<span data-cambiar-foto-texto>📷 Cambiar mi foto</span>
@@ -845,7 +845,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	import { montarEditarCarta } from './editarCarta';
 	import { descargarElemento } from './capturar';
 	import { invitadoActual } from '../registro/sesion';
-	import { subirFoto } from '../registro/datos';
+	import { puedeCambiarFoto, subirFoto } from '../registro/datos';
 	import { encuadrar } from './encuadre';
 	import { usaBD } from '../../lib/rpc';
 	import { cartaAPng } from './descargar';
@@ -863,6 +863,8 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	const sesion = invitadoActual();
 	const yo = cromos.find((c) => c.id === sesion?.id);
 	const cambiarFoto = foco.querySelector<HTMLElement>('[data-cambiar-foto]')!;
+	// Cambiar la foto después del registro: las cartas ex siempre; el resto, con el permiso de /admin (llega después)
+	let dejaCambiarFoto = Boolean(yo?.especial);
 	const tres = (n: number) => String(n).padStart(3, '0');
 
 	// Muestra el reverso y gira hasta la carta (se reinicia en cada carta nueva)
@@ -880,8 +882,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		if (!c) return;
 		actual = c;
 		pintarCromo(tarjeta, c, total);
-		// Cambiar la foto después del registro: solo las cartas ex (los cumpleañeros y el registro 67)
-		cambiarFoto.hidden = !yo?.especial || c !== yo;
+		cambiarFoto.hidden = !dejaCambiarFoto || c !== yo;
 		voltear();
 		// Todas las fundas, también las de hojas que no se ven
 		minis.forEach((b, cid) => b.setAttribute('aria-pressed', String(cid === id)));
@@ -1226,7 +1227,17 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	const inicial = yo ?? cromos.reduce<(typeof cromos)[number] | undefined>((min, c) => (!min || c.numero < min.numero ? c : min), undefined);
 	if (inicial) seleccionar(inicial.id);
 
-	// Cambiar la foto de su carta (solo las cartas ex): se encuadra sobre la carta de verdad y se sube. Sin base de datos (pruebas),
+	if (yo && !dejaCambiarFoto && usaBD()) {
+		puedeCambiarFoto()
+			.then((puede) => {
+				dejaCambiarFoto = puede;
+				cambiarFoto.hidden = !puede || actual !== yo;
+			})
+			// Sin respuesta, se queda sin botón
+			.catch(() => {});
+	}
+
+	// Cambiar la foto de su carta: se encuadra sobre la carta de verdad y se sube. Sin base de datos (pruebas),
 	// se queda solo en esta pantalla.
 	const archivoFoto = cambiarFoto.querySelector<HTMLInputElement>('[data-cambiar-foto-archivo]')!;
 	const textoFoto = cambiarFoto.querySelector<HTMLElement>('[data-cambiar-foto-texto]')!;
@@ -1234,7 +1245,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	archivoFoto.addEventListener('change', async () => {
 		const archivo = archivoFoto.files?.[0];
 		archivoFoto.value = '';
-		if (!archivo || !yo?.especial) return;
+		if (!archivo || !yo || !dejaCambiarFoto) return;
 		avisoFoto.hidden = true;
 		const avisar = (texto: string) => {
 			avisoFoto.textContent = texto;
@@ -1264,10 +1275,13 @@ const simbolo = imagenTema('cartas', 'simbolo');
 			document.querySelectorAll<HTMLImageElement>('[data-acabados] img.muestra-foto').forEach((img) => foto && (img.src = foto));
 			avisar('¡Foto cambiada!');
 		} catch (e) {
+			const codigo = e instanceof Error ? e.message : '';
 			avisar(
-				e instanceof Error && e.message === 'demasiados'
+				codigo === 'demasiados'
 					? 'Has cambiado la foto muchas veces. Espera un rato y vuelve a probar.'
-					: 'No se ha podido subir la foto. Comprueba la conexión y vuelve a probar.',
+					: codigo === 'sin-permiso'
+						? 'Ahora mismo no puedes cambiar la foto. Pídeselo a los organizadores.'
+						: 'No se ha podido subir la foto. Comprueba la conexión y vuelve a probar.',
 			);
 		} finally {
 			textoFoto.textContent = texto;

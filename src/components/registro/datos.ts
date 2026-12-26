@@ -127,7 +127,11 @@ export async function subirImagen(blob: Blob): Promise<string> {
 	return ruta;
 }
 
-/** Sube la foto del cromo del invitado con sesión y la confirma (`guardar_foto`). Devuelve el cromo con la foto ya puesta. */
+/** RPC `puede_cambiar_foto(clave)`: las cartas ex siempre; el resto, si se lo han activado en /admin. */
+export const puedeCambiarFoto = () => rpcConClave<boolean>('puede_cambiar_foto');
+
+/** Sube la foto del cromo del invitado con sesión y la confirma (`guardar_foto`). Devuelve el cromo con la foto ya puesta.
+ *  Error además de los de `subirImagen`: 'sin-permiso'. */
 export async function subirFoto(blob: Blob): Promise<Cromo> {
 	return rpcConClave<Cromo>('guardar_foto', { ruta: await subirImagen(blob) });
 }
