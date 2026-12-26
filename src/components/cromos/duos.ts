@@ -27,6 +27,24 @@ export function conDuos(cromos: Cromo[], duos: Duos): Cromo[] {
 	});
 }
 
+// El estreno: la animación sale sola la primera vez que entra después de que le pongan ese dúo (en este móvil)
+const CLAVE_ESTRENO = 'trio-duo-estrenado';
+export function porEstrenar(yo: Cromo): boolean {
+	try {
+		if (!yo.duo) localStorage.removeItem(CLAVE_ESTRENO);
+		return Boolean(yo.duo) && localStorage.getItem(CLAVE_ESTRENO) !== yo.duo!.id;
+	} catch {
+		return false; // sin almacenamiento saldría en cada visita
+	}
+}
+export function duoEstrenado(yo: Cromo) {
+	try {
+		if (yo.duo) localStorage.setItem(CLAVE_ESTRENO, yo.duo.id);
+	} catch {
+		// Nada que hacer
+	}
+}
+
 // Sin base de datos: Marta y Álvaro, hasta que uno lo quite en este navegador
 const CLAVE_DEMO = 'trio-demo-duo-quitado';
 const duosDemo = (): Duos => (localStorage.getItem(CLAVE_DEMO) ? {} : { d4: 'd5', d5: 'd4' });
