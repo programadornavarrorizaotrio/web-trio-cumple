@@ -45,24 +45,29 @@ const unidades = [
 		text-shadow: 0 2px 0 rgb(6 28 20 / 0.7);
 	}
 
-	/* «67−4», «67−12»: más pequeño para que quepa en la caja, con la misma altura que las demás */
+	/* «67−4», «67−12»: la letra se ajusta al ancho de la caja (cqi) para que no se salga en ninguna pantalla,
+	   con la misma altura de línea que las demás */
+	[data-caja='dias'] {
+		container-type: inline-size;
+	}
 	.numero[data-largo='4'],
 	.numero[data-largo='5'] {
-		font-size: 1.45rem;
+		font-size: min(1.875rem, 37cqi);
 		line-height: 2.25rem;
 		letter-spacing: -0.03em;
+		white-space: nowrap;
 	}
 	.numero[data-largo='5'] {
-		font-size: 1.15rem;
+		font-size: min(1.875rem, 30cqi);
 	}
 	@media (width >= 40rem) {
 		.numero[data-largo='4'],
 		.numero[data-largo='5'] {
-			font-size: 2.4rem;
+			font-size: min(2.4rem, 37cqi);
 			line-height: 3rem;
 		}
 		.numero[data-largo='5'] {
-			font-size: 2rem;
+			font-size: min(2.4rem, 30cqi);
 		}
 	}
 
