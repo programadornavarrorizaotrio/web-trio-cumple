@@ -248,6 +248,20 @@ export const cancionAnadida = (cancion: number, anadida: boolean) => rpcConClave
 /** Error: 'no-existe'. */
 export const juegoVisible = (juego: number, visible: boolean) => rpcConClave<void>('admin_juego_visible', { juego, visible });
 
+// ── Buzón de sugerencias (supabase/migrations/…_sugerencias.sql) ──
+export interface SugerenciaAdmin {
+	id: number;
+	texto: string;
+	autor: string;
+	apodo: string | null;
+	creada: string;
+	leida: boolean;
+}
+/** Primero las sin leer, de la más nueva a la más antigua */
+export const sugerencias = () => rpcConClave<SugerenciaAdmin[]>('admin_sugerencias');
+/** Error: 'no-existe'. */
+export const sugerenciaLeida = (sugerencia: number, leida: boolean) => rpcConClave<void>('admin_sugerencia_leida', { sugerencia, leida });
+
 /** Mensaje para los errores de las RPC */
 // ── Recuerdos (supabase/migrations/…_recuerdos.sql) ──
 /** Guarda los textos de una edición anterior y devuelve cómo han quedado. Error: 'datos'. */

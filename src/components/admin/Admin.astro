@@ -6,6 +6,7 @@ import AdminFicha from './AdminFicha.astro';
 import AdminRana from './AdminRana.astro';
 import AdminPropuestas from './AdminPropuestas.astro';
 import AdminRecuerdos from './AdminRecuerdos.astro';
+import AdminSugerencias from './AdminSugerencias.astro';
 // Para las muestras de «Quién tiene cada carta»
 import '../cromos/acabados.css';
 
@@ -51,6 +52,14 @@ const campo =
 					<span class="min-w-0 flex-1">
 						<span class="block text-lg font-black leading-tight">Propuestas</span>
 						<span class="mt-0.5 block text-xs font-bold text-tinta-suave">Canciones para meter en la lista y juegos para la fiesta</span>
+					</span>
+					<span class="text-xl text-tinta-suave" aria-hidden="true">›</span>
+				</button>
+				<button type="button" data-ir="sugerencias" class="col-span-2 flex items-center gap-4 rounded-xl border-2 border-granate/15 bg-white p-4 text-left text-granate shadow-chapa active:translate-y-0.5">
+					<span class="text-3xl" aria-hidden="true">💡</span>
+					<span class="min-w-0 flex-1">
+						<span class="block text-lg font-black leading-tight">Sugerencias</span>
+						<span class="mt-0.5 block text-xs font-bold text-tinta-suave">Lo que mandan los invitados desde el menú</span>
 					</span>
 					<span class="text-xl text-tinta-suave" aria-hidden="true">›</span>
 				</button>
@@ -182,6 +191,7 @@ const campo =
 		<AdminFicha />
 		<AdminPropuestas />
 		<AdminRecuerdos />
+		<AdminSugerencias />
 
 		<!-- Barra de abajo, al alcance del pulgar -->
 		<nav class="fixed inset-x-0 bottom-0 z-20 border-t-2 border-granate/15 bg-crema/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label="Secciones del admin">
@@ -281,6 +291,7 @@ const campo =
 	import { montarRana } from './rana';
 	import { montarPropuestas } from './propuestas';
 	import { montarRecuerdos } from './recuerdos';
+	import { montarSugerencias } from './sugerencias';
 	import { ACABADOS, type AcabadoId } from '../cromos/acabados';
 	import { PEGATINAS, dibujoPegatina, type PegatinaId } from '../cromos/pegatinas';
 	import { montarColeccion } from './coleccion';
@@ -324,6 +335,7 @@ const campo =
 	const miFicha = montarFicha(raiz, { accion });
 	const propuestas = montarPropuestas(raiz, { accion });
 	const recuerdos = montarRecuerdos(raiz, { accion });
+	const buzon = montarSugerencias(raiz, { accion });
 
 	// ── Pestañas ──
 	const cargadas = new Set<string>();
@@ -338,17 +350,18 @@ const campo =
 		ficha: () => miFicha.pintar(),
 		propuestas: () => propuestas.pintar(),
 		recuerdos: () => recuerdos.pintar(),
+		sugerencias: () => buzon.pintar(),
 	};
 	async function abrir(id: string) {
 		// "Mi ficha", "Propuestas" y "Recuerdos" no tienen pestaña: cuelgan de Inicio
-		const pestana = ['ficha', 'propuestas', 'recuerdos'].includes(id) ? 'inicio' : id;
+		const pestana = ['ficha', 'propuestas', 'recuerdos', 'sugerencias'].includes(id) ? 'inicio' : id;
 		raiz.querySelectorAll<HTMLButtonElement>('[data-pestana]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pestana === pestana)));
 		raiz.querySelectorAll<HTMLElement>('[data-vista]').forEach((v) => (v.hidden = v.dataset.vista !== id));
 		// Al principio de la sección, sin que la tape la cabecera fija
 		const cabecera = document.querySelector<HTMLElement>('header[data-barra]')?.offsetHeight ?? 0;
 		window.scrollTo({ top: raiz.getBoundingClientRect().top + window.scrollY - cabecera - 16 });
 		// Las propuestas llegan en cualquier momento: se recargan cada vez
-		if (id === 'propuestas') cargadas.delete(id);
+		if (id === 'propuestas' || id === 'sugerencias') cargadas.delete(id);
 		if (!cargadas.has(id)) {
 			cargadas.add(id);
 			await cargar[id]().catch((e) => {
