@@ -170,7 +170,7 @@ export interface DatosCarta {
 }
 
 // Generador pseudoaleatorio con semilla (FNV-1a + mulberry32): mismo id, misma carta
-function aleatorio(semilla: string) {
+export function aleatorio(semilla: string) {
 	let h = 2166136261;
 	for (let i = 0; i < semilla.length; i++) h = Math.imul(h ^ semilla.charCodeAt(i), 16777619);
 	return () => {

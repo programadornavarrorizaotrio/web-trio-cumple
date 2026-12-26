@@ -90,9 +90,9 @@ export async function cartaAPng(toSvg: ToSvg, copia: HTMLElement): Promise<Blob>
 	const alto = copia.offsetHeight;
 	const png = await capa(toSvg, copia, ancho, alto);
 
-	const foto = copia.querySelector<HTMLImageElement>('[data-c-foto]');
-	const conFoto = foto && !foto.hidden && foto.getAttribute('src');
-	if (conFoto && (motorSafari() || !(await fotoSaleEnSvg(toSvg, foto.src, copia.parentElement!)))) {
+	// Una foto en la carta normal y dos en la de los dúos (CartaDoble.astro)
+	const fotos = [...copia.querySelectorAll<HTMLImageElement>('[data-c-foto]')].filter((f) => !f.hidden && f.getAttribute('src'));
+	if (fotos.length && (motorSafari() || !(await fotoSaleEnSvg(toSvg, fotos[0].src, copia.parentElement!)))) {
 		const ctx = png.getContext('2d')!;
 		const cara = copia.querySelector<HTMLElement>('.cara')!;
 		const origen = copia.getBoundingClientRect();
@@ -101,16 +101,10 @@ export async function cartaAPng(toSvg: ToSvg, copia: HTMLElement): Promise<Blob>
 			return { x: (r.left - origen.left) * ESCALA, y: (r.top - origen.top) * ESCALA, w: r.width * ESCALA, h: r.height * ESCALA };
 		};
 
-		// 2. La foto, recortada como object-fit: cover y dentro de la cara (las especiales la llenan entera)
-		const imagen = await cargarFoto(foto.src);
-		const hueco = caja(foto);
 		const marco = caja(cara);
-		const escala = Math.max(hueco.w / imagen.naturalWidth, hueco.h / imagen.naturalHeight);
-		const sw = hueco.w / escala;
-		const sh = hueco.h / escala;
 		const radio = parseFloat(getComputedStyle(cara).borderTopLeftRadius) * ESCALA || 0;
 		// Todo lo de los pasos 2 y 3 queda dentro del hueco de la foto y de la cara redondeada
-		const recortar = () => {
+		const recortar = (hueco: ReturnType<typeof caja>) => {
 			ctx.beginPath();
 			if (ctx.roundRect) ctx.roundRect(marco.x, marco.y, marco.w, marco.h, radio);
 			else ctx.rect(marco.x, marco.y, marco.w, marco.h);
@@ -119,13 +113,22 @@ export async function cartaAPng(toSvg: ToSvg, copia: HTMLElement): Promise<Blob>
 			ctx.rect(hueco.x, hueco.y, hueco.w, hueco.h);
 			ctx.clip();
 		};
-		ctx.save();
-		recortar();
-		// Los filtros de los acabados (dorado, ahumado…), si el canvas sabe aplicarlos
-		const filtros = [getComputedStyle(cara).filter, getComputedStyle(foto).filter].filter((f) => f && f !== 'none');
-		if (filtros.length && 'filter' in ctx) ctx.filter = filtros.join(' ');
-		ctx.drawImage(imagen, (imagen.naturalWidth - sw) / 2, (imagen.naturalHeight - sh) / 2, sw, sh, hueco.x, hueco.y, hueco.w, hueco.h);
-		ctx.restore();
+		// 2. Cada foto, recortada como object-fit: cover y dentro de la cara (las especiales la llenan entera)
+		const huecos = fotos.map(caja);
+		for (const [i, foto] of fotos.entries()) {
+			const hueco = huecos[i];
+			const imagen = await cargarFoto(foto.src);
+			const escala = Math.max(hueco.w / imagen.naturalWidth, hueco.h / imagen.naturalHeight);
+			const sw = hueco.w / escala;
+			const sh = hueco.h / escala;
+			ctx.save();
+			recortar(hueco);
+			// Los filtros de los acabados (dorado, ahumado…), si el canvas sabe aplicarlos
+			const filtros = [getComputedStyle(cara).filter, getComputedStyle(foto).filter].filter((f) => f && f !== 'none');
+			if (filtros.length && 'filter' in ctx) ctx.filter = filtros.join(' ');
+			ctx.drawImage(imagen, (imagen.naturalWidth - sw) / 2, (imagen.naturalHeight - sh) / 2, sw, sh, hueco.x, hueco.y, hueco.w, hueco.h);
+			ctx.restore();
+		}
 
 		// 3. Lo que va encima de la foto (textos, velos de las especiales, gotas o vómito de los acabados): la misma
 		// carta sin fondos ni foto, pintada solo dentro del hueco. El brillo que se mezcla con lo de debajo
@@ -133,19 +136,23 @@ export async function cartaAPng(toSvg: ToSvg, copia: HTMLElement): Promise<Blob>
 		copia.style.background = 'transparent';
 		copia.style.boxShadow = 'none';
 		cara.style.background = 'transparent';
-		const ilustracion = foto.parentElement!;
-		ilustracion.style.background = 'none';
-		ilustracion.style.boxShadow = 'none';
-		foto.style.visibility = 'hidden';
+		for (const foto of fotos) {
+			const ilustracion = foto.parentElement!;
+			ilustracion.style.background = 'none';
+			ilustracion.style.boxShadow = 'none';
+			foto.style.visibility = 'hidden';
+		}
 		for (const el of copia.querySelectorAll<HTMLElement>('[data-c-inicial]')) el.style.visibility = 'hidden';
 		for (const el of copia.querySelectorAll<HTMLElement>('.brillo')) {
 			if (getComputedStyle(el).mixBlendMode !== 'normal') el.style.visibility = 'hidden';
 		}
 		const encima = await capa(toSvg, copia, ancho, alto);
-		ctx.save();
-		recortar();
-		ctx.drawImage(encima, 0, 0);
-		ctx.restore();
+		for (const hueco of huecos) {
+			ctx.save();
+			recortar(hueco);
+			ctx.drawImage(encima, 0, 0);
+			ctx.restore();
+		}
 	}
 
 	const blob = await new Promise<Blob | null>((ok) => png.toBlob(ok, 'image/png'));

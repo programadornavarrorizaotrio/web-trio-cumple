@@ -1,0 +1,285 @@
+---
+import './energias.css';
+
+// Carta doble de un dúo (vacía), al estilo de las «TAG TEAM»: las dos fotos, los PS sumados y un ataque conjunto.
+// Como la carta normal (Cromo.astro), va en cqw y la rellena `pintarDoble()` de cartaDoble.ts: los data-d-* son el
+// contrato. Las fotos llevan data-c-foto y la cara, .cara: es lo que busca cartaAPng (descargar.ts) para el iPhone.
+interface Props {
+	class?: string;
+}
+const { class: clase } = Astro.props;
+---
+
+<article data-doble class:list={['doble', clase]}>
+	<div class="cara">
+		<div class="mitad mitad-a">
+			<img data-c-foto data-d-foto alt="" hidden />
+			<span data-c-inicial data-d-inicial class="letra"></span>
+		</div>
+		<div class="mitad mitad-b">
+			<img data-c-foto data-d-foto alt="" hidden />
+			<span data-c-inicial data-d-inicial class="letra"></span>
+		</div>
+		<span class="velo" aria-hidden="true"></span>
+		<span class="union" aria-hidden="true">
+			<svg viewBox="0 0 24 24"><path d="M12 21 3.6 12.6a5.4 5.4 0 0 1 7.6-7.6l.8.8.8-.8a5.4 5.4 0 0 1 7.6 7.6z" fill="#e3350d" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"></path></svg>
+		</span>
+
+		<div class="cabecera">
+			<span class="etiqueta">Dúo</span>
+			<p data-d-nombre lang="es" class="nombre"></p>
+			<p class="ps"><span class="ps-letras">PS</span><span data-d-ps class="ps-numero"></span></p>
+			<span data-d-tipos class="tipos"></span>
+		</div>
+
+		<div class="texto">
+			<p class="linea"><span class="pastilla">Habilidad</span><span data-d-habilidad class="habilidad"></span></p>
+			<p data-d-habilidad-texto class="explicacion"></p>
+			<p class="linea ataque"><span data-d-coste class="coste"></span><span data-d-ataque class="ataque-nombre"></span><span data-d-dano class="dano"></span></p>
+			<p data-d-ataque-texto class="explicacion"></p>
+		</div>
+
+		<div class="pie">
+			<span data-d-numero class="numero"></span>
+			<span class="regla"><b>Regla de los dúos</b> Si uno se va a dormir, el otro se bebe su última copa.</span>
+		</div>
+	</div>
+	<p class="derechos">©2027 Trio Feliz</p>
+</article>
+
+<style>
+	.doble {
+		container-type: inline-size;
+		position: relative;
+		width: 100%;
+		aspect-ratio: 63 / 88;
+		overflow: hidden;
+		border-radius: 4.2% / 3.01%;
+		background: linear-gradient(135deg, #b8860b, #ffe9a0 20%, #ff9fb4 42%, #fff3c4 55%, #e3557a 74%, #ffe08a 90%, #b8860b);
+		box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+		color: #fff;
+		font-family: 'Gill Sans Cartas', 'Gill Sans', 'Gill Sans MT', sans-serif;
+		line-height: 1.15;
+	}
+	.cara {
+		position: absolute;
+		inset: 2.2% 3% 2.6%;
+		overflow: hidden;
+		border-radius: 1.6cqw;
+		background: #1c0d1f;
+	}
+	.cara > * {
+		position: absolute;
+	}
+	/* Una foto por mitad, hasta donde empieza el texto */
+	.mitad {
+		top: 0;
+		width: 50%;
+		height: 66%;
+		overflow: hidden;
+	}
+	.mitad-a {
+		left: 0;
+		background: #a3162a;
+	}
+	.mitad-b {
+		right: 0;
+		background: #c4501b;
+	}
+	.mitad img,
+	.letra {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.letra {
+		display: grid;
+		place-items: center;
+		font-size: 30cqw;
+		font-weight: 700;
+		color: #ffe08a;
+	}
+	.letra[hidden],
+	.mitad img[hidden] {
+		display: none;
+	}
+	.velo {
+		inset: 0;
+		background:
+			linear-gradient(180deg, rgb(20 6 20 / 0.8), transparent 15%),
+			linear-gradient(180deg, transparent 44%, rgb(28 13 31 / 0.75) 57%, #1c0d1f 66%);
+	}
+	/* La línea que las une, con el corazón */
+	.union {
+		top: 0;
+		left: 50%;
+		width: 0.9cqw;
+		height: 58%;
+		margin-left: -0.45cqw;
+		background: linear-gradient(180deg, transparent 12%, #ffe9a0 24%, #ffe9a0 82%, transparent);
+	}
+	.union svg {
+		position: absolute;
+		top: 74%;
+		left: 50%;
+		width: 15cqw;
+		height: 15cqw;
+		margin: -7.5cqw 0 0 -7.5cqw;
+	}
+
+	.cabecera {
+		top: 1.4cqw;
+		left: 2.4cqw;
+		right: 1.6cqw;
+		height: 11cqw;
+		display: flex;
+		align-items: center;
+		gap: 1.6cqw;
+		text-shadow: 0 0.25cqw 0.7cqw rgb(0 0 0 / 0.9);
+	}
+	.etiqueta {
+		flex-shrink: 0;
+		padding: 0.5cqw 1.8cqw;
+		border-radius: 9999px;
+		background: linear-gradient(180deg, #fff3c4, #e0aa3e);
+		color: #5a1020;
+		font-size: 3cqw;
+		font-weight: 700;
+		font-style: italic;
+		text-transform: uppercase;
+		text-shadow: none;
+	}
+	.nombre {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		white-space: nowrap;
+		font-size: 6cqw;
+		font-weight: 700;
+		line-height: 1.05;
+		color: #ffe08a;
+	}
+	/* Apodos largos: uno por línea */
+	.nombre.dos-lineas :global(span) {
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		font-size: 4.4cqw;
+	}
+	.ps {
+		flex-shrink: 0;
+		display: flex;
+		align-items: baseline;
+		font-weight: 700;
+	}
+	.ps-letras {
+		font-size: 2.6cqw;
+	}
+	.ps-numero {
+		font-size: 7.6cqw;
+		letter-spacing: -0.05em;
+		line-height: 1;
+	}
+	.tipos,
+	.coste {
+		flex-shrink: 0;
+		display: flex;
+	}
+	.tipos :global(.energia) {
+		width: 7cqw;
+		height: 7cqw;
+	}
+	.tipos :global(.energia + .energia) {
+		margin-left: -1.8cqw;
+	}
+
+	.texto {
+		top: 82cqw;
+		left: 4.5cqw;
+		right: 4.5cqw;
+	}
+	.linea {
+		display: flex;
+		align-items: center;
+		gap: 2cqw;
+	}
+	.pastilla {
+		flex-shrink: 0;
+		padding: 0.7cqw 3cqw;
+		border-radius: 9999px;
+		background: linear-gradient(180deg, #f05252, #cc1428 55%, #a10d20);
+		box-shadow: 0 0 0 0.4cqw #ffe08a;
+		font-size: 2.8cqw;
+		font-weight: 700;
+		font-style: italic;
+	}
+	.habilidad {
+		font-size: 5cqw;
+		font-weight: 700;
+		color: #ff9fb4;
+	}
+	.explicacion {
+		margin-top: 1.1cqw;
+		font-size: 3.4cqw;
+		line-height: 1.2;
+	}
+	.ataque {
+		margin-top: 3.4cqw;
+	}
+	.coste {
+		gap: 0.7cqw;
+	}
+	.coste :global(.energia) {
+		width: 5.6cqw;
+		height: 5.6cqw;
+	}
+	.ataque-nombre {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		white-space: nowrap;
+		font-size: 5cqw;
+		font-weight: 700;
+	}
+	.dano {
+		font-size: 6cqw;
+		font-weight: 700;
+	}
+	.pie {
+		bottom: 1.6cqw;
+		left: 4.5cqw;
+		right: 4.5cqw;
+		display: flex;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 3cqw;
+	}
+	.numero {
+		flex-shrink: 0;
+		font-size: 2.5cqw;
+		font-weight: 600;
+		font-style: italic;
+	}
+	.regla {
+		max-width: 46cqw;
+		padding: 0.8cqw 1.6cqw;
+		border-radius: 0.8cqw;
+		background: rgb(255 255 255 / 0.85);
+		color: #1d1d1f;
+		font-size: 1.8cqw;
+		text-align: center;
+	}
+	.regla b {
+		display: block;
+	}
+	.derechos {
+		position: absolute;
+		inset: auto 0 0.5%;
+		text-align: center;
+		font-size: 1.35cqw;
+		font-weight: 600;
+		color: #3b1a10;
+	}
+</style>
