@@ -88,6 +88,11 @@ export const DIBUJOS: Record<PegatinaId, string> = {
 		<circle cx="50" cy="46" r="11" fill="#ffd9b0" stroke="${NEGRO}" stroke-width="2.5"/><path d="M38 61c2-6 7-8 12-8s10 2 12 8z" fill="#3a3a8c"/>
 		<path d="M40 43h8v5h-8zM52 43h8v5h-8zM48 45h4" fill="${NEGRO}" stroke="${NEGRO}" stroke-width="1.5" stroke-linejoin="round"/><path d="M45 52q5 4 10 0" fill="none" stroke="${NEGRO}" stroke-width="2" stroke-linecap="round"/></g>
 		<path d="M76 22l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM22 62l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#ffd23f" stroke="${NEGRO}" stroke-width="1.5" stroke-linejoin="round"/>`,
+	// Un 67 enorme, del amarillo del «Contador de 67»
+	'six-seven': `${redonda('#ffd400')}
+		<path d="M20 16l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM80 74l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#fff" stroke="${NEGRO}" stroke-width="1.5" stroke-linejoin="round"/>
+		<g transform="translate(50 50) scale(0.74) translate(-50 -51)"><path d="M41 30c-6-6-24-4-24 20 0 12 5 20 13 20s13-6 13-13-5-13-12-13-13 6-14 10M55 30h28L64 72" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+		<path d="M41 30c-6-6-24-4-24 20 0 12 5 20 13 20s13-6 13-13-5-13-12-13-13 6-14 10M55 30h28L64 72" fill="none" stroke="${NEGRO}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></g>`,
 };
 // ── La medalla del campeón de cada minijuego ──
 // Oro con corona; dentro, el juego. El lienzo es algo más alto (0 -14 100 114) para que quepa la corona.
