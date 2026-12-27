@@ -200,6 +200,20 @@ export interface QuienTienePegatina {
 }
 
 export const pegatinas = () => rpcConClave<PegatinasAdmin>('admin_pegatinas');
+
+// ── Six seven: cuántos 67 lleva cada uno en Tuenti (supabase/migrations/…_admin_six_seven.sql) ──
+export interface SixSevenAdmin {
+	id: string;
+	nombre: string;
+	apodo: string | null;
+	/** 67 escritos en estados, comentarios y pies de foto (también los borrados) */
+	veces: number;
+	admin: boolean;
+	/** Ya tiene la pegatina «Six seven» */
+	tiene: boolean;
+}
+/** Los que llevan alguno, de más a menos */
+export const sixSeven = () => rpcConClave<SixSevenAdmin[]>('admin_six_seven');
 /** Vacía: quita el easter egg. Error: 'datos' (de 3 a 40 letras). */
 export const guardarPalabra = (palabra: string) => rpcConClave<void>('admin_guardar_palabra', { palabra });
 
