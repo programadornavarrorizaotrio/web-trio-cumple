@@ -3,8 +3,11 @@
 // Sin base de datos (o sin sesión), todo se guarda en el navegador con contadores de ejemplo.
 import { rpcConClave, usaBD } from '../../lib/rpc';
 import { darDemo, quitarDemo } from '../cromos/acabados';
+import productos from '../../data/estanco.json';
 
 export const MAX_POR_PRODUCTO = 2;
+/** Lo que tiene que sumar la reserva para la pegatina «Cuenta exacta» (privado.cuenta_exacta en la base) */
+export const CUENTA_EXACTA = 67;
 
 /** slug → unidades */
 export type Cantidades = Record<string, number>;
@@ -16,6 +19,8 @@ export interface EstadoEstanco {
 	totales: Cantidades;
 	/** Solo al confirmar: acaba de ganar la carta Ahumada (la primera vez que reserva algo) */
 	ahumado?: boolean;
+	/** Solo al confirmar: acaba de ganar la pegatina «Cuenta exacta» (una reserva de 67,00 € justos) */
+	cuenta_exacta?: boolean;
 }
 
 // Reservas de "los demás" para que el mockup tenga contadores
@@ -64,7 +69,12 @@ export async function confirmarReserva(carrito: Cantidades): Promise<EstadoEstan
 	localStorage.setItem(CLAVE_DEMO, JSON.stringify(mias));
 	const hay = Object.keys(mias).length > 0;
 	if (!hay) quitarDemo('ahumado');
-	return { ...estadoDemo(mias), ahumado: hay && darDemo('ahumado') };
+	// La pegatina «Cuenta exacta»: en céntimos, para que 0,1 + 0,2 no estropee la cuenta
+	const precio = new Map(productos.map((p) => [p.slug, Math.round(p.precio * 100)]));
+	const exacta = Object.entries(mias).reduce((s, [slug, n]) => s + (precio.get(slug) ?? 0) * n, 0) === CUENTA_EXACTA * 100;
+	// Solo entonces se cargan las pegatinas (llevan sus dibujos)
+	const cuentaExacta = exacta && (await import('../cromos/pegatinas')).darDemo('cuenta-exacta', true);
+	return { ...estadoDemo(mias), ahumado: hay && darDemo('ahumado'), cuenta_exacta: cuentaExacta };
 }
 
 export const euros = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n);

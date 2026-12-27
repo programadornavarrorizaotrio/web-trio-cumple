@@ -93,6 +93,32 @@ export const DIBUJOS: Record<PegatinaId, string> = {
 		<path d="M20 16l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM80 74l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#fff" stroke="${NEGRO}" stroke-width="1.5" stroke-linejoin="round"/>
 		<g transform="translate(50 50) scale(0.74) translate(-50 -51)"><path d="M41 30c-6-6-24-4-24 20 0 12 5 20 13 20s13-6 13-13-5-13-12-13-13 6-14 10M55 30h28L64 72" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
 		<path d="M41 30c-6-6-24-4-24 20 0 12 5 20 13 20s13-6 13-13-5-13-12-13-13 6-14 10M55 30h28L64 72" fill="none" stroke="${NEGRO}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></g>`,
+	// La llama de la racha (sin número: las que faltan se ven de pista y no tiene que decir cuántos días)
+	racha: `${redonda('#6fcf3a')}
+		<path d="M50 86c-18 0-28-13-25-29 2-9 8-14 12-17 0 6 3 10 7 11-3-15 4-29 16-37-2 11 3 19 10 26 7 7 11 15 9 25-2 13-12 21-29 21z" fill="#ff9600" stroke="${NEGRO}" stroke-width="3.5" stroke-linejoin="round"/>
+		<path d="M50 82c-9 0-14-6-13-14 1-6 5-9 8-11 0 4 2 6 5 6 0-7 3-12 8-15-1 6 2 10 5 13 3 4 4 8 3 12-2 6-8 9-16 9z" fill="#ffd23f"/>`,
+	// La bola de discoteca del baile de los tres, con sus notas
+	coreografia: `${redonda('#6a2bd1')}
+		<path d="M50 12v12" stroke="${NEGRO}" stroke-width="3" stroke-linecap="round"/>
+		<circle cx="50" cy="50" r="26" fill="#cfd6e0" stroke="${NEGRO}" stroke-width="3"/>
+		<path d="M24 50h52M27 38h46M27 62h46M34 28h32M34 72h32M50 24v52M38 27q-7 23 0 46M62 27q7 23 0 46" fill="none" stroke="#8a93a3" stroke-width="1.8"/>
+		<path d="M38 34h8v8h-8zM56 48h8v8h-8zM42 58h7v7h-7z" fill="#fff"/><path d="M60 32h6v6h-6z" fill="#ffd23f"/>
+		<path d="M18 30v-11l9-2v11" fill="none" stroke="#ffd23f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="30" r="3.2" fill="#ffd23f"/><circle cx="25" cy="28" r="3.2" fill="#ffd23f"/>
+		<path d="M80 74V62" stroke="#ff8fc7" stroke-width="2.5" stroke-linecap="round"/><path d="M80 62q5 1 6 6" fill="none" stroke="#ff8fc7" stroke-width="2.5" stroke-linecap="round"/><circle cx="77.5" cy="74" r="3.2" fill="#ff8fc7"/>`,
+	// El ticket del estanco: 67,00 € justos
+	'cuenta-exacta': `${redonda('#2e7d5b')}
+		<g transform="rotate(-7 50 50)"><path d="M30 16h40v64l-5-4-5 4-5-4-5 4-5-4-5 4-5-4-5 4z" fill="#fffdf4" stroke="${NEGRO}" stroke-width="3" stroke-linejoin="round"/>
+		<path d="M36 26h28M36 33h20M36 40h24" stroke="#9aa0a6" stroke-width="3" stroke-linecap="round"/><path d="M35 48h30" stroke="${NEGRO}" stroke-width="2" stroke-dasharray="3 2"/>
+		<text x="46" y="64" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="10.5" fill="#e2293b" text-anchor="middle">67,00€</text></g>
+		<circle cx="74" cy="72" r="11" fill="#ffd23f" stroke="${NEGRO}" stroke-width="3"/><path d="M69 72l4 4 7-8" fill="none" stroke="${NEGRO}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+	// El móvil pegado a la mano, con las notificaciones que no paran
+	enganchado: `${redonda('#1f8fff')}
+		<g transform="rotate(-10 50 52)"><rect x="32" y="16" width="36" height="66" rx="7" fill="#2b2b2b" stroke="${NEGRO}" stroke-width="3"/>
+		<rect x="36" y="24" width="28" height="48" rx="2" fill="#bfe6ff"/><circle cx="50" cy="77" r="2.4" fill="#888"/>
+		<rect x="39" y="29" width="22" height="7" rx="2" fill="#fff"/><rect x="39" y="40" width="22" height="7" rx="2" fill="#fff"/><rect x="39" y="51" width="22" height="7" rx="2" fill="#fff"/>
+		<path d="M41 32.5h12M41 43.5h9M41 54.5h14" stroke="#9aa0a6" stroke-width="2" stroke-linecap="round"/></g>
+		<circle cx="70" cy="23" r="14" fill="#ffd23f" stroke="${NEGRO}" stroke-width="3"/>
+		<text x="70" y="27" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="10" fill="${NEGRO}" text-anchor="middle">+10</text>`,
 };
 // ── La medalla del campeón de cada minijuego ──
 // Oro con corona; dentro, el juego. El lienzo es algo más alto (0 -14 100 114) para que quepa la corona.

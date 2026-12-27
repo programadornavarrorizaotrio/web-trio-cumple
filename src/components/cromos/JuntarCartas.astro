@@ -8,7 +8,7 @@ import CartaDoble from './CartaDoble.astro';
 
 <dialog data-juntar aria-label="Carta doble del dúo" class="juntar">
 	<div data-j-fondo class="rayos" aria-hidden="true"></div>
-	<div class="marco">
+	<div data-j-marco class="marco">
 		<p data-j-titulo class="titulo"></p>
 		<div data-j-escena class="escena">
 			<div data-j-a class="suelta suelta-a" aria-hidden="true"><Cromo /></div>
@@ -21,6 +21,21 @@ import CartaDoble from './CartaDoble.astro';
 			<button type="button" data-j-descargar class="boton boton-lleno">Descargar <span aria-hidden="true">↓</span></button>
 			<button type="button" data-j-cerrar class="boton">Cerrar</button>
 		</div>
+		<!-- Solo los dos del dúo: cambiar la foto (una de los dos) y el nombre. Lo que se cambia se ve en la carta. -->
+		<button type="button" data-j-personalizar hidden class="personalizar">✏️ Personalizar la carta</button>
+		<form data-j-editor hidden class="editor">
+			<label class="boton boton-foto">
+				<input type="file" accept="image/*" data-j-foto class="sr-only" />
+				<span aria-hidden="true">📷</span> <span data-j-foto-texto>Poner una foto de los dos</span>
+			</label>
+			<label class="sr-only" for="j-nombre-duo">Nombre del dúo</label>
+			<input id="j-nombre-duo" data-j-nombre maxlength="40" autocomplete="off" class="campo" />
+			<div class="botones">
+				<button type="submit" data-j-guardar class="boton boton-lleno">Guardar</button>
+				<button type="button" data-j-cancelar class="boton">Cancelar</button>
+			</div>
+			<button type="button" data-j-original hidden class="enlace">Volver a la carta de siempre</button>
+		</form>
 		<p data-j-error role="status" class="error"></p>
 	</div>
 	<span data-j-destello class="destello" aria-hidden="true"></span>
@@ -130,6 +145,9 @@ import CartaDoble from './CartaDoble.astro';
 		display: flex;
 		gap: 0.75rem;
 	}
+	.botones[hidden] {
+		display: none;
+	}
 	.boton {
 		min-height: 2.75rem;
 		padding: 0 1.5rem;
@@ -149,6 +167,58 @@ import CartaDoble from './CartaDoble.astro';
 	.boton:focus-visible {
 		outline: 3px solid #fff;
 		outline-offset: 2px;
+	}
+	.personalizar,
+	.enlace {
+		font-size: 0.85rem;
+		font-weight: 700;
+		color: #ffe08a;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.personalizar[hidden],
+	.editor[hidden],
+	.enlace[hidden] {
+		display: none;
+	}
+	.editor {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.6rem;
+		width: min(100%, 20rem);
+	}
+	.boton-foto {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
+		width: 100%;
+		cursor: pointer;
+	}
+	.boton-foto:focus-within {
+		outline: 3px solid #fff;
+		outline-offset: 2px;
+	}
+	.campo {
+		width: 100%;
+		min-height: 2.75rem;
+		border: 2px solid rgb(255 255 255 / 0.7);
+		border-radius: 0.75rem;
+		background: rgb(255 255 255 / 0.12);
+		padding: 0 0.9rem;
+		font-weight: 700;
+		color: #fff;
+	}
+	.campo::placeholder {
+		color: rgb(255 255 255 / 0.6);
+	}
+	/* Editando, la carta se encoge para que quepa el formulario */
+	.marco[data-editando] .escena {
+		width: min(100%, 23rem, calc((100dvh - 23rem) * 63 / 88));
+	}
+	.marco[data-editando] .titulo {
+		display: none;
 	}
 	.error {
 		min-height: 1.25rem;

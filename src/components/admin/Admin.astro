@@ -7,6 +7,7 @@ import AdminRana from './AdminRana.astro';
 import AdminPropuestas from './AdminPropuestas.astro';
 import AdminRecuerdos from './AdminRecuerdos.astro';
 import AdminSugerencias from './AdminSugerencias.astro';
+import AdminEntradas from './AdminEntradas.astro';
 // Para las muestras de «Quién tiene cada carta»
 import '../cromos/acabados.css';
 
@@ -61,6 +62,14 @@ const campo =
 					<span class="min-w-0 flex-1">
 						<span class="block text-lg font-black leading-tight">Sugerencias</span>
 						<span class="mt-0.5 block text-xs font-bold text-tinta-suave">Lo que mandan los invitados desde el menú</span>
+					</span>
+					<span class="text-xl text-tinta-suave" aria-hidden="true">›</span>
+				</button>
+				<button type="button" data-ir="entradas" class="col-span-2 flex items-center gap-4 rounded-xl border-2 border-granate/15 bg-white p-4 text-left text-granate shadow-chapa active:translate-y-0.5">
+					<span class="text-3xl" aria-hidden="true">🚪</span>
+					<span class="min-w-0 flex-1">
+						<span class="block text-lg font-black leading-tight">Entradas</span>
+						<span class="mt-0.5 block text-xs font-bold text-tinta-suave">Quién entra a la web, cuántas veces y a qué hora, por días</span>
 					</span>
 					<span class="text-xl text-tinta-suave" aria-hidden="true">›</span>
 				</button>
@@ -261,6 +270,7 @@ const campo =
 		<AdminPropuestas />
 		<AdminRecuerdos />
 		<AdminSugerencias />
+		<AdminEntradas />
 
 		<!-- Barra de abajo, al alcance del pulgar -->
 		<nav class="fixed inset-x-0 bottom-0 z-20 border-t-2 border-granate/15 bg-crema/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label="Secciones del admin">
@@ -361,6 +371,7 @@ const campo =
 	import { montarPropuestas } from './propuestas';
 	import { montarRecuerdos } from './recuerdos';
 	import { montarSugerencias } from './sugerencias';
+	import { montarEntradas } from './entradas';
 	import { ACABADOS, type AcabadoId } from '../cromos/acabados';
 	import { PEGATINAS, dibujoPegatina, type PegatinaId } from '../cromos/pegatinas';
 	import { montarColeccion } from './coleccion';
@@ -405,6 +416,7 @@ const campo =
 	const propuestas = montarPropuestas(raiz, { accion });
 	const recuerdos = montarRecuerdos(raiz, { accion });
 	const buzon = montarSugerencias(raiz, { accion });
+	const entradas = montarEntradas(raiz);
 
 	// ── Pestañas ──
 	const cargadas = new Set<string>();
@@ -423,17 +435,18 @@ const campo =
 		propuestas: () => propuestas.pintar(),
 		recuerdos: () => recuerdos.pintar(),
 		sugerencias: () => buzon.pintar(),
+		entradas: () => entradas.pintar(),
 	};
 	async function abrir(id: string) {
 		// "Mi ficha", "Propuestas" y "Recuerdos" no tienen pestaña: cuelgan de Inicio
-		const pestana = ['ficha', 'propuestas', 'recuerdos', 'sugerencias'].includes(id) ? 'inicio' : id;
+		const pestana = ['ficha', 'propuestas', 'recuerdos', 'sugerencias', 'entradas'].includes(id) ? 'inicio' : id;
 		raiz.querySelectorAll<HTMLButtonElement>('[data-pestana]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pestana === pestana)));
 		raiz.querySelectorAll<HTMLElement>('[data-vista]').forEach((v) => (v.hidden = v.dataset.vista !== id));
 		// Al principio de la sección, sin que la tape la cabecera fija
 		const cabecera = document.querySelector<HTMLElement>('header[data-barra]')?.offsetHeight ?? 0;
 		window.scrollTo({ top: raiz.getBoundingClientRect().top + window.scrollY - cabecera - 16 });
 		// Las propuestas llegan en cualquier momento: se recargan cada vez
-		if (id === 'propuestas' || id === 'sugerencias') cargadas.delete(id);
+		if (id === 'propuestas' || id === 'sugerencias' || id === 'entradas') cargadas.delete(id);
 		if (!cargadas.has(id)) {
 			cargadas.add(id);
 			await cargar[id]().catch((e) => {
@@ -953,13 +966,14 @@ const campo =
 		campoPalabra.value = (await admin.acabados()).palabra ?? '';
 	}
 	async function pintarAcabados() {
-		skins.cartas = (await admin.acabados()).conseguidos;
+		// Las que esta versión de la web no conoce (nuevas o quitadas) se saltan: si no, la pestaña no se pinta
+		skins.cartas = (await admin.acabados()).conseguidos.filter((c) => c.id in ACABADOS);
 		coleccionAcabados.pintar(skins.cartas);
 		repintarFicha();
 		pintarHistorial();
 	}
 	async function pintarPegatinas() {
-		skins.pegatinas = await admin.pegatinas();
+		skins.pegatinas = (await admin.pegatinas()).filter((c) => c.id in PEGATINAS);
 		coleccionPegatinas.pintar(skins.pegatinas);
 		repintarFicha();
 		pintarHistorial();

@@ -101,6 +101,14 @@ const { class: clase } = Astro.props;
 		font-weight: 700;
 		color: #ffe08a;
 	}
+	/* Con la foto de los dos (la han personalizado): una sola, de lado a lado, sin la línea del medio */
+	.doble[data-una-foto] .mitad-a {
+		width: 100%;
+	}
+	.doble[data-una-foto] .mitad-b,
+	.doble[data-una-foto] .union {
+		display: none;
+	}
 	.letra[hidden],
 	.mitad img[hidden] {
 		display: none;

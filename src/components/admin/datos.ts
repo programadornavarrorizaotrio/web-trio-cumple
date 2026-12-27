@@ -276,6 +276,29 @@ export const sugerencias = () => rpcConClave<SugerenciaAdmin[]>('admin_sugerenci
 /** Error: 'no-existe'. */
 export const sugerenciaLeida = (sugerencia: number, leida: boolean) => rpcConClave<void>('admin_sugerencia_leida', { sugerencia, leida });
 
+// ── Entradas a la web (supabase/migrations/…_entradas.sql) ──
+export interface EntradaAdmin {
+	id: string;
+	nombre: string;
+	apodo: string | null;
+	admin: boolean;
+	en: string;
+	pagina: string;
+}
+export interface TotalEntradas {
+	id: string;
+	nombre: string;
+	apodo: string | null;
+	admin: boolean;
+	veces: number;
+	primera: string;
+	ultima: string;
+	/** Días seguidos entrando, de ahora */
+	racha: number;
+}
+/** Las de los últimos `dias` días, de la más nueva a la más vieja, y cuántas lleva cada uno en total */
+export const entradas = (dias = 14) => rpcConClave<{ entradas: EntradaAdmin[]; totales: TotalEntradas[] }>('admin_entradas', { dias });
+
 /** Mensaje para los errores de las RPC */
 // ── Recuerdos (supabase/migrations/…_recuerdos.sql) ──
 /** Guarda los textos de una edición anterior y devuelve cómo han quedado. Error: 'datos'. */

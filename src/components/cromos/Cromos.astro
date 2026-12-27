@@ -45,6 +45,11 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		</div>
 		<div class="cabecera-blanca">
 			<div class="barra-progreso" aria-hidden="true"><span data-progreso></span></div>
+			<!-- Racha diaria (racha.ts): días seguidos entrando, con una pista de que hay premio (sin decir a cuántos) -->
+			<p data-racha hidden class="racha">
+				<span class="racha-llama" aria-hidden="true">🔥</span>
+				<span data-racha-texto class="min-w-0 flex-1"></span>
+			</p>
 			<p class="leyenda">
 				<span><b>●</b> Invitado</span>
 				<span><b>★★</b> Cumpleañero ex</span>
@@ -285,6 +290,31 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		border-radius: inherit;
 		background: #e3350d;
 		transition: width 0.7s;
+	}
+	/* Racha: una píldora con la llama y la pista */
+	.racha {
+		display: flex;
+		align-items: center;
+		line-height: 1.25;
+		gap: 0.5rem;
+		margin-top: 0.6rem;
+		border-radius: 1rem;
+		background: #fff4e0;
+		padding: 0.35rem 0.75rem 0.35rem 0.5rem;
+		font-size: 0.78rem;
+		font-weight: 700;
+		color: #7a3a00;
+	}
+	.racha[hidden] {
+		display: none;
+	}
+	.racha-llama {
+		font-size: 1.1rem;
+		line-height: 1;
+	}
+	.racha[data-apagada] .racha-llama {
+		filter: grayscale(1);
+		opacity: 0.6;
 	}
 	.leyenda {
 		display: flex;
@@ -990,7 +1020,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	import { montarPegatinas } from './pegatinasPanel';
 	import { mostrarPegatinaNueva } from './cartaNueva';
 	import { contarVistos, darDemo, ganarPegatina, pintarPegatinas } from './pegatinas';
-	import { duoEstrenado, misPeticiones, porEstrenar, quitarDuo, retirarPeticion, type Peticiones } from './duos';
+	import { cartaDe, duoEstrenado, misPeticiones, obtenerCartasDuo, porEstrenar, quitarDuo, retirarPeticion, type CartaDuo, type Peticiones } from './duos';
 	import { elegirDuo, responderPeticion } from './pedirDuo';
 	import { juntarCartas } from './juntarCartas';
 	import { montarEditarCarta } from './editarCarta';
@@ -1000,6 +1030,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	import { encuadrar } from './encuadre';
 	import { precargar, usaBD } from '../../lib/rpc';
 	import { cartaAPng } from './descargar';
+	import { EVENTO_RACHA, miRacha, type Racha } from './racha';
 
 	const album = document.querySelector<HTMLElement>('[data-album]')!;
 	const carpeta = album.querySelector<HTMLElement>('[data-carpeta]')!;
@@ -1010,6 +1041,31 @@ const simbolo = imagenTema('cartas', 'simbolo');
 
 	// Lo tuyo se pide a la vez que el álbum, aunque se use después (antes iba en cadena)
 	precargar('mis_acabados', 'mis_pegatinas', 'mis_peticiones_duo');
+	// La racha, por su cuenta: si falla, no sale. Si la entrada de hoy se apunta después, se pone al día.
+	// Una pista, sin decir cuántos días hacen falta: que se note que hay que volver cada día
+	const PISTAS_RACHA = [
+		'Si no fallas ni un día, igual pasa algo…',
+		'Dicen que a los que no fallan les espera una sorpresa.',
+		'Sigue sin saltarte ni un día. Por si acaso.',
+		'Cada día cuenta. El que no viene, vuelve a empezar.',
+	];
+	function pintarRacha({ dias, hoy, meta }: Racha) {
+		const caja = document.querySelector<HTMLElement>('[data-racha]');
+		if (!caja || !dias) return;
+		const llevas = `Llevas ${dias === 1 ? '1 día' : `${dias} días`} de racha.`;
+		caja.querySelector('[data-racha-texto]')!.textContent =
+			dias >= meta ? `${llevas} Premio conseguido. Ahora no la sueltes.` : `${llevas} ${hoy ? PISTAS_RACHA[dias % PISTAS_RACHA.length] : 'Entra mañana también o se apaga.'}`;
+		caja.toggleAttribute('data-apagada', !hoy);
+		caja.hidden = false;
+	}
+	let rachaAlDia = false;
+	window.addEventListener(EVENTO_RACHA, (ev) => {
+		rachaAlDia = true;
+		pintarRacha((ev as CustomEvent<Racha>).detail);
+	});
+	void miRacha()
+		.then((r) => !rachaAlDia && pintarRacha(r))
+		.catch(() => {});
 	const { cromos, total, registro = [] } = await obtenerAlbum();
 	const porNumero = new Map(cromos.map((c) => [c.numero, c]));
 	// La carta del propio invitado (si ya está en el álbum)
@@ -1135,9 +1191,18 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		mini.classList.add('duo-brilla');
 		mini.addEventListener('animationend', (ev) => ev.animationName === 'duo-brilla' && mini.classList.remove('duo-brilla'));
 	}
-	const juntar = (c: (typeof cromos)[number], titulo?: string) => {
+	// Las cartas dúo personalizadas: se piden ya y se esperan al juntar
+	let cartasDuo = obtenerCartasDuo();
+	const juntar = async (c: (typeof cromos)[number], titulo?: string) => {
 		const otro = cromos.find((x) => x.id === c.duo?.id);
-		return otro ? juntarCartas(c, otro, { total, titulo }) : Promise.resolve();
+		if (!otro) return;
+		const personal = cartaDe(await cartasDuo, c.id, otro.id);
+		// Solo los dos del dúo la pueden cambiar
+		const editable = Boolean(yo) && (yo!.id === c.id || yo!.id === otro.id);
+		const alGuardar = (nueva: CartaDuo | null) => {
+			cartasDuo = cartasDuo.then((todas) => [...todas.filter((x) => x !== cartaDe(todas, c.id, otro.id)), ...(nueva ? [nueva] : [])]);
+		};
+		return juntarCartas(c, otro, { total, titulo, personal, editable, alGuardar });
 	};
 	barraDuo.querySelector('[data-duo-juntar]')!.addEventListener('click', () => actual && void juntar(actual));
 	/** La primera vez que entra con ese dúo, se lo encuentra ya junto */

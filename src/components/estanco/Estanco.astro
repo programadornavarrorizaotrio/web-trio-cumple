@@ -1090,6 +1090,8 @@ const podio = [
 			decir(frase(vacio ? 'anular' : 'confirmar'));
 			if (estado.ahumado) abrirHumo();
 			else if (!vacio) abrirTicket(true);
+			// 67,00 € justos: la pegatina, por encima de lo que haya salido
+			if (estado.cuenta_exacta) void import('../cromos/cartaNueva').then(({ mostrarPegatinaNueva }) => mostrarPegatinaNueva('cuenta-exacta'));
 		} catch (e) {
 			const motivo = e instanceof Error ? e.message : '';
 			mensaje.className = 'mb-2 min-h-5 text-center text-sm font-bold text-granate';

@@ -2,7 +2,7 @@
 // cada invitado elige la que luce en el álbum. Los estilos, en acabados.css; la base, en …_acabados.sql.
 import { rpcConClave, usaBD } from '../../lib/rpc';
 
-export type AcabadoId = 'dorado' | 'holo' | 'arcoiris' | 'challenger' | 'empapado' | 'n67' | 'fantasma' | 'ahumado' | 'vomitado' | 'registro67' | 'vinilo' | 'dados' | 'flash' | 'ludopata' | 'cotilla' | 'navidad' | 'romantico';
+export type AcabadoId = 'dorado' | 'holo' | 'arcoiris' | 'challenger' | 'empapado' | 'n67' | 'fantasma' | 'ahumado' | 'vomitado' | 'registro67' | 'vinilo' | 'dados' | 'flash' | 'ludopata' | 'cotilla' | 'navidad' | 'romantico' | 'n6767';
 
 export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	dorado: { titulo: 'Dorada', logro: 'Por llegar a Oro en la liga.' },
@@ -22,6 +22,7 @@ export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	cotilla: { titulo: 'Cotilla', logro: 'Por preguntarle a enriquIA por los tres cumpleañeros. Ya lo sabes todo.' },
 	navidad: { titulo: 'Navidad', logro: 'Por pasarte por la web el día de Navidad. Regalo de Papá Noel: solo la tienen los que entraron el 25.' },
 	romantico: { titulo: 'Romántica', logro: 'Por tener dúo en el álbum. Que dure más que la fiesta.' },
+	n6767: { titulo: '6767', logro: 'Por poner algún 67 en Tuenti cuando entre todos llegasteis a 6.767. Esto ya es historia.' },
 };
 
 /** Una casilla de la colección: o se sabe cuál es, o es un easter egg sin descubrir */
@@ -71,7 +72,12 @@ export interface MisAcabados {
 
 /** RPC `mis_acabados(clave)`: la colección, en orden */
 export async function misAcabados(): Promise<MisAcabados> {
-	if (usaBD()) return rpcConClave<MisAcabados>('mis_acabados');
+	if (usaBD()) {
+		// Las que esta versión de la web no conoce (una nueva que aún no ha llegado, o una que se quitó) se saltan:
+		// si no, el panel de «Tu carta» no se podría pintar
+		const r = await rpcConClave<MisAcabados>('mis_acabados');
+		return { ...r, casillas: r.casillas.filter((c) => c.oculto || c.id in ACABADOS) };
+	}
 	const d = leerDemo();
 	const casillas = (Object.keys(ACABADOS) as AcabadoId[]).map((id): CasillaAcabado => {
 		const conseguido = d.conseguidos.includes(id);

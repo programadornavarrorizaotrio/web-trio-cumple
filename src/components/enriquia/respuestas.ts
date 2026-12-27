@@ -398,6 +398,15 @@ export const TEMAS: Tema[] = [
 		luego: ['¿Qué hago en la web?', '¿Cuándo es la fiesta?'],
 	},
 	{
+		id: 'racha',
+		claves: ['racha', 'rachas', 'dias seguidos', 'llama', 'fuego'],
+		respuesta: () => [
+			'Cada día que entras en la web suma uno a tu racha 🔥. Si un día no entras, se apaga y vuelta a empezar. ¿Que si hay premio? Yo no he dicho nada. Pero no falles. Tu racha sale arriba en [participantes](/participantes).',
+			'La racha sube cada día que vienes y se apaga el día que no. Cuántos días hacen falta para la sorpresa es secreto de Estado. Tú no falles.',
+		],
+		luego: ['¿Cómo consigo pegatinas?', '¿Qué hago en la web?'],
+	},
+	{
 		id: 'chiste',
 		claves: ['chiste', 'broma', 'cuentame algo', 'aburrido', 'aburrida', 'aburro', 'gracioso'],
 		respuesta: () => [

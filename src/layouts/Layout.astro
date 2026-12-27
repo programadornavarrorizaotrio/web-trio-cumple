@@ -130,9 +130,12 @@ const base = Astro.site ?? Astro.url;
 
 		<script>
 			import { leerSesion, borrarSesion, EXIGIR_REGISTRO } from '../components/registro/sesion';
+			import { apuntarEntrada } from '../components/cromos/racha';
 
 			// "¿No eres Marta? Salir": por si el móvil es de otra persona
 			const sesion = leerSesion();
+			// Registro de entradas y racha diaria (racha.ts): después de lo importante, y si falla, da igual
+			if (sesion) setTimeout(() => void apuntarEntrada(), 1500);
 			const salir = document.querySelector<HTMLElement>('[data-salir]');
 			if (sesion && salir) {
 				salir.querySelector('[data-salir-nombre]')!.textContent = sesion.nombre.split(' ')[0];
