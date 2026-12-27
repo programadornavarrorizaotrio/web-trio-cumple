@@ -16,6 +16,7 @@ const pestanas = [
 	{ id: 'invitados', texto: 'Invitados', icono: '👥' },
 	{ id: 'premios', texto: 'Premios', icono: '🎁' },
 	{ id: 'liga', texto: 'Liga', icono: '🏆' },
+	{ id: 'skins', texto: 'Skins', icono: '🃏' },
 	{ id: 'rana', texto: 'Rana', icono: '🐸' },
 ];
 const campo =
@@ -134,32 +135,6 @@ const campo =
 				<Button type="submit" class="w-full">Guardar palabra</Button>
 			</form>
 
-			<!-- Quién tiene cada acabado y cada pegatina: un chip por carta para filtrar y, debajo, la carta con sus dueños;
-			     o una persona y toda la colección (coleccion.ts) -->
-			<div data-coleccion-acabados class="rounded-xl bg-white p-4 shadow-chapa">
-				<h3 class="text-lg text-granate">Quién tiene cada carta</h3>
-				<p class="mt-1 text-sm text-tinta-suave">Sin contar a los admins, que las tienen todas. <span class="ad-sin-abrir">•</span> aún no ha abierto el sobre · ★ la lleva puesta. Toca un nombre para ver todas las suyas.</p>
-				<label class="mt-3 block text-sm font-bold">Ver a una persona
-					<select data-persona class={campo}></select>
-				</label>
-				<div data-filtro class="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1"></div>
-				<ul data-lista class="mt-3 space-y-3"></ul>
-				<p data-resumen hidden class="mt-3 text-sm font-bold"></p>
-				<ul data-rejilla hidden class="mt-3 grid grid-cols-3 gap-x-2 gap-y-4"></ul>
-			</div>
-
-			<div data-coleccion-pegatinas class="rounded-xl bg-white p-4 shadow-chapa">
-				<h3 class="text-lg text-granate">Quién tiene cada pegatina</h3>
-				<p class="mt-1 text-sm text-tinta-suave">Sin contar a los admins, que las tienen todas, ni la medalla del campeón, que va con el Ranking. <span class="ad-sin-abrir">•</span> aún no la ha visto · ★ la lleva pegada. Toca un nombre para ver todas las suyas.</p>
-				<label class="mt-3 block text-sm font-bold">Ver a una persona
-					<select data-persona class={campo}></select>
-				</label>
-				<div data-filtro class="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1"></div>
-				<ul data-lista class="mt-3 space-y-3"></ul>
-				<p data-resumen hidden class="mt-3 text-sm font-bold"></p>
-				<ul data-rejilla hidden class="mt-3 grid grid-cols-3 gap-x-2 gap-y-4"></ul>
-			</div>
-
 			<form data-form-ajustes class="space-y-4 rounded-xl bg-white p-4 shadow-chapa">
 				<h3 class="text-lg text-granate">Ajustes de la liga</h3>
 				<div class="grid grid-cols-2 gap-3">
@@ -184,6 +159,65 @@ const campo =
 			</form>
 		</section>
 
+		<!-- Skins: quién tiene cada carta (acabado) y cada pegatina, y el ranking de six sevens. Cada bloque se pliega;
+		     las cartas y pegatinas, también una a una (coleccion.ts) -->
+		<section data-vista="skins" hidden class="space-y-3">
+			<details data-coleccion-acabados class="ad-plegable rounded-xl bg-white shadow-chapa">
+				<summary class="flex cursor-pointer list-none items-center gap-3 p-4">
+					<span class="min-w-0 flex-1">
+						<span class="block text-lg font-black leading-tight text-granate">Quién tiene cada carta</span>
+						<span data-cabecera class="mt-0.5 block text-xs font-bold text-tinta-suave">Cargando…</span>
+					</span>
+					<span class="ad-flecha text-xl text-tinta-suave" aria-hidden="true">›</span>
+				</summary>
+				<div class="border-t-2 border-crema-oscuro px-4 pb-4 pt-3">
+					<p class="text-xs text-tinta-suave">Sin contar a los admins, que las tienen todas. <span class="ad-sin-abrir">•</span> aún no ha abierto el sobre · ★ la lleva puesta. Toca una carta para ver quién la tiene, y un nombre para ver todas las suyas.</p>
+					<label class="mt-3 block text-sm font-bold">Ver a una persona
+						<select data-persona class={campo}></select>
+					</label>
+					<div data-filtro class="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1"></div>
+					<ul data-lista class="mt-2 divide-y-2 divide-crema-oscuro"></ul>
+					<p data-resumen hidden class="mt-3 text-sm font-bold"></p>
+					<ul data-rejilla hidden class="mt-3 grid grid-cols-3 gap-x-2 gap-y-4"></ul>
+				</div>
+			</details>
+
+			<details data-coleccion-pegatinas class="ad-plegable rounded-xl bg-white shadow-chapa">
+				<summary class="flex cursor-pointer list-none items-center gap-3 p-4">
+					<span class="min-w-0 flex-1">
+						<span class="block text-lg font-black leading-tight text-granate">Quién tiene cada pegatina</span>
+						<span data-cabecera class="mt-0.5 block text-xs font-bold text-tinta-suave">Cargando…</span>
+					</span>
+					<span class="ad-flecha text-xl text-tinta-suave" aria-hidden="true">›</span>
+				</summary>
+				<div class="border-t-2 border-crema-oscuro px-4 pb-4 pt-3">
+					<p class="text-xs text-tinta-suave">Sin contar a los admins, que las tienen todas, ni la medalla del campeón, que va con el Ranking. <span class="ad-sin-abrir">•</span> aún no la ha visto · ★ la lleva pegada. Toca una pegatina para ver quién la tiene, y un nombre para ver todas las suyas.</p>
+					<label class="mt-3 block text-sm font-bold">Ver a una persona
+						<select data-persona class={campo}></select>
+					</label>
+					<div data-filtro class="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1"></div>
+					<ul data-lista class="mt-2 divide-y-2 divide-crema-oscuro"></ul>
+					<p data-resumen hidden class="mt-3 text-sm font-bold"></p>
+					<ul data-rejilla hidden class="mt-3 grid grid-cols-3 gap-x-2 gap-y-4"></ul>
+				</div>
+			</details>
+
+			<details data-six-seven class="ad-plegable rounded-xl bg-white shadow-chapa">
+				<summary class="flex cursor-pointer list-none items-center gap-3 p-4">
+					<span class="min-w-0 flex-1">
+						<span class="block text-lg font-black leading-tight text-granate">Six seven 🫴🫴</span>
+						<span data-cabecera class="mt-0.5 block text-xs font-bold text-tinta-suave">Cargando…</span>
+					</span>
+					<span class="ad-flecha text-xl text-tinta-suave" aria-hidden="true">›</span>
+				</summary>
+				<div class="border-t-2 border-crema-oscuro px-4 pb-4 pt-3">
+					<p class="text-xs text-tinta-suave">Cuántos 67 ha puesto cada uno en Tuenti (estados, comentarios y pies de foto, también los borrados). Con 67 se lleva la pegatina «Six seven».</p>
+					<ol data-six-seven-lista class="mt-2 divide-y-2 divide-crema-oscuro"></ol>
+					<button type="button" data-six-seven-mas hidden class="mt-2 w-full rounded-lg py-2 text-sm font-bold text-granate active:bg-crema-oscuro"></button>
+				</div>
+			</details>
+		</section>
+
 		<!-- Rana: lo que dice la mascota en la web -->
 		<AdminRana />
 
@@ -202,7 +236,7 @@ const campo =
 							type="button"
 							data-pestana={p.id}
 							aria-pressed={i === 0 ? 'true' : 'false'}
-							class="flex flex-1 flex-col items-center gap-0.5 py-2 text-[0.7rem] font-black uppercase tracking-wider text-tinta-suave aria-pressed:text-granate"
+							class="flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[0.62rem] font-black uppercase tracking-normal text-tinta-suave aria-pressed:text-granate sm:text-[0.7rem] sm:tracking-wider"
 						>
 							<span class="grid h-8 w-12 place-items-center rounded-full text-xl" data-icono aria-hidden="true">{p.icono}</span>
 							{p.texto}
@@ -344,7 +378,10 @@ const campo =
 		invitados: pintarInvitados,
 		premios: pintarPremios,
 		liga: async () => {
-			await Promise.all([pintarAjustes(), pintarWordle(), pintarAcabados(), pintarPegatinas()]);
+			await Promise.all([pintarAjustes(), pintarWordle(), pintarPalabra()]);
+		},
+		skins: async () => {
+			await Promise.all([pintarAcabados(), pintarPegatinas(), pintarSixSeven()]);
 		},
 		rana: () => rana.pintar(),
 		ficha: () => miFicha.pintar(),
@@ -874,14 +911,70 @@ const campo =
 		estado: (q) => (q.hueco ? '★ Pegada' : q.visto ? 'Guardada' : '• Sin ver'),
 	});
 
+	// La palabra secreta (Liga) y las cartas (Skins) vienen en la misma llamada
+	async function pintarPalabra() {
+		campoPalabra.value = (await admin.acabados()).palabra ?? '';
+	}
 	async function pintarAcabados() {
-		const a = await admin.acabados();
-		campoPalabra.value = a.palabra ?? '';
-		coleccionAcabados.pintar(a.conseguidos);
+		coleccionAcabados.pintar((await admin.acabados()).conseguidos);
 	}
 	async function pintarPegatinas() {
 		coleccionPegatinas.pintar(await admin.pegatinas());
 	}
+
+	// ── Six seven: una línea por persona; se ven los 8 primeros y el resto con «Ver todos» ──
+	const sixSevenLista = $('[data-six-seven-lista]');
+	const sixSevenMas = $<HTMLButtonElement>('[data-six-seven-mas]');
+	sixSevenMas.addEventListener('click', () => {
+		const abierta = sixSevenLista.toggleAttribute('data-entera');
+		sixSevenLista.querySelectorAll<HTMLElement>('[data-sobra]').forEach((li) => (li.hidden = !abierta));
+		sixSevenMas.textContent = abierta ? 'Ver menos' : sixSevenMas.dataset.texto!;
+	});
+	async function pintarSixSeven() {
+		const MINIMO = 67;
+		const VISIBLES = 8;
+		const todos = await admin.sixSeven();
+		const total = todos.reduce((n, p) => n + p.veces, 0);
+		const conPegatina = todos.filter((p) => p.tiene && !p.admin).length;
+		$('[data-six-seven] [data-cabecera]').textContent = todos.length
+			? `${total} six sevens · ${todos.length} personas · ${conPegatina} con la pegatina`
+			: 'Aún no ha puesto nadie ningún 67';
+		sixSevenLista.removeAttribute('data-entera');
+		sixSevenLista.replaceChildren(
+			...todos.map((p, i) => {
+				const li = document.createElement('li');
+				li.className = 'flex items-center gap-2 py-1.5 text-sm';
+				if (i >= VISIBLES) {
+					li.dataset.sobra = '';
+					li.hidden = true;
+				}
+				const puesto = Object.assign(document.createElement('span'), { className: 'w-6 shrink-0 text-right text-xs font-black tabular-nums text-tinta-suave', textContent: `${i + 1}.` });
+				const quien = Object.assign(document.createElement('span'), { className: 'min-w-0 flex-1 truncate font-bold' });
+				quien.textContent = p.apodo && p.apodo !== p.nombre ? `${p.apodo} (${p.nombre})` : p.nombre;
+				quien.title = quien.textContent;
+				// Barra corta hasta 67, al lado de la cifra
+				const barra = document.createElement('span');
+				barra.className = 'h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-crema-oscuro';
+				const relleno = document.createElement('span');
+				relleno.className = 'block h-full rounded-full bg-[#ffd400]';
+				relleno.style.width = `${Math.min(100, (p.veces / MINIMO) * 100)}%`;
+				barra.append(relleno);
+				const cuenta = Object.assign(document.createElement('span'), {
+					className: 'w-12 shrink-0 text-right text-xs font-black tabular-nums text-granate',
+					textContent: p.tiene && !p.admin ? `${p.veces} ✓` : `${Math.min(p.veces, MINIMO)}/${MINIMO}`,
+				});
+				if (p.admin) cuenta.title = 'Admin: tiene todas las pegatinas';
+				if (p.tiene && !p.admin) cuenta.title = 'Ya tiene la pegatina «Six seven»';
+				li.append(puesto, quien, barra, cuenta);
+				return li;
+			}),
+		);
+		const sobran = todos.length - VISIBLES;
+		sixSevenMas.hidden = sobran <= 0;
+		sixSevenMas.dataset.texto = `Ver todos (${sobran} más)`;
+		sixSevenMas.textContent = sixSevenMas.dataset.texto;
+	}
+
 	formPalabra.addEventListener('submit', (ev) => {
 		ev.preventDefault();
 		void accion((ev as SubmitEvent).submitter as HTMLButtonElement, async () => {
@@ -1008,6 +1101,28 @@ const campo =
 	}
 	:global(.ad-muestra-pegatina .pegatina) {
 		width: 80%;
+	}
+	/* Skins: bloques plegables (<details>) con una flecha que gira */
+	:global(.ad-plegable > summary::-webkit-details-marker),
+	:global(.ad-fila > summary::-webkit-details-marker) {
+		display: none;
+	}
+	:global(.ad-flecha) {
+		transition: transform 0.15s;
+	}
+	:global(details[open] > summary .ad-flecha) {
+		transform: rotate(90deg);
+	}
+	/* En la lista plegable de cartas y pegatinas, la muestra más pequeña */
+	:global(.ad-fila .ad-muestra),
+	:global(.ad-fila .ad-muestra-pegatina) {
+		width: 2rem;
+	}
+	:global(.ad-fila .ad-muestra-pegatina) {
+		height: 2rem;
+	}
+	:global(.ad-fila .ad-muestra-foto) {
+		font-size: 0.9rem;
 	}
 	/* Viendo a una persona: lo que le falta, apagado */
 	:global(.ad-pieza-falta) {

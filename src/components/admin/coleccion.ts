@@ -1,7 +1,9 @@
-// /admin → Liga: «Quién tiene cada carta» y «Quién tiene cada pegatina». Las dos se pintan igual:
-//   · Toda la gente: un chip por carta (o pegatina) para filtrar y, debajo, cada una con sus dueños.
+// /admin → Skins: «Quién tiene cada carta» y «Quién tiene cada pegatina». Las dos se pintan igual:
+//   · Toda la gente: un chip por carta (o pegatina) para filtrar y, debajo, una línea por cada una que se despliega
+//     con sus dueños.
 //   · Una persona: toda la colección, con lo que tiene en color y lo que le falta apagado.
-// El marcado: un contenedor con [data-persona] (select), [data-filtro], [data-resumen] y [data-lista].
+// El marcado: un contenedor con [data-persona] (select), [data-filtro], [data-resumen], [data-lista] y, si lo hay,
+// [data-cabecera] (el resumen de una línea del bloque plegado).
 
 /** Lo que tienen en común los dueños de una carta y los de una pegatina */
 export interface Dueno {
@@ -97,18 +99,25 @@ export function montarColeccion<I extends string, Q extends Dueno>(caja: HTMLEle
 			...datos
 				.filter((c) => !filtro || c.id === filtro)
 				.map((c) => {
-					const li = el('li', 'flex gap-3 rounded-lg bg-crema-oscuro p-3');
-					const info = el('div', 'min-w-0 flex-1');
-					const cabecera = el('p', 'flex items-baseline justify-between gap-2');
-					cabecera.append(el('span', 'font-bold', o.titulo(c.id)), el('span', 'shrink-0 text-sm font-bold text-granate', String(c.cuantos)));
-					info.append(cabecera);
-					if (!c.quienes.length) info.append(el('p', 'mt-1 text-sm text-tinta-suave', 'Nadie todavía.'));
+					// Una línea por carta; al tocarla se despliegan sus dueños
+					const li = el('li');
+					const fila = el('details', 'ad-fila');
+					if (filtro) fila.open = true;
+					const resumen = el('summary', 'flex cursor-pointer list-none items-center gap-3 py-2');
+					resumen.append(
+						o.muestra(c.id),
+						el('span', 'min-w-0 flex-1 truncate font-bold', o.titulo(c.id)),
+						el('span', 'shrink-0 text-sm font-black tabular-nums text-granate', String(c.cuantos)),
+						el('span', 'ad-flecha text-tinta-suave', '›'),
+					);
+					fila.append(resumen);
+					if (!c.quienes.length) fila.append(el('p', 'pb-2 text-sm text-tinta-suave', 'Nadie todavía.'));
 					else {
-						const nombres = el('ul', 'mt-1.5 flex flex-wrap gap-1');
+						const nombres = el('ul', 'flex flex-wrap gap-1 pb-3');
 						nombres.append(
 							...c.quienes.map((q) => {
 								// Tocar un nombre lleva a todo lo que tiene esa persona
-								const chip = el('button', 'rounded-full bg-white px-2 py-0.5 text-xs font-bold');
+								const chip = el('button', 'rounded-full bg-crema-oscuro px-2 py-0.5 text-xs font-bold');
 								chip.type = 'button';
 								chip.title = `Desde el ${fecha(q.en)}`;
 								if (!q.visto) chip.append(el('span', 'ad-sin-abrir', '• '));
@@ -124,9 +133,9 @@ export function montarColeccion<I extends string, Q extends Dueno>(caja: HTMLEle
 								return item;
 							}),
 						);
-						info.append(nombres);
+						fila.append(nombres);
 					}
-					li.append(o.muestra(c.id), info);
+					li.append(fila);
 					return li;
 				}),
 		);
@@ -158,6 +167,12 @@ export function montarColeccion<I extends string, Q extends Dueno>(caja: HTMLEle
 	return {
 		pintar(nuevos: { id: I; cuantos: number; quienes: Q[] }[]) {
 			datos = nuevos;
+			const cabecera = caja.querySelector('[data-cabecera]');
+			if (cabecera) {
+				const conseguidas = datos.reduce((n, c) => n + c.cuantos, 0);
+				const personas = new Set(datos.flatMap((c) => c.quienes.map((q) => q.invitado))).size;
+				cabecera.textContent = `${datos.length} ${o.que} · ${conseguidas} conseguidas entre ${personas} personas`;
+			}
 			pintarPersonas();
 			pintarLista();
 		},
