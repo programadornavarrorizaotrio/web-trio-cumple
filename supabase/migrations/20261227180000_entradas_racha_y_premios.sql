@@ -13,7 +13,7 @@
 -- src/components/fotos/Fotos.astro (contador_67).
 
 -- ═════════════════════════ 1. Entradas ═════════════════════════
---   · Una fila por entrada: si la última de esa persona fue hace menos de 30 minutos (y el mismo día), no se
+--   · Una fila por entrada: si la última de esa persona fue hace menos de 5 minutos (y el mismo día), no se
 --     apunta otra: recargar o ir de una página a otra es la misma visita.
 --   · `pagina`: por dónde entró (la ruta, sin dominio ni parámetros).
 
@@ -30,7 +30,7 @@ alter table public.entradas enable row level security;
 revoke all on public.entradas from anon, authenticated;
 
 -- Minutos que tienen que pasar para que cuente como otra entrada
-create function privado.minutos_entre_entradas() returns integer language sql immutable set search_path = '' as $$ select 30 $$;
+create function privado.minutos_entre_entradas() returns integer language sql immutable set search_path = '' as $$ select 5 $$;
 
 -- ═════════════════════════ 2. Racha ═════════════════════════
 
@@ -64,7 +64,7 @@ create function privado.racha_premio() returns integer language sql immutable se
 insert into public.pegatinas (id, orden, la_da) values ('racha', 18, 'servidor');
 
 -- Entradas en un mismo día (hora de Madrid) para la pegatina «Enganchado»: más de 10. Como dos entradas
--- cuentan solo si hay media hora entre ellas, hacen falta más de 5 horas volviendo a la web.
+-- cuentan solo si hay 5 minutos entre ellas, hace falta pasar casi una hora volviendo a la web.
 create function privado.enganchado_premio() returns integer language sql immutable set search_path = '' as $$ select 11 $$;
 insert into public.pegatinas (id, orden, la_da) values ('enganchado', 21, 'servidor');
 

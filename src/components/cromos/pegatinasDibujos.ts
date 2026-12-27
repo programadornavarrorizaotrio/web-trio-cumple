@@ -107,10 +107,11 @@ export const DIBUJOS: Record<PegatinaId, string> = {
 		<path d="M80 74V62" stroke="#ff8fc7" stroke-width="2.5" stroke-linecap="round"/><path d="M80 62q5 1 6 6" fill="none" stroke="#ff8fc7" stroke-width="2.5" stroke-linecap="round"/><circle cx="77.5" cy="74" r="3.2" fill="#ff8fc7"/>`,
 	// El ticket del estanco: 67,00 € justos
 	'cuenta-exacta': `${redonda('#2e7d5b')}
-		<g transform="rotate(-7 50 50)"><path d="M30 16h40v64l-5-4-5 4-5-4-5 4-5-4-5 4-5-4-5 4z" fill="#fffdf4" stroke="${NEGRO}" stroke-width="3" stroke-linejoin="round"/>
-		<path d="M36 26h28M36 33h20M36 40h24" stroke="#9aa0a6" stroke-width="3" stroke-linecap="round"/><path d="M35 48h30" stroke="${NEGRO}" stroke-width="2" stroke-dasharray="3 2"/>
-		<text x="46" y="64" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="10.5" fill="#e2293b" text-anchor="middle">67,00€</text></g>
-		<circle cx="74" cy="72" r="11" fill="#ffd23f" stroke="${NEGRO}" stroke-width="3"/><path d="M69 72l4 4 7-8" fill="none" stroke="${NEGRO}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+		<g transform="rotate(-6 50 50)"><path d="M26 14h48v68l-6-4-6 4-6-4-6 4-6-4-6 4-6-4-6 4z" fill="#fffdf4" stroke="${NEGRO}" stroke-width="3" stroke-linejoin="round"/>
+		<path d="M33 23h34M33 30h22" stroke="#9aa0a6" stroke-width="3" stroke-linecap="round"/><path d="M32 37h36" stroke="${NEGRO}" stroke-width="2" stroke-dasharray="3 2"/>
+		<text x="50" y="64" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="27" fill="#e2293b" text-anchor="middle" letter-spacing="-1">67</text>
+		<text x="50" y="74" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="8" fill="${NEGRO}" text-anchor="middle">,00 €</text></g>
+		<circle cx="77" cy="74" r="10" fill="#ffd23f" stroke="${NEGRO}" stroke-width="3"/><path d="M72.5 74l3.5 3.5 6-7" fill="none" stroke="${NEGRO}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
 	// El móvil pegado a la mano, con las notificaciones que no paran
 	enganchado: `${redonda('#1f8fff')}
 		<g transform="rotate(-10 50 52)"><rect x="32" y="16" width="36" height="66" rx="7" fill="#2b2b2b" stroke="${NEGRO}" stroke-width="3"/>
