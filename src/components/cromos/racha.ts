@@ -32,7 +32,7 @@ export const EVENTO_RACHA = 'trio-racha';
 const CLAVE_RACHA = 'trio-racha';
 /** Cuándo se apuntó la última entrada desde este móvil */
 const MARCA_ENTRADA = 'trio-entrada';
-const ENTRE_ENTRADAS = 5 * 60 * 1000;
+const MEDIA_HORA = 30 * 60 * 1000;
 /** Sin base de datos: los días en los que ha entrado */
 const CLAVE_DEMO = 'trio-demo-racha';
 
@@ -83,7 +83,7 @@ const rachaDemo = (dias: string[]) => Math.max(rachaHasta(dias, claveDia()), rac
 function entrarDemo(): RespuestaEntrada {
 	const { dias, veces } = leer<{ dias: string[]; veces: { dia: string; n: number } }>(CLAVE_DEMO, { dias: [], veces: { dia: '', n: 0 } });
 	const hoy = claveDia();
-	// Cada llamada ya viene con 5 minutos de distancia (apuntarEntrada)
+	// Cada llamada ya viene con media hora de distancia (apuntarEntrada)
 	const n = (veces?.dia === hoy ? veces.n : 0) + 1;
 	if (dias.includes(hoy)) {
 		guardar(CLAVE_DEMO, { dias, veces: { dia: hoy, n } });
@@ -98,13 +98,13 @@ function entrarDemo(): RespuestaEntrada {
 }
 
 /**
- * Apunta que ha entrado (una vez por visita: si la última fue hace menos de 5 minutos y hoy, no pregunta). Si con
+ * Apunta que ha entrado (una vez por visita: si la última fue hace menos de media hora y hoy, no pregunta). Si con
  * esta entrada gana la pegatina, se la enseña. Si falla, no pasa nada: la web sigue igual.
  */
 export async function apuntarEntrada() {
 	const hoy = claveDia();
 	const marca = leer<{ en: number; dia: string }>(MARCA_ENTRADA, { en: 0, dia: '' });
-	if (Date.now() - marca.en < ENTRE_ENTRADAS && marca.dia === hoy) return;
+	if (Date.now() - marca.en < MEDIA_HORA && marca.dia === hoy) return;
 	guardar(MARCA_ENTRADA, { en: Date.now(), dia: hoy });
 	try {
 		const r = usaBD() ? await rpcConClave<RespuestaEntrada>('apuntar_entrada', { pagina: location.pathname }) : entrarDemo();
