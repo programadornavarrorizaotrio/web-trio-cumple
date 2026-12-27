@@ -162,6 +162,24 @@ const campo =
 		<!-- Skins: quién tiene cada carta (acabado) y cada pegatina, y el ranking de six sevens. Cada bloque se pliega;
 		     las cartas y pegatinas, también una a una (coleccion.ts) -->
 		<section data-vista="skins" hidden class="space-y-3">
+			<!-- Buscar a una persona: todas sus cartas, todas sus pegatinas y sus six sevens -->
+			<div data-buscar-persona class="rounded-xl bg-white p-4 shadow-chapa">
+				<label for="ad-buscar-persona" class="block text-lg font-black leading-tight text-granate">Buscar a una persona</label>
+				<p class="mt-0.5 text-xs font-bold text-tinta-suave">Sus cartas, sus pegatinas y los 67 que lleva.</p>
+				<input
+					id="ad-buscar-persona"
+					data-buscar
+					type="search"
+					placeholder="Nombre o apodo…"
+					autocomplete="off"
+					autocapitalize="off"
+					spellcheck="false"
+					class={campo}
+				/>
+				<ul data-sugerencias-persona class="mt-1 divide-y-2 divide-crema-oscuro"></ul>
+				<div data-ficha-persona hidden class="mt-3 space-y-4"></div>
+			</div>
+
 			<details data-coleccion-acabados class="ad-plegable rounded-xl bg-white shadow-chapa">
 				<summary class="flex cursor-pointer list-none items-center gap-3 p-4">
 					<span class="min-w-0 flex-1">
@@ -381,7 +399,7 @@ const campo =
 			await Promise.all([pintarAjustes(), pintarWordle(), pintarPalabra()]);
 		},
 		skins: async () => {
-			await Promise.all([pintarAcabados(), pintarPegatinas(), pintarSixSeven()]);
+			await Promise.all([pintarAcabados(), pintarPegatinas(), pintarSixSeven(), cargarGenteSkins()]);
 		},
 		rana: () => rana.pintar(),
 		ficha: () => miFicha.pintar(),
@@ -886,27 +904,29 @@ const campo =
 	// ── Acabados y palabra secreta ──
 	const formPalabra = $<HTMLFormElement>('[data-form-palabra]');
 	const campoPalabra = formPalabra.elements.namedItem('palabra') as HTMLInputElement;
+	/** Carta pequeña con el acabado puesto (los estilos son los de la colección, acabados.css) */
+	function muestraCarta(id: AcabadoId) {
+		const carta = el('span', 'ad-muestra cromo mini');
+		carta.dataset.acabado = id;
+		carta.append(el('span', 'ad-muestra-foto muestra-foto', '🐸'));
+		return carta;
+	}
+	function muestraPegatina(id: PegatinaId) {
+		const caja = el('span', 'ad-muestra-pegatina');
+		caja.append(dibujoPegatina(id));
+		return caja;
+	}
 	const coleccionAcabados = montarColeccion<AcabadoId, admin.QuienTieneAcabado>($('[data-coleccion-acabados]'), {
 		que: 'cartas',
 		titulo: (id) => ACABADOS[id].titulo,
-		// Carta pequeña con el acabado puesto (los estilos son los de la colección, acabados.css)
-		muestra: (id) => {
-			const carta = el('span', 'ad-muestra cromo mini');
-			carta.dataset.acabado = id;
-			carta.append(el('span', 'ad-muestra-foto muestra-foto', '🐸'));
-			return carta;
-		},
+		muestra: muestraCarta,
 		puesta: (q) => q.puesto,
 		estado: (q) => (q.puesto ? '★ Puesta' : q.visto ? 'La tiene' : '• Sin abrir'),
 	});
 	const coleccionPegatinas = montarColeccion<PegatinaId, admin.QuienTienePegatina>($('[data-coleccion-pegatinas]'), {
 		que: 'pegatinas',
 		titulo: (id) => PEGATINAS[id].titulo,
-		muestra: (id) => {
-			const caja = el('span', 'ad-muestra-pegatina');
-			caja.append(dibujoPegatina(id));
-			return caja;
-		},
+		muestra: muestraPegatina,
 		puesta: (q) => q.hueco !== null,
 		estado: (q) => (q.hueco ? '★ Pegada' : q.visto ? 'Guardada' : '• Sin ver'),
 	});
@@ -916,10 +936,130 @@ const campo =
 		campoPalabra.value = (await admin.acabados()).palabra ?? '';
 	}
 	async function pintarAcabados() {
-		coleccionAcabados.pintar((await admin.acabados()).conseguidos);
+		skins.cartas = (await admin.acabados()).conseguidos;
+		coleccionAcabados.pintar(skins.cartas);
+		repintarFicha();
 	}
 	async function pintarPegatinas() {
-		coleccionPegatinas.pintar(await admin.pegatinas());
+		skins.pegatinas = await admin.pegatinas();
+		coleccionPegatinas.pintar(skins.pegatinas);
+		repintarFicha();
+	}
+
+	// ── Buscar a una persona (Skins): lo que ya ha cargado la pestaña, cruzado por invitado ──
+	const skins: {
+		cartas: admin.AcabadosAdmin['conseguidos'];
+		pegatinas: admin.PegatinasAdmin;
+		seis: admin.SixSevenAdmin[];
+		gente: admin.InvitadoAdmin[];
+	} = { cartas: [], pegatinas: [], seis: [], gente: [] };
+	const cajaBuscar = $('[data-buscar-persona]');
+	const buscador = cajaBuscar.querySelector<HTMLInputElement>('[data-buscar]')!;
+	const sugerenciasPersona = cajaBuscar.querySelector<HTMLElement>('[data-sugerencias-persona]')!;
+	const fichaPersona = cajaBuscar.querySelector<HTMLElement>('[data-ficha-persona]')!;
+	let personaVista: admin.InvitadoAdmin | null = null;
+	const sinTildes = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+	const nombreCompleto = (p: { nombre: string; apodo: string | null }) => (p.apodo && p.apodo !== p.nombre ? `${p.nombre} (${p.apodo})` : p.nombre);
+
+	async function cargarGenteSkins() {
+		skins.gente = (await admin.invitados()).filter((p) => p.registrado);
+	}
+
+	buscador.addEventListener('input', () => {
+		const q = sinTildes(buscador.value.trim());
+		if (!q) return sugerenciasPersona.replaceChildren();
+		const encontrados = skins.gente.filter((p) => sinTildes(`${p.nombre} ${p.apodo ?? ''}`).includes(q)).slice(0, 6);
+		sugerenciasPersona.replaceChildren(
+			...(encontrados.length
+				? encontrados.map((p) => {
+						const li = el('li');
+						const b = el('button', 'block w-full py-2 text-left text-sm font-bold active:bg-crema-oscuro', nombreCompleto(p));
+						b.type = 'button';
+						b.addEventListener('click', () => verPersona(p));
+						li.append(b);
+						return li;
+					})
+				: [el('li', 'py-2 text-sm text-tinta-suave', 'No hay nadie registrado con ese nombre.')]),
+		);
+	});
+
+	function verPersona(p: admin.InvitadoAdmin) {
+		personaVista = p;
+		buscador.value = nombreCompleto(p);
+		sugerenciasPersona.replaceChildren();
+		repintarFicha();
+	}
+
+	/** Un bloque de la ficha: título con cuántas tiene y la rejilla de las suyas */
+	function bloqueFicha<I extends string>(titulo: string, todas: { id: I }[], suyas: { id: I; estado: string }[], muestra: (id: I) => HTMLElement, nombre: (id: I) => string) {
+		const caja = el('div');
+		caja.append(el('h4', 'text-sm font-black uppercase tracking-wider text-granate', `${titulo} · ${suyas.length} de ${todas.length}`));
+		if (!suyas.length) {
+			caja.append(el('p', 'mt-1 text-sm text-tinta-suave', 'Ninguna todavía.'));
+			return caja;
+		}
+		const rejilla = el('ul', 'mt-2 grid grid-cols-4 gap-x-2 gap-y-3');
+		rejilla.append(
+			...suyas.map((s) => {
+				const li = el('li', 'flex flex-col items-center gap-1 text-center');
+				li.append(muestra(s.id), el('span', 'text-[0.7rem] font-bold leading-tight', nombre(s.id)), el('span', 'text-[0.65rem] leading-tight text-tinta-suave', s.estado));
+				return li;
+			}),
+		);
+		caja.append(rejilla);
+		return caja;
+	}
+
+	function repintarFicha() {
+		const p = personaVista;
+		fichaPersona.hidden = !p;
+		if (!p) return;
+		const esAdmin = p.rol === 'admin';
+		const cartas = skins.cartas.flatMap((c) => {
+			const q = c.quienes.find((x) => x.invitado === p.id);
+			return q ? [{ id: c.id, estado: q.puesto ? '★ Puesta' : q.visto ? 'La tiene' : '• Sin abrir' }] : [];
+		});
+		const pegatinas = skins.pegatinas.flatMap((c) => {
+			const q = c.quienes.find((x) => x.invitado === p.id);
+			return q ? [{ id: c.id, estado: q.hueco ? '★ Pegada' : q.visto ? 'Guardada' : '• Sin ver' }] : [];
+		});
+		const seis = skins.seis.find((x) => x.id === p.id);
+		const veces = seis?.veces ?? 0;
+
+		const cabecera = el('div', 'flex items-center justify-between gap-2 rounded-lg bg-crema-oscuro px-3 py-2');
+		const cerrar = el('button', 'shrink-0 text-xs font-bold text-tinta-suave underline', 'Cerrar');
+		cerrar.type = 'button';
+		cerrar.addEventListener('click', () => {
+			personaVista = null;
+			buscador.value = '';
+			repintarFicha();
+		});
+		cabecera.append(el('p', 'min-w-0 font-black', nombreCompleto(p)), cerrar);
+
+		// Six sevens: cifra y barra hasta 67
+		const MINIMO = 67;
+		const bloque67 = el('div');
+		bloque67.append(el('h4', 'text-sm font-black uppercase tracking-wider text-granate', 'Six sevens 🫴'));
+		const fila = el('div', 'mt-1 flex items-center gap-3');
+		const barra = el('span', 'h-2 flex-1 overflow-hidden rounded-full bg-crema-oscuro');
+		const relleno = el('span', 'block h-full rounded-full bg-[#ffd400]');
+		relleno.style.width = `${Math.min(100, (veces / MINIMO) * 100)}%`;
+		barra.append(relleno);
+		fila.append(el('span', 'shrink-0 text-lg font-black tabular-nums', `${veces}/${MINIMO}`), barra);
+		bloque67.append(fila);
+		if (seis?.tiene && !esAdmin) bloque67.append(el('p', 'mt-1 text-xs font-bold text-tinta-suave', '✓ Ya tiene la pegatina «Six seven»'));
+
+		fichaPersona.replaceChildren(
+			cabecera,
+			...(esAdmin ? [el('p', 'text-xs font-bold text-tinta-suave', 'Es admin: tiene todas las cartas y pegatinas, así que no salen aquí.')] : []),
+			...(esAdmin
+				? []
+				: [
+						bloqueFicha('Cartas', skins.cartas, cartas, muestraCarta, (id) => ACABADOS[id].titulo),
+						bloqueFicha('Pegatinas', skins.pegatinas, pegatinas, muestraPegatina, (id) => PEGATINAS[id].titulo),
+					]),
+			bloque67,
+		);
 	}
 
 	// ── Six seven: una línea por persona; se ven los 8 primeros y el resto con «Ver todos» ──
@@ -934,6 +1074,8 @@ const campo =
 		const MINIMO = 67;
 		const VISIBLES = 8;
 		const todos = await admin.sixSeven();
+		skins.seis = todos;
+		repintarFicha();
 		const total = todos.reduce((n, p) => n + p.veces, 0);
 		const conPegatina = todos.filter((p) => p.tiene && !p.admin).length;
 		$('[data-six-seven] [data-cabecera]').textContent = todos.length
