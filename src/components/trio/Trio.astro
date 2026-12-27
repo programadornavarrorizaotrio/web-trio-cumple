@@ -1080,6 +1080,7 @@ const fondos = await Promise.all(
 <script>
 	import { obtenerFichas, type FichaTrio } from './fichas';
 	import { urlFoto } from '../cromos/datos';
+	import { sonarBaile } from './musicaBaile';
 
 	const VISOR = 'https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js';
 	const fase = document.querySelector<HTMLElement>('#trio');
@@ -1219,6 +1220,8 @@ const fondos = await Promise.all(
 		}
 		async function bailar() {
 			bailando = true;
+			// La música, todavía dentro del toque (si no, el móvil no la deja sonar)
+			sonarBaile(DURA_BAILE / 1000);
 			cerrar();
 			fase!.dataset.baile = '';
 			const antes = bocadilloRana?.textContent ?? '';
