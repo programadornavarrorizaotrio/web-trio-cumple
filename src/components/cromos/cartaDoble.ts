@@ -42,19 +42,37 @@ export function datosDoble(uno: Cromo, otro: Cromo) {
 	};
 }
 
-/** Rellena una <CartaDoble />. Tiene que estar ya en pantalla: el nombre se mide para que quepa. */
-export function pintarDoble(raiz: HTMLElement, uno: Cromo, otro: Cromo, total: number) {
+/** Lo que el dúo ha cambiado de su carta (duos.ts, CartaDuo): una foto de los dos y su nombre */
+export interface Personal {
+	foto: string | null;
+	nombre: string | null;
+}
+
+/**
+ * Rellena una <CartaDoble />. Tiene que estar ya en pantalla: el nombre se mide para que quepa. Con `personal`, la
+ * foto de los dos ocupa todo el hueco de arriba y el nombre que hayan puesto sustituye a «Marta y Luis».
+ */
+export function pintarDoble(raiz: HTMLElement, uno: Cromo, otro: Cromo, total: number, personal: Personal | null = null) {
 	const campo = (nombre: string) => raiz.querySelector<HTMLElement>(`[data-d-${nombre}]`)!;
 	const dos = enOrden(uno, otro);
 	const d = datosDoble(uno, otro);
+	if (personal?.nombre) d.nombre = [personal.nombre, ''];
 	const fotos = raiz.querySelectorAll<HTMLImageElement>('[data-d-foto]');
 	const letras = raiz.querySelectorAll<HTMLElement>('[data-d-inicial]');
 	dos.forEach((c, i) => {
 		pintarFoto(fotos[i], letras[i], c);
 		fotos[i].alt = `Foto de ${c.nombre}`;
 	});
+	raiz.toggleAttribute('data-una-foto', Boolean(personal?.foto));
+	if (personal?.foto) {
+		fotos[0].src = personal.foto;
+		fotos[0].hidden = false;
+		fotos[0].alt = `Foto de ${dos[0].nombre} y ${dos[1].nombre}`;
+		letras[0].hidden = true;
+		fotos[1].hidden = true;
+	}
 	const tres = (n: number) => String(n).padStart(3, '0');
-	campo('nombre').textContent = d.nombre.join(' ');
+	campo('nombre').textContent = d.nombre.join(' ').trim();
 	campo('ps').textContent = String(d.ps);
 	campo('tipos').replaceChildren(...d.tipos.map(energia));
 	campo('habilidad').textContent = d.habilidad.nombre;
@@ -72,7 +90,7 @@ export function pintarDoble(raiz: HTMLElement, uno: Cromo, otro: Cromo, total: n
 		nombre.classList.add('dos-lineas');
 		nombre.style.fontSize = '';
 		// Uno por línea, y cada uno se encoge o se corta por su cuenta: que siempre se lean los dos
-		const lineas = d.nombre.map((texto) => {
+		const lineas = d.nombre.filter(Boolean).map((texto) => {
 			const linea = document.createElement('span');
 			linea.textContent = texto;
 			return linea;

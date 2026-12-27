@@ -1,7 +1,9 @@
 // La animación del dúo: las dos cartas entran desde los lados, cogen carrerilla, chocan y sale la carta doble.
 // El marcado, en JuntarCartas.astro. Tocar la pantalla la salta; con las animaciones reducidas, sale ya hecha.
 import { descargarElemento } from './capturar';
-import { enOrden, pintarDoble } from './cartaDoble';
+import { datosDoble, enOrden, pintarDoble } from './cartaDoble';
+import { errorCartaDuo, guardarCartaDuo, type CartaDuo } from './duos';
+import { abrirImagen, recortarFoto } from './foto';
 import { cartaAPng } from './descargar';
 import { pintarCromo } from './pintar';
 import type { Cromo } from './tipos';
@@ -9,8 +11,36 @@ import type { Cromo } from './tipos';
 const CORAZON = '<svg viewBox="0 0 24 24"><path d="M12 21 3.6 12.6a5.4 5.4 0 0 1 7.6-7.6l.8.8.8-.8a5.4 5.4 0 0 1 7.6 7.6z"/></svg>';
 const COLORES = ['#ff5c7a', '#ffe08a', '#ff9fb4', '#fff'];
 
-/** Enseña cómo se juntan. Se resuelve al cerrar. `titulo`: lo que pone arriba al terminar. */
-export function juntarCartas(uno: Cromo, otro: Cromo, { total, titulo = '' }: { total: number; titulo?: string }): Promise<void> {
+// El hueco de la foto en la carta doble (CartaDoble.astro): la cara deja 3 % a los lados y 2,2 % + 2,6 % arriba y
+// abajo, y la foto ocupa el 66 % de alto de la cara. La foto de los dos se recorta a esa forma, por el centro.
+const ASPECTO_FOTO = 0.94 / (0.66 * (1 - 0.022 - 0.026) * (88 / 63));
+
+async function recortarParaDuo(archivo: File): Promise<Blob> {
+	const imagen = await abrirImagen(archivo);
+	const { width: w, height: h } = imagen;
+	const ancho = Math.min(w, h * ASPECTO_FOTO);
+	const alto = ancho / ASPECTO_FOTO;
+	try {
+		return await recortarFoto(imagen, { x: (w - ancho) / 2, y: (h - alto) / 2, ancho, alto }, 900);
+	} finally {
+		imagen.close();
+	}
+}
+
+interface OpcionesJuntar {
+	total: number;
+	/** Lo que pone arriba al terminar */
+	titulo?: string;
+	/** Lo que el dúo ha cambiado de su carta */
+	personal?: CartaDuo | null;
+	/** Si quien mira es uno de los dos: puede personalizarla */
+	editable?: boolean;
+	/** Después de guardar (o de volver a la de siempre: null) */
+	alGuardar?: (carta: CartaDuo | null) => void;
+}
+
+/** Enseña cómo se juntan. Se resuelve al cerrar. */
+export function juntarCartas(uno: Cromo, otro: Cromo, { total, titulo = '', personal = null, editable = false, alGuardar }: OpcionesJuntar): Promise<void> {
 	const dialogo = document.querySelector<HTMLDialogElement>('[data-juntar]')!;
 	const $ = <T extends HTMLElement = HTMLElement>(nombre: string) => dialogo.querySelector<T>(`[data-j-${nombre}]`)!;
 	if (dialogo.open) return Promise.resolve();
@@ -34,8 +64,15 @@ export function juntarCartas(uno: Cromo, otro: Cromo, { total, titulo = '' }: { 
 	error.textContent = '';
 	pintarCromo($('a').querySelector<HTMLElement>('[data-cromo]')!, a, total, { animar: false });
 	pintarCromo($('b').querySelector<HTMLElement>('[data-cromo]')!, b, total, { animar: false });
-	pintarDoble(carta, a, b, total);
+	pintarDoble(carta, a, b, total, personal);
 	$('cerrar').focus({ preventScroll: true });
+	const personalizar = $<HTMLButtonElement>('personalizar');
+	const editor = $<HTMLFormElement>('editor');
+	const marco = $('marco');
+	personalizar.hidden = !editable;
+	editor.hidden = true;
+	marco.removeAttribute('data-editando');
+	$('botones').hidden = false;
 
 	if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
 		// Tiempos en ms desde el principio
@@ -70,7 +107,7 @@ export function juntarCartas(uno: Cromo, otro: Cromo, { total, titulo = '' }: { 
 		);
 		animar($('fondo'), [{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: CHOQUE });
 		$('fondo').animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 60000, iterations: Infinity });
-		for (const el of [$('titulo'), $('botones')])
+		for (const el of [$('titulo'), $('botones'), personalizar])
 			animar(el, [{ opacity: 0, transform: 'translateY(0.75rem)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: CHOQUE + 800, easing: 'ease-out' });
 
 		corazones.innerHTML = CORAZON.repeat(22);
@@ -136,12 +173,94 @@ export function juntarCartas(uno: Cromo, otro: Cromo, { total, titulo = '' }: { 
 			},
 			{ signal },
 		);
+		// ── Personalizar: lo que se cambia se ve ya en la carta; hasta «Guardar» no se sube nada ──
+		const archivo = $<HTMLInputElement>('foto');
+		const nombre = $<HTMLInputElement>('nombre');
+		const textoFoto = $('foto-texto');
+		const original = $<HTMLButtonElement>('original');
+		const guardar = $<HTMLButtonElement>('guardar');
+		let nuevaFoto: Blob | null = null;
+		let urlNueva: string | null = null;
+		let sinFoto = false;
+		const fotoAhora = () => (sinFoto ? null : (urlNueva ?? personal?.foto ?? null));
+		const previa = () => pintarDoble(carta, a, b, total, { foto: fotoAhora(), nombre: nombre.value.trim() || null });
+		const soltarUrl = () => {
+			if (urlNueva) URL.revokeObjectURL(urlNueva);
+			urlNueva = null;
+		};
+		function editar(si: boolean) {
+			editor.hidden = !si;
+			$('botones').hidden = si;
+			personalizar.hidden = si || !editable;
+			marco.toggleAttribute('data-editando', si);
+			error.textContent = '';
+			if (si) {
+				nuevaFoto = null;
+				soltarUrl();
+				sinFoto = false;
+				archivo.value = '';
+				nombre.value = personal?.nombre ?? '';
+				nombre.placeholder = datosDoble(a, b).nombre.join(' ');
+				textoFoto.textContent = personal?.foto ? 'Cambiar la foto de los dos' : 'Poner una foto de los dos';
+				original.hidden = !personal;
+			} else {
+				soltarUrl();
+				pintarDoble(carta, a, b, total, personal);
+			}
+		}
+		personalizar.addEventListener('click', () => editar(true), { signal });
+		$('cancelar').addEventListener('click', () => editar(false), { signal });
+		nombre.addEventListener('input', previa, { signal });
+		archivo.addEventListener(
+			'change',
+			async () => {
+				const elegido = archivo.files?.[0];
+				if (!elegido) return;
+				error.textContent = '';
+				try {
+					nuevaFoto = await recortarParaDuo(elegido);
+					soltarUrl();
+					urlNueva = URL.createObjectURL(nuevaFoto);
+					sinFoto = false;
+					textoFoto.textContent = 'Cambiar la foto de los dos';
+					previa();
+				} catch (e) {
+					error.textContent = errorCartaDuo(e);
+				}
+			},
+			{ signal },
+		);
+		async function enviar(datos: Parameters<typeof guardarCartaDuo>[0]) {
+			guardar.disabled = original.disabled = true;
+			error.textContent = '';
+			try {
+				personal = await guardarCartaDuo(datos);
+				alGuardar?.(personal);
+				editar(false);
+				error.textContent = personal ? '¡Guardada! Así la verá todo el mundo.' : 'Vuelve a ser la de siempre.';
+			} catch (e) {
+				error.textContent = errorCartaDuo(e);
+			} finally {
+				guardar.disabled = original.disabled = false;
+			}
+		}
+		editor.addEventListener(
+			'submit',
+			(ev) => {
+				ev.preventDefault();
+				void enviar({ foto: nuevaFoto, nombre: nombre.value });
+			},
+			{ signal },
+		);
+		original.addEventListener('click', () => void enviar({ foto: null, nombre: '', sinFoto: true }), { signal });
+
 		dialogo.addEventListener(
 			'close',
 			() => {
 				ac.abort();
 				dialogo.getAnimations({ subtree: true }).forEach((an) => !(an instanceof CSSAnimation) && an.cancel());
 				corazones.replaceChildren();
+				if (urlNueva) URL.revokeObjectURL(urlNueva);
 				resolver();
 			},
 			{ once: true },

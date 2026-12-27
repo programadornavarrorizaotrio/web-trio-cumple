@@ -3,6 +3,8 @@
 // La base, en supabase/migrations/…_duos.sql y …_duos_peticiones.sql.
 import { rpcConClave, usaBD } from '../../lib/rpc';
 import { invitadoActual } from '../registro/sesion';
+import { subirImagen } from '../registro/datos';
+import { urlFoto } from './datos';
 import type { Cromo } from './tipos';
 
 /** Id de cada invitado → id de su dúo, en los dos sentidos */
@@ -47,6 +49,78 @@ export function duoEstrenado(yo: Cromo) {
 	} catch {
 		// Nada que hacer
 	}
+}
+
+// ── Carta dúo personalizada (supabase/migrations/…_entradas_racha_y_premios.sql) ──
+// Cualquiera de los dos le pone una foto de los dos y, si quiere, un nombre. Sin cambiar, la de siempre.
+export interface CartaDuo {
+	a: string;
+	b: string;
+	/** URL de la foto de los dos, o null: las dos fotos de siempre */
+	foto: string | null;
+	/** Nombre del dúo, o null: «Marta y Luis» */
+	nombre: string | null;
+}
+const CLAVE_CARTAS_DEMO = 'trio-demo-cartas-duo';
+function cartasDemo(): CartaDuo[] {
+	try {
+		return JSON.parse(localStorage.getItem(CLAVE_CARTAS_DEMO) ?? '[]');
+	} catch {
+		return [];
+	}
+}
+
+/** RPC `cartas_duo(clave)`: las que se han cambiado. Si falla (o la base aún no lo tiene), ninguna. */
+export async function obtenerCartasDuo(): Promise<CartaDuo[]> {
+	if (!usaBD()) return cartasDemo();
+	const cartas = await rpcConClave<CartaDuo[]>('cartas_duo').catch(() => []);
+	return cartas.map((c) => ({ ...c, foto: urlFoto(c.foto) }));
+}
+
+/** La de esos dos, si la han cambiado */
+export const cartaDe = (cartas: CartaDuo[], uno: string, otro: string) =>
+	cartas.find((c) => (c.a === uno && c.b === otro) || (c.a === otro && c.b === uno)) ?? null;
+
+/**
+ * RPC `guardar_carta_duo`: cambia la del dúo de quien llama. `foto`: una nueva ya recortada (null: se queda la que
+ * hubiera); `sinFoto`: vuelven las dos. Devuelve cómo queda (null: la de siempre).
+ * Errores: 'sesion', 'sin-duo', 'foto', 'datos', 'demasiados'.
+ */
+export async function guardarCartaDuo({ foto, nombre, sinFoto = false }: { foto: Blob | null; nombre: string; sinFoto?: boolean }): Promise<CartaDuo | null> {
+	if (usaBD()) {
+		const ruta = foto ? await subirImagen(foto) : null;
+		const c = await rpcConClave<CartaDuo | null>('guardar_carta_duo', { ruta, nombre, sin_foto: sinFoto });
+		return c && { ...c, foto: urlFoto(c.foto) };
+	}
+	// Sin base de datos, la foto va dentro del navegador (es pequeña: ya viene recortada)
+	const yo = invitadoActual()?.id ?? '';
+	const otro = leerDemo().duos[yo];
+	if (!otro) throw new Error('sin-duo');
+	const [a, b] = [yo, otro].sort();
+	const antes = cartaDe(cartasDemo(), a, b);
+	const dataUrl = foto ? await new Promise<string>((ok) => {
+		const lector = new FileReader();
+		lector.onload = () => ok(String(lector.result));
+		lector.readAsDataURL(foto);
+	}) : null;
+	const limpio = nombre.trim().replace(/\s+/g, ' ').slice(0, 40) || null;
+	const carta: CartaDuo = { a, b, foto: sinFoto ? null : (dataUrl ?? antes?.foto ?? null), nombre: limpio };
+	const resto = cartasDemo().filter((c) => c !== antes && !(c.a === a && c.b === b));
+	const queda = carta.foto || carta.nombre ? carta : null;
+	localStorage.setItem(CLAVE_CARTAS_DEMO, JSON.stringify(queda ? [...resto, queda] : resto));
+	return queda;
+}
+
+/** Mensaje para los errores al guardar la carta */
+export function errorCartaDuo(e: unknown): string {
+	const mensajes: Record<string, string> = {
+		'sin-duo': 'Ya no hacéis dúo. Vuelve a cargar la página.',
+		foto: 'No se ha podido subir la foto. Prueba con otra.',
+		'foto-tipo': 'Esa imagen no se puede abrir. Prueba con otra.',
+		demasiados: 'Has subido muchas fotos seguidas. Espera un rato.',
+		datos: 'El nombre es demasiado largo (40 letras como mucho).',
+	};
+	return mensajes[e instanceof Error ? e.message : ''] ?? 'No se ha podido guardar. Comprueba la conexión y vuelve a probar.';
 }
 
 // ── Peticiones (supabase/migrations/…_duos_peticiones.sql) ──

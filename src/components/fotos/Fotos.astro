@@ -118,6 +118,14 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 			<span class="whitespace-nowrap"><b data-contador-67 class="text-[16px] font-black tabular-nums">0</b> <span data-texto-67>six sevens</span></span>
 			<!-- Con 67 o más: la barra se queda dorada y se puede volver a ver la celebración -->
 			<button type="button" data-repetir-67 hidden class="-my-1 min-h-8 w-full text-left text-[11px] underline underline-offset-2">🏆 Llegasteis al 67. Verlo otra vez</button>
+			<!-- La meta de todos (contador_67 en la base, que cuenta también lo borrado): a 6.767, carta «6767» para los que hayan puesto alguno -->
+			<span data-meta-67 class="block w-full pt-1 text-[11px]">
+				<span class="flex justify-between gap-2">
+					<span>Meta 6.767 <span class="font-normal">· carta «6767» para todos los que pongan alguno</span></span>
+					<span data-meta-67-num class="whitespace-nowrap tabular-nums"></span>
+				</span>
+				<span class="mt-1 block h-2 overflow-hidden rounded-full border-2 border-[#111] bg-white"><span data-meta-67-relleno class="block h-full w-0 bg-[#111] transition-[width] duration-700"></span></span>
+			</span>
 		</p>
 	</section>
 
@@ -479,7 +487,7 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 	import { premioFoto } from '../cromos/acabados';
 	import { mostrarCartaNueva } from '../cromos/cartaNueva';
 	import { EXIGIR_REGISTRO } from '../registro/sesion';
-	import { hayBD, usaBD } from '../../lib/rpc';
+	import { hayBD, rpcConClave, usaBD } from '../../lib/rpc';
 
 	const raiz = document.querySelector<HTMLElement>('[data-carrete]')!;
 	const $ = <T extends HTMLElement = HTMLElement>(sel: string, el: ParentNode = raiz) => el.querySelector<T>(sel)!;
@@ -647,6 +655,27 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 		: Promise.all([estado === 'abierto' || estado === 'cerrado' ? listarFotos() : Promise.resolve([]), listarGente(), listarEstados()] as const);
 	pCarga?.catch(() => {});
 	const yo: Perfil = sinSesion ? { id: '', nombre: '', foto: null } : await perfilActual();
+
+	// Meta 6.767: lo que diga la base (cuenta también lo borrado) o, si es más, lo que se ve ahora
+	const META_67 = 6767;
+	let total67Base = 0;
+	let ultimos67 = 0;
+	function pintarMeta67(visibles = ultimos67) {
+		ultimos67 = visibles;
+		const total = Math.max(total67Base, visibles);
+		// «6.767» con punto: el formato español no lo pone en los números de cuatro cifras
+		const miles = { format: (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.') };
+		$('[data-meta-67-num]').textContent = total >= META_67 ? '¡Conseguido! 🏆' : `${miles.format(total)} / ${miles.format(META_67)}`;
+		$('[data-meta-67-relleno]').style.width = `${Math.min(100, (total / META_67) * 100)}%`;
+	}
+	if (usaBD())
+		rpcConClave<{ total: number }>('contador_67')
+			.then(({ total }) => {
+				total67Base = total;
+				pintarMeta67();
+			})
+			.catch(() => {});
+
 	// (sin base de datos, los de ejemplo salen de los estados de ejemplo, que se ponen luego: se piden al final)
 	const pAvisos = !sinSesion && usaBD() ? misMenciones(yo) : null;
 	pAvisos?.catch(() => {});
@@ -759,6 +788,7 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 			marcador.classList.add('six-seven-salta');
 		}
 		marcador.textContent = String(sixSevens);
+		pintarMeta67(sixSevens);
 		$('[data-texto-67]').textContent = sixSevens === 1 ? 'six seven' : 'six sevens';
 
 		const ultimo = estados.find((e) => e.autor.id === yo.id);

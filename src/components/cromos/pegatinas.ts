@@ -7,7 +7,7 @@ import type { Cromo } from './tipos';
 import { REGALOS_RANGO, pegatinaDeRango } from './regalosRango';
 import './pegatinas.css';
 
-export type PegatinaId = 'buho' | 'rayado' | 'arruinado' | 'diablillo' | 'pesado' | 'fisgon' | 'nostalgico' | 'minion' | 'primera-sangre' | 'pentakill' | 'tryhard' | 'toca-cesped' | 'paparazzi' | 'claude' | 'buzon' | 'nuevo-look' | 'six-seven';
+export type PegatinaId = 'buho' | 'rayado' | 'arruinado' | 'diablillo' | 'pesado' | 'fisgon' | 'nostalgico' | 'minion' | 'primera-sangre' | 'pentakill' | 'tryhard' | 'toca-cesped' | 'paparazzi' | 'claude' | 'buzon' | 'nuevo-look' | 'six-seven' | 'racha' | 'cuenta-exacta' | 'coreografia' | 'enganchado';
 /** Los tres sitios de la carta, en orden; null: vacío */
 export type Huecos = (PegatinaId | null)[];
 
@@ -29,6 +29,10 @@ export const PEGATINAS: Record<PegatinaId, { titulo: string; logro: string }> = 
 	buzon: { titulo: 'Buzón', logro: 'Por dejarle una sugerencia a enriquIA. Los organizadores te leen (a veces).' },
 	'nuevo-look': { titulo: 'Nuevo look', logro: 'Por cambiar la foto de tu carta. Con permiso de los organizadores, que esto no es Instagram.' },
 	'six-seven': { titulo: 'Six seven', logro: 'Por poner 67 sesenta y siete veces en Tuenti. 🫴🫴 Ya no tiene gracia. Bueno, sí.' },
+	racha: { titulo: 'Racha', logro: 'Por entrar 7 días seguidos en la web. Que no se te apague la llama.' },
+	'cuenta-exacta': { titulo: 'Cuenta exacta', logro: 'Por hacer una reserva en el estanco de 67,00 € justos. Ni un céntimo más.' },
+	coreografia: { titulo: 'Trío bailón', logro: 'Por hacer bailar a los tres cumpleañeros a la vez. Nadie sabe quién lleva a quién.' },
+	enganchado: { titulo: 'Enganchado', logro: 'Por entrar en la web más de 10 veces en un mismo día. ¿Tú no tienes vida?' },
 };
 
 /** Una casilla de la colección: o la tiene, o es un secreto sin descubrir (se ve el dibujo, de pista), o (con `rango`) se gana en ese rango */
@@ -96,7 +100,9 @@ export function pegatinasDemo(): Huecos {
 
 /** RPC `mis_pegatinas(clave)`: la colección, en orden. Si es de madrugada, de paso da la del búho. */
 export async function misPegatinas(): Promise<CasillaPegatina[]> {
-	if (usaBD()) return rpcConClave<CasillaPegatina[]>('mis_pegatinas');
+	// Las que esta versión de la web no conoce (una nueva que aún no ha llegado, o una que se quitó) se saltan:
+	// si no, el panel de pegatinas no se podría pintar
+	if (usaBD()) return (await rpcConClave<CasillaPegatina[]>('mis_pegatinas')).filter((c) => !c.id || c.id in PEGATINAS);
 	if ([4, 5].includes(new Date().getHours())) darDemo('buho');
 	const d = leerDemo();
 	const rangoDe = (id: PegatinaId) => Object.keys(REGALOS_RANGO).find((r) => pegatinaDeRango(r) === id);
@@ -133,7 +139,7 @@ export async function ponerPegatina(pegatina: PegatinaId, hueco: 1 | 2 | 3 | nul
  * RPC `ganar_pegatina(clave, pegatina)`: ha encontrado un secreto de los que cuenta la web. Devuelve si es la primera
  * vez, y entonces hay que enseñársela (mostrarPegatinaNueva): no vuelve a salir como nueva. Sin conexión o sin registrar devuelve false: el secreto se queda en la broma.
  */
-export async function ganarPegatina(pegatina: 'rayado' | 'pesado' | 'fisgon' | 'nostalgico'): Promise<boolean> {
+export async function ganarPegatina(pegatina: 'rayado' | 'pesado' | 'fisgon' | 'nostalgico' | 'coreografia'): Promise<boolean> {
 	try {
 		return usaBD() ? await rpcConClave<boolean>('ganar_pegatina', { pegatina }) : darDemo(pegatina, true);
 	} catch {

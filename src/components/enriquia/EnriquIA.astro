@@ -115,6 +115,7 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 		esCancelar,
 	} from './respuestas';
 	import { enviarSugerencia, GANADA_BUZON } from '../common/sugerencias';
+	import { rachaGuardada, rachaPerdidaAvisada } from '../cromos/racha';
 
 	type Mensaje = { de: 'yo' | 'ia'; texto: string };
 
@@ -577,6 +578,22 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 			return responder(alAzar(AVISO_SUGERENCIAS), undefined, { pulgares: false, guardarlo: false, boton: fila });
 		}
 
+		/** Si se le ha roto una racha de 2 días o más, se lo dice una vez (racha.ts lo apunta al entrar) */
+		async function avisarRacha() {
+			const { perdida } = rachaGuardada();
+			if (perdida < 2) return;
+			rachaPerdidaAvisada();
+			await responder(
+				alAzar([
+					`Oye. Tenías una racha de ${perdida} días y ayer no viniste. La llama se ha apagado 🔥➡️💨. No pasa nada, de verdad. Bueno, un poco sí.`,
+					`${perdida} días seguidos entrando… y ayer nada. La racha se ha roto. La rana no está enfadada, solo decepcionada.`,
+					`Se te ha apagado la racha de ${perdida} días. Empieza otra hoy, y esta vez no falles: los constantes tienen premio.`,
+				]),
+				undefined,
+				{ pulgares: false, guardarlo: false },
+			);
+		}
+
 		let empezado = false;
 		function abrir() {
 			ocultarGancho();
@@ -591,8 +608,8 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 					historial.forEach((m, i) => pintar(m, i));
 					ponerSugerencias(modo67 ? SUGERENCIAS_MALAS : SUGERENCIAS);
 					abajo();
-					void avisarSugerencias();
-				} else void empezar().then(avisarSugerencias);
+					void avisarRacha().then(avisarSugerencias);
+				} else void empezar().then(avisarRacha).then(avisarSugerencias);
 			}
 			// En el móvil no se abre el teclado solo: taparía la conversación
 			if (matchMedia('(pointer: fine)').matches) entrada.focus();

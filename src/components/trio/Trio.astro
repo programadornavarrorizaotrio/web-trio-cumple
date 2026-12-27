@@ -63,6 +63,8 @@ const fondos = await Promise.all(
 	</div>
 
 	<div class="escena">
+		<!-- Luces de discoteca: solo mientras bailan los tres (secreto: tocarlos a los tres seguidos) -->
+		<span class="discoteca" aria-hidden="true"></span>
 		<!-- La rana, delante y a un lado -->
 		<div class="sitio rana-sitio" style="--xm: 21; --xg: 9">
 			<!-- Nenúfar y rana se mecen juntos, como los chibis -->
@@ -82,7 +84,7 @@ const fondos = await Promise.all(
 			</div>
 			</div>
 			<i class="onda"></i>
-			<p class="bocadillo der">Estos son los tres culpables. Yo no respondo por ninguno.</p>
+			<p class="bocadillo der" data-bocadillo-rana>Estos son los tres culpables. Yo no respondo por ninguno.</p>
 		</div>
 
 		{
@@ -495,6 +497,122 @@ const fondos = await Promise.all(
 		left: -0.47rem;
 		border-left: 2px solid #0a2217;
 		border-bottom: 2px solid #0a2217;
+	}
+
+	/* ===== El baile de los tres (secreto): tocarlos a los tres en menos de 3 s ===== */
+	/* Luces de colores que giran por encima del agua y del cielo, sin tapar el toque */
+	.discoteca {
+		position: absolute;
+		inset: -20% -10% 0;
+		z-index: 2;
+		pointer-events: none;
+		opacity: 0;
+		border-radius: 0 0 50% 50% / 0 0 12% 12%;
+		/* Arriba se funde con el cielo: sin corte recto */
+		-webkit-mask-image: linear-gradient(transparent, #000 30%);
+		mask-image: linear-gradient(transparent, #000 30%);
+		background:
+			radial-gradient(circle at 20% 30%, rgb(255 60 170 / 0.55), transparent 22%),
+			radial-gradient(circle at 75% 25%, rgb(60 200 255 / 0.55), transparent 22%),
+			radial-gradient(circle at 50% 60%, rgb(255 230 60 / 0.5), transparent 24%),
+			radial-gradient(circle at 15% 75%, rgb(120 255 120 / 0.45), transparent 20%),
+			radial-gradient(circle at 85% 70%, rgb(180 100 255 / 0.5), transparent 22%),
+			rgb(20 0 45 / 0.45);
+		transition: opacity 0.5s;
+	}
+	.fase[data-baile] .discoteca {
+		opacity: 1;
+	}
+	/* Notas que suben desde cada uno (las crea el script: van en global, sin el atributo de Astro) */
+	:global(.nota) {
+		position: absolute;
+		z-index: 6;
+		pointer-events: none;
+		font-size: 2rem;
+		font-weight: 900;
+		color: #fff;
+		text-shadow: 0 2px 0 #0a2217, 0 0 8px rgb(255 255 255 / 0.6);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.fase[data-baile] .discoteca {
+			animation: discoteca 1.2s linear infinite;
+		}
+		/* Cada uno baila a su manera (el paso, en --paso) y la rana se une */
+		.fase[data-baile] .chibi .figura {
+			transform-origin: 50% 100%;
+			animation: var(--paso) 0.6s ease-in-out infinite alternate;
+		}
+		.fase[data-baile] .chibi:nth-of-type(2) .figura {
+			--paso: paso-salto;
+		}
+		.fase[data-baile] .chibi:nth-of-type(3) .figura {
+			--paso: paso-lado;
+			animation-delay: -0.2s;
+		}
+		.fase[data-baile] .chibi:nth-of-type(4) .figura {
+			--paso: paso-twist;
+			animation-delay: -0.4s;
+		}
+		.fase[data-baile] .rana .flota {
+			transform-origin: 50% 100%;
+			animation: paso-rana 0.45s ease-in-out infinite alternate;
+		}
+		:global(.nota) {
+			animation: nota 1.8s ease-out forwards;
+		}
+	}
+	@keyframes discoteca {
+		50% {
+			filter: hue-rotate(180deg) brightness(1.2);
+		}
+		to {
+			filter: hue-rotate(360deg);
+		}
+	}
+	@keyframes paso-salto {
+		from {
+			transform: translateY(0) scale(1.04, 0.96);
+		}
+		to {
+			transform: translateY(-14%) scale(0.97, 1.04);
+		}
+	}
+	@keyframes paso-lado {
+		from {
+			transform: translateX(-8%) rotate(-8deg);
+		}
+		to {
+			transform: translateX(8%) rotate(8deg);
+		}
+	}
+	@keyframes paso-twist {
+		from {
+			transform: rotate(-12deg) translateY(-4%);
+		}
+		to {
+			transform: rotate(12deg) translateY(2%);
+		}
+	}
+	@keyframes paso-rana {
+		from {
+			transform: rotate(-6deg) translateY(0);
+		}
+		to {
+			transform: rotate(6deg) translateY(-10%);
+		}
+	}
+	@keyframes nota {
+		from {
+			opacity: 0;
+			transform: translate(0, 0) scale(0.6);
+		}
+		20% {
+			opacity: 1;
+		}
+		to {
+			opacity: 0;
+			transform: translate(var(--dx, 0), -4rem) rotate(var(--gira, 20deg)) scale(1.1);
+		}
 	}
 
 	/* Bocadillo de cada chibi: sobre su cabeza, sin salirse de la pantalla */
@@ -1062,5 +1180,76 @@ const fondos = await Promise.all(
 		);
 		document.addEventListener('click', cerrar);
 		document.addEventListener('keydown', (ev) => ev.key === 'Escape' && cerrar());
+
+		// --- Secreto: tocar a los tres en menos de 3 s y se ponen a bailar (la primera vez, la pegatina) ---
+		const VENTANA_BAILE = 3000;
+		const DURA_BAILE = 7000;
+		const toques = new Map<string, number>();
+		let bailando = false;
+		const bocadilloRana = fase.querySelector<HTMLElement>('[data-bocadillo-rana]');
+		const FRASES_RANA = ['¡Esto sí que es una fiesta! 🎉', '¡Que no pare la música!', 'Vale, yo también bailo. Pero no se lo digáis a nadie.'];
+		function soltarNota(desde: HTMLElement) {
+			const caja = fase!.querySelector<HTMLElement>('.escena')!;
+			const r = desde.getBoundingClientRect();
+			const base = caja.getBoundingClientRect();
+			const nota = document.createElement('span');
+			nota.className = 'nota';
+			nota.textContent = ['♪', '♫', '♬', '🎶'][Math.floor(Math.random() * 4)];
+			nota.style.left = `${r.left - base.left + r.width * (0.2 + Math.random() * 0.6)}px`;
+			nota.style.top = `${r.top - base.top}px`;
+			nota.style.setProperty('--dx', `${Math.round(Math.random() * 60 - 30)}px`);
+			nota.style.setProperty('--gira', `${Math.round(Math.random() * 60 - 30)}deg`);
+			caja.append(nota);
+			setTimeout(() => nota.remove(), 1900);
+		}
+		/** Gira el modelo 3D (si ya ha cargado) una vuelta entera y lo deja como estaba */
+		function girar(figura: HTMLElement, hasta: number) {
+			const visor = figura.querySelector<HTMLElement>('model-viewer');
+			const orbita = visor?.getAttribute('camera-orbit');
+			if (!visor || !orbita) return;
+			const [theta, ...resto] = orbita.split(' ');
+			const inicio = parseFloat(theta);
+			const paso = (t: number) => {
+				if (t >= hasta) return visor.setAttribute('camera-orbit', orbita);
+				const vueltas = ((hasta - t) / DURA_BAILE) * 720;
+				visor.setAttribute('camera-orbit', [`${inicio + vueltas}deg`, ...resto].join(' '));
+				requestAnimationFrame(paso);
+			};
+			requestAnimationFrame(paso);
+		}
+		async function bailar() {
+			bailando = true;
+			cerrar();
+			fase!.dataset.baile = '';
+			const antes = bocadilloRana?.textContent ?? '';
+			if (bocadilloRana) bocadilloRana.textContent = FRASES_RANA[Math.floor(Math.random() * FRASES_RANA.length)];
+			const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+			const hasta = performance.now() + DURA_BAILE;
+			if (!quieto) figuras.forEach((f) => girar(f, hasta));
+			const notas = quieto ? 0 : window.setInterval(() => figuras.forEach((f) => Math.random() < 0.6 && soltarNota(f)), 350);
+			navigator.vibrate?.([80, 80, 80, 80, 160]);
+			// La pegatina, a la vez que el baile (solo carga los dibujos si toca enseñarla)
+			const { ganarPegatina } = await import('../cromos/pegatinas');
+			const nueva = await ganarPegatina('coreografia');
+			setTimeout(async () => {
+				clearInterval(notas);
+				delete fase!.dataset.baile;
+				if (bocadilloRana) bocadilloRana.textContent = antes;
+				bailando = false;
+				if (nueva) (await import('../cromos/cartaNueva')).mostrarPegatinaNueva('coreografia');
+			}, Math.max(0, hasta - performance.now()));
+		}
+		figuras.forEach((f) =>
+			f.addEventListener('click', () => {
+				if (bailando) return;
+				const ahora = Date.now();
+				toques.set(f.dataset.chibi!, ahora);
+				const recientes = [...toques.values()].filter((t) => ahora - t < VENTANA_BAILE);
+				if (recientes.length === figuras.length) {
+					toques.clear();
+					void bailar();
+				}
+			}),
+		);
 	}
 </script>
