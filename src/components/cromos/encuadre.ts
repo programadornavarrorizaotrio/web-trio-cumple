@@ -1,23 +1,38 @@
 // Encuadre de la foto del cromo (Encuadre.astro). Se ve la carta tal cual va a quedar: en la normal, la foto
 // en su ventana; en la de arte completo (cumpleañeros), a toda la carta con los velos y el texto encima.
 // La forma del recorte se mide en la propia carta, así lo que se ve es exactamente lo que se guarda.
+import { pintarDoble, type Personal } from './cartaDoble';
 import { abrirImagen, anchoFoto, recortarFoto } from './foto';
 import { pintarCromo } from './pintar';
 import type { Cromo } from './tipos';
+
+/** La carta dúo, para encuadrar la foto de los dos (hace falta <Encuadre duo />) */
+export interface EncuadreDuo {
+	uno: Cromo;
+	otro: Cromo;
+	total: number;
+	/** Cómo va el resto de la carta (nombre, textos…) */
+	personal: Personal;
+}
 
 const ZOOM_MAX = 4;
 const limitar = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
 /**
- * Abre el encuadre con la foto de `archivo` sobre la carta de `cromo`. Devuelve la foto recortada y comprimida,
- * lista para subir, o null si cancela. Error 'foto-tipo' si la imagen no se puede leer.
+ * Abre el encuadre con la foto de `archivo` sobre la carta de `que` (un cromo o una carta dúo). Devuelve la foto
+ * recortada y comprimida, lista para subir, o null si cancela. Error 'foto-tipo' si la imagen no se puede leer.
  */
-export async function encuadrar(archivo: File, cromo: Cromo): Promise<Blob | null> {
+export async function encuadrar(archivo: File, que: Cromo | EncuadreDuo): Promise<Blob | null> {
 	const dialogo = document.querySelector<HTMLDialogElement>('[data-encuadre]');
 	if (!dialogo) throw new Error('sin-encuadre');
 	const $ = <T extends HTMLElement = HTMLElement>(sel: string) => dialogo.querySelector<T>(sel)!;
 	const mesa = $('[data-encuadre-mesa]');
-	const carta = $('[data-cromo]');
+	const duo = 'uno' in que ? que : null;
+	const cajaDoble = dialogo.querySelector<HTMLElement>('[data-encuadre-doble]');
+	if (duo && !cajaDoble) throw new Error('sin-encuadre');
+	$('[data-encuadre-cromo]').hidden = Boolean(duo);
+	if (cajaDoble) cajaDoble.hidden = !duo;
+	$('[data-encuadre-titulo]').textContent = duo ? 'Encuadra la foto de los dos' : 'Encuadra tu foto';
 	const zoom = $<HTMLInputElement>('[data-encuadre-zoom]');
 	const usar = $<HTMLButtonElement>('[data-encuadre-usar]');
 	const cancelar = $<HTMLButtonElement>('[data-encuadre-cancelar]');
@@ -30,8 +45,20 @@ export async function encuadrar(archivo: File, cromo: Cromo): Promise<Blob | nul
 
 	// La carta con la foto puesta, para saber dónde va. La original se queda invisible ocupando su sitio
 	// (la Challenger va a foto completa: se encuadra con la normal, que es como se ve en las demás versiones)
-	pintarCromo(carta, { ...cromo, foto: url, acabado: cromo.acabado === 'challenger' ? null : cromo.acabado }, undefined, { animar: false });
-	const original = carta.querySelector<HTMLImageElement>('[data-c-foto]')!;
+	let original: HTMLImageElement;
+	let anchoFinal: number;
+	if (duo) {
+		const doble = cajaDoble!.querySelector<HTMLElement>('[data-doble]')!;
+		pintarDoble(doble, duo.uno, duo.otro, duo.total, { ...duo.personal, foto: url });
+		original = doble.querySelector<HTMLImageElement>('[data-d-foto]')!;
+		anchoFinal = 900;
+	} else {
+		const cromo = que as Cromo;
+		const carta = $('[data-encuadre-cromo] [data-cromo]');
+		pintarCromo(carta, { ...cromo, foto: url, acabado: cromo.acabado === 'challenger' ? null : cromo.acabado }, undefined, { animar: false });
+		original = carta.querySelector<HTMLImageElement>('[data-c-foto]')!;
+		anchoFinal = anchoFoto(cromo.especial);
+	}
 	original.style.visibility = 'hidden';
 	const ventana = document.createElement('div');
 	ventana.className = 'encuadre-ventana';
@@ -156,7 +183,7 @@ export async function encuadrar(archivo: File, cromo: Cromo): Promise<Blob | nul
 					const s = escala();
 					const w = hueco.w / s;
 					const h = hueco.h / s;
-					resolver(await recortarFoto(imagen, { x: cx - w / 2, y: cy - h / 2, ancho: w, alto: h }, anchoFoto(cromo.especial)));
+					resolver(await recortarFoto(imagen, { x: cx - w / 2, y: cy - h / 2, ancho: w, alto: h }, anchoFinal));
 				} catch {
 					error.textContent = 'No se ha podido preparar la foto. Prueba con otra.';
 					error.hidden = false;

@@ -112,6 +112,14 @@ export const DIBUJOS: Record<PegatinaId, string> = {
 		<text x="50" y="64" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="27" fill="#e2293b" text-anchor="middle" letter-spacing="-1">67</text>
 		<text x="50" y="74" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="8" fill="${NEGRO}" text-anchor="middle">,00 €</text></g>
 		<circle cx="77" cy="74" r="10" fill="#ffd23f" stroke="${NEGRO}" stroke-width="3"/><path d="M72.5 74l3.5 3.5 6-7" fill="none" stroke="${NEGRO}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+	// Las dos cartas del dúo, juntas, con el corazón y el lápiz con el que la han cambiado
+	'pareja-diseno': `${redonda('#ff5c8a')}
+		<rect x="22" y="24" width="30" height="42" rx="4" transform="rotate(-12 37 45)" fill="#fff3c4" stroke="${NEGRO}" stroke-width="3"/>
+		<rect x="46" y="24" width="30" height="42" rx="4" transform="rotate(12 61 45)" fill="#bfe6ff" stroke="${NEGRO}" stroke-width="3"/>
+		<path d="M50 60 39.5 49.5a6.6 6.6 0 0 1 9.4-9.4l1.1 1.1 1.1-1.1a6.6 6.6 0 0 1 9.4 9.4z" fill="#e3350d" stroke="${NEGRO}" stroke-width="2.5" stroke-linejoin="round"/>
+		<g transform="rotate(40 66 74)"><rect x="60" y="56" width="11" height="30" rx="2" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2.5"/>
+		<path d="M60 86h11l-5.5 9z" fill="#f4c99a" stroke="${NEGRO}" stroke-width="2.5" stroke-linejoin="round"/><path d="M64 92.5h3l-1.5 2.5z" fill="${NEGRO}"/>
+		<rect x="60" y="52" width="11" height="6" rx="2" fill="#ff8fc7" stroke="${NEGRO}" stroke-width="2.5"/></g>`,
 	// El móvil pegado a la mano, con las notificaciones que no paran
 	enganchado: `${redonda('#1f8fff')}
 		<g transform="rotate(-10 50 52)"><rect x="32" y="16" width="36" height="66" rx="7" fill="#2b2b2b" stroke="${NEGRO}" stroke-width="3"/>

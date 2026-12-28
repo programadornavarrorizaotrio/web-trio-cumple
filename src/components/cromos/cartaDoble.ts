@@ -1,6 +1,6 @@
 // La carta doble de un dúo: qué pone y cómo se pinta. El marcado, en CartaDoble.astro.
 import { ajustarTexto, energia, pintarFoto } from './pintar';
-import { aleatorio, datosCarta } from './tiposCarta';
+import { aleatorio, datosCarta, type TipoCarta } from './tiposCarta';
 import type { Cromo } from './tipos';
 
 // Valen para cualquier dúo (pareja, hermanos, amigos…). A cada uno le toca siempre lo mismo.
@@ -22,30 +22,55 @@ const ATAQUES = [
 	{ nombre: 'Última y Nos Vamos', texto: 'Repite este ataque hasta que se haga de día.' },
 ];
 
+const REGLA = { nombre: 'Regla de los dúos', texto: 'Si uno se va a dormir, el otro se bebe su última copa.' };
+
+/** Lo que el dúo puede cambiar de su carta, además de la foto y el nombre (la base lo comprueba igual) */
+export interface DuoElegida {
+	tipos?: [TipoCarta, TipoCarta];
+	ps?: number;
+	dano?: number;
+	habilidad?: string;
+	habilidadTexto?: string;
+	ataque?: string;
+	ataqueTexto?: string;
+	regla?: string;
+	reglaTexto?: string;
+}
+export const LIMITES_DUO = {
+	textos: { habilidad: 24, habilidadTexto: 110, ataque: 24, ataqueTexto: 110, regla: 30, reglaTexto: 110 },
+	numeros: { ps: [10, 999], dano: [0, 999] },
+	nombre: 40,
+} as const;
+
 /** «Marta y Luis», pero «Marta e Inés» */
 const juntos = (a: string, b: string): [string, string] => [a, `${/^h?[ií](?![aeouáéóú])/i.test(b.trim()) ? 'e' : 'y'} ${b}`];
 
 /** Siempre en el mismo orden, la mire quien la mire */
 export const enOrden = (a: Cromo, b: Cromo): [Cromo, Cromo] => (a.numero < b.numero ? [a, b] : [b, a]);
 
-export function datosDoble(uno: Cromo, otro: Cromo) {
+/** Cómo sale la carta: la de siempre y, encima, lo que el dúo haya cambiado (`e`) */
+export function datosDoble(uno: Cromo, otro: Cromo, e: DuoElegida = {}) {
 	const [a, b] = enOrden(uno, otro);
 	const [ca, cb] = [datosCarta(a), datosCarta(b)];
 	const azar = aleatorio(`${a.id}+${b.id}`);
+	const habilidad = HABILIDADES[Math.floor(azar() * HABILIDADES.length)];
+	const ataque = ATAQUES[Math.floor(azar() * ATAQUES.length)];
 	return {
 		nombre: juntos(a.apodo, b.apodo),
-		tipos: [ca.tipo, cb.tipo],
-		ps: ca.ps + cb.ps,
-		dano: ca.dano + cb.dano,
-		habilidad: HABILIDADES[Math.floor(azar() * HABILIDADES.length)],
-		ataque: ATAQUES[Math.floor(azar() * ATAQUES.length)],
+		tipos: e.tipos ?? [ca.tipo, cb.tipo],
+		ps: e.ps ?? Math.min(999, ca.ps + cb.ps),
+		dano: e.dano ?? Math.min(999, ca.dano + cb.dano),
+		habilidad: { nombre: e.habilidad ?? habilidad.nombre, texto: e.habilidadTexto ?? habilidad.texto },
+		ataque: { nombre: e.ataque ?? ataque.nombre, texto: e.ataqueTexto ?? ataque.texto },
+		regla: { nombre: e.regla ?? REGLA.nombre, texto: e.reglaTexto ?? REGLA.texto },
 	};
 }
 
-/** Lo que el dúo ha cambiado de su carta (duos.ts, CartaDuo): una foto de los dos y su nombre */
+/** Lo que el dúo ha cambiado de su carta (duos.ts, CartaDuo): una foto de los dos, su nombre y lo demás */
 export interface Personal {
 	foto: string | null;
 	nombre: string | null;
+	datos?: DuoElegida;
 }
 
 /**
@@ -55,8 +80,13 @@ export interface Personal {
 export function pintarDoble(raiz: HTMLElement, uno: Cromo, otro: Cromo, total: number, personal: Personal | null = null) {
 	const campo = (nombre: string) => raiz.querySelector<HTMLElement>(`[data-d-${nombre}]`)!;
 	const dos = enOrden(uno, otro);
-	const d = datosDoble(uno, otro);
-	if (personal?.nombre) d.nombre = [personal.nombre, ''];
+	const d = datosDoble(uno, otro, personal?.datos);
+	if (personal?.nombre) {
+		// Si no cabe en una línea, se parte por la mitad (en palabras)
+		const palabras = personal.nombre.split(' ');
+		const mitad = Math.ceil(palabras.length / 2);
+		d.nombre = [palabras.slice(0, mitad).join(' '), palabras.slice(mitad).join(' ')];
+	}
 	const fotos = raiz.querySelectorAll<HTMLImageElement>('[data-d-foto]');
 	const letras = raiz.querySelectorAll<HTMLElement>('[data-d-inicial]');
 	dos.forEach((c, i) => {
@@ -81,6 +111,8 @@ export function pintarDoble(raiz: HTMLElement, uno: Cromo, otro: Cromo, total: n
 	campo('ataque').textContent = d.ataque.nombre;
 	campo('ataque-texto').textContent = d.ataque.texto;
 	campo('dano').textContent = String(d.dano);
+	campo('regla').textContent = d.regla.nombre;
+	campo('regla-texto').textContent = d.regla.texto;
 	campo('numero').textContent = `${tres(dos[0].numero)} + ${tres(dos[1].numero)} / ${tres(total)}`;
 
 	const nombre = campo('nombre');
