@@ -165,6 +165,13 @@ const simbolo = imagenTema('cartas', 'simbolo');
 				</div>
 			</div>
 
+			<!-- Álbum secreto: las cartas dúo en el mismo archivador, en versión romántica. Tocar una la abre en grande
+			     (y, si es la tuya, se puede editar). -->
+			<header data-album-duos hidden class="album-duos">
+				<p class="album-duos-titulo"><span aria-hidden="true">💞</span> Álbum secreto · Cartas dúo</p>
+				<p class="album-duos-ayuda">Solo lo ven las parejas de diseño. Toca una carta para verla en grande.</p>
+			</header>
+
 			<!-- El álbum: hojas de 9 fundas (3×3) como un archivador de cromos; en pantallas anchas, abierto a doble
 			     página. Se pasa deslizando, con las flechas o con los puntos. Las hojas las pinta el script. -->
 			<section data-libro class="libro" aria-label="Cartas de la colección" aria-roledescription="álbum">
@@ -180,13 +187,6 @@ const simbolo = imagenTema('cartas', 'simbolo');
 				</nav>
 			</section>
 
-			<!-- Álbum secreto: todas las cartas dúo. Tocar una la abre en grande (y, si es la tuya, se puede editar). -->
-			<section data-album-duos hidden class="album-duos" aria-labelledby="album-duos-titulo">
-				<h3 id="album-duos-titulo" class="album-duos-titulo">Álbum secreto · Cartas dúo</h3>
-				<p class="album-duos-ayuda">Solo lo ven las parejas de diseño. Toca una carta para verla en grande.</p>
-				<ul data-duos-lista class="duos-rejilla"></ul>
-				<p data-duos-vacio hidden class="mt-6 text-center text-sm text-tinta-suave">Todavía no hay ningún dúo.</p>
-			</section>
 		</div>
 	</div>
 </div>
@@ -231,11 +231,24 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	</li>
 </template>
 
-<!-- Carta dúo en el álbum secreto -->
+<!-- Carta dúo en pequeño, para el álbum secreto -->
 <template data-plantilla-doble>
-	<li class="duo-funda">
-		<button type="button" class="duo-mini"><CartaDoble /></button>
-		<span data-duo-etiqueta hidden class="duo-etiqueta">Vuestra</span>
+	<li class="funda">
+		<button type="button" class="mini mini-pareja">
+			<span class="mini-cara">
+				<span class="mini-cabecera">
+					<span data-md-nombre class="mini-nombre"></span>
+					<span data-md-ps class="mini-ps"></span>
+				</span>
+				<span class="mini-ilustracion mini-dos">
+					<span class="mini-mitad"><img data-md-foto alt="" loading="lazy" hidden /><span data-md-inicial class="mini-inicial"></span></span>
+					<span class="mini-mitad"><img data-md-foto alt="" loading="lazy" hidden /><span data-md-inicial class="mini-inicial"></span></span>
+					<span class="mini-corazon" aria-hidden="true">♥</span>
+				</span>
+				<span class="mini-lineas" aria-hidden="true"><i></i><i></i><i></i></span>
+				<span class="mini-pie"><span data-md-numero class="mini-numero"></span><span data-md-vuestra hidden class="mini-vuestra">Vuestra</span></span>
+			</span>
+		</button>
 	</li>
 </template>
 
@@ -945,63 +958,135 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		margin-bottom: 0.75rem;
 	}
 	.filtros[hidden],
-	.libro[hidden],
 	.album-duos[hidden] {
 		display: none;
+	}
+	.album-duos {
+		margin-bottom: 0.25rem;
+		text-align: center;
 	}
 	.album-duos-titulo {
 		font-size: 1.15rem;
 		font-weight: 900;
-		color: #e3350d;
+		color: #c2185b;
 	}
 	.album-duos-ayuda {
 		margin-top: 0.15rem;
 		font-size: 0.8rem;
 		font-weight: 600;
-		color: #6b6b6b;
+		color: #8a5a6a;
 	}
-	.duos-rejilla {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 0.9rem 0.75rem;
-		margin-top: 0.9rem;
+
+	/* --- El álbum secreto: el mismo archivador, en rosa y con corazones --- */
+	.libro[data-romantico] .carpeta {
+		background: #ffe4ec;
+		box-shadow:
+			0 0 0 3px #7a1535,
+			0 0 0 7px #ffb3c7,
+			0 0 0 10px #7a1535,
+			0 10px 26px rgb(122 21 53 / 0.3);
+	}
+	.libro[data-romantico] .carpeta :global(.pagina) {
+		background:
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 30 11.6 21.6a5.2 5.2 0 0 1 7.4-7.4l1 1 1-1a5.2 5.2 0 0 1 7.4 7.4z' fill='%23ffe0e9'/%3E%3C/svg%3E") 0 0 / 3.2rem,
+			#fff3f6;
 	}
 	@media (min-width: 40rem) {
-		.duos-rejilla {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
+		.libro[data-romantico] .carpeta :global(.pagina-izq) {
+			background:
+				linear-gradient(to left, rgb(122 21 53 / 0.14), transparent 1.4rem),
+				url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 30 11.6 21.6a5.2 5.2 0 0 1 7.4-7.4l1 1 1-1a5.2 5.2 0 0 1 7.4 7.4z' fill='%23ffe0e9'/%3E%3C/svg%3E") 0 0 / 3.2rem,
+				#fff3f6;
+		}
+		.libro[data-romantico] .carpeta :global(.pagina-der) {
+			background:
+				linear-gradient(to right, rgb(122 21 53 / 0.14), transparent 1.4rem),
+				url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 30 11.6 21.6a5.2 5.2 0 0 1 7.4-7.4l1 1 1-1a5.2 5.2 0 0 1 7.4 7.4z' fill='%23ffe0e9'/%3E%3C/svg%3E") 0 0 / 3.2rem,
+				#fff3f6;
 		}
 	}
-	.duo-funda {
+	.libro[data-romantico] .carpeta :global(.pagina-numero) {
+		color: #d6336c;
+	}
+	.libro[data-romantico] .carpeta :global(.pagina-numero)::before {
+		content: '♥ ';
+	}
+	.libro[data-romantico] .carpeta :global(.funda-libre) {
+		box-shadow: inset 0 0 0 1.5px rgb(214 51 108 / 0.18);
+	}
+	.libro[data-romantico] .pasar-flecha {
+		background: #d6336c;
+		box-shadow: 0 0 0 3px #7a1535;
+	}
+	.libro[data-romantico] .pasar-flecha:disabled {
+		background: #f3c4d2;
+		box-shadow: 0 0 0 3px #e7a3b8;
+	}
+	.libro[data-romantico] .pasar-pagina {
+		color: #7a1535;
+	}
+	.libro[data-romantico] .pasar-puntos :global(button[aria-current='true'])::before {
+		background: #d6336c;
+	}
+
+	/* Carta dúo en pequeño: borde dorado y rosa, como la grande, y las dos fotos con el corazón */
+	.carpeta :global(.mini-pareja) {
+		background: linear-gradient(135deg, #b8860b, #ffe9a0 20%, #ff9fb4 42%, #fff3c4 55%, #e3557a 74%, #ffe08a 90%, #b8860b);
+	}
+	.carpeta :global(.mini-pareja .mini-cara) {
+		background: #1c0d1f;
+		color: #fff;
+	}
+	.carpeta :global(.mini-pareja .mini-nombre) {
+		color: #ffe08a;
+	}
+	.carpeta :global(.mini-dos) {
+		display: flex;
+		background: #3b1a2a;
+	}
+	.carpeta :global(.mini-mitad) {
 		position: relative;
+		flex: 1;
+		overflow: hidden;
 	}
-	.duo-mini {
-		display: block;
+	.carpeta :global(.mini-dos .mini-mitad img),
+	.carpeta :global(.mini-dos .mini-inicial) {
+		inset: 0;
 		width: 100%;
-		border-radius: 4.2% / 3.01%;
-		text-align: left;
-		transition: transform 0.15s;
+		height: 100%;
+		background: #b3122f;
+		font-size: 16cqw;
 	}
-	.duo-mini:active {
-		transform: scale(0.97);
+	.carpeta :global(.mini-dos .mini-mitad:nth-child(2) .mini-inicial) {
+		background: #c2410c;
 	}
-	.duo-mini:focus-visible {
-		outline: 3px solid #e3350d;
-		outline-offset: 3px;
+	.carpeta :global(.mini-dos[data-una-foto] .mini-mitad:nth-child(2)) {
+		display: none;
 	}
-	.duo-etiqueta {
+	.carpeta :global(.mini-corazon) {
 		position: absolute;
-		bottom: -0.55rem;
+		top: 50%;
 		left: 50%;
-		translate: -50% 0;
+		translate: -50% -50%;
+		font-size: 16cqw;
+		line-height: 1;
+		color: #ff3b5c;
+		text-shadow:
+			0 0 1.2cqw #fff,
+			0 0 1.2cqw #fff;
+	}
+	.carpeta :global(.mini-pareja .mini-lineas i) {
+		background: rgb(255 255 255 / 0.22);
+	}
+	.carpeta :global(.mini-vuestra) {
 		border-radius: 9999px;
-		background: #e3350d;
-		padding: 0.1rem 0.6rem;
-		font-size: 0.7rem;
+		background: #d6336c;
+		padding: 0 5cqw;
+		font-size: 7cqw;
 		font-weight: 800;
 		color: #fff;
-		box-shadow: 0 0 0 2px #fff;
 	}
-	.duo-etiqueta[hidden] {
+	.carpeta :global(.mini-vuestra[hidden]) {
 		display: none;
 	}
 	.duo-juntar[hidden],
@@ -1128,7 +1213,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	import { elegirDuo, responderPeticion } from './pedirDuo';
 	import { juntarCartas, type ControlDuo } from './juntarCartas';
 	import { editarDuo, revisarPropuesta } from './editarDuo';
-	import { pintarDoble } from './cartaDoble';
+	import { datosDoble, encuadrarMitad } from './cartaDoble';
 	import { montarEditarCarta } from './editarCarta';
 	import { descargarElemento } from './capturar';
 	import { invitadoActual } from '../registro/sesion';
@@ -1419,9 +1504,13 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	};
 
 	// ── Álbum secreto de cartas dúo: se abre con la pegatina «Pareja de diseño» ──
+	// Va en el mismo archivador (las hojas de pintarHojas), en versión romántica: con él abierto, las fundas son las
+	// de los dúos.
 	const vistasAlbum = album.querySelector<HTMLElement>('[data-vistas-album]')!;
-	const seccionDuos = album.querySelector<HTMLElement>('[data-album-duos]')!;
-	const listaDuos = seccionDuos.querySelector<HTMLElement>('[data-duos-lista]')!;
+	const cabeceraDuos = album.querySelector<HTMLElement>('[data-album-duos]')!;
+	let enDuos = false;
+	/** Lo que se veía en el álbum normal, para volver a la misma hoja */
+	let antesDeDuos: { visibles: HTMLLIElement[]; pagina: number } = { visibles: [], pagina: 0 };
 	/** Cada dúo una vez (el de menor número delante); el tuyo, el primero */
 	function parejas() {
 		const todas = cromos.flatMap((c) => {
@@ -1430,33 +1519,56 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		});
 		return todas.sort(([a, b], [c, d]) => Number([c.id, d.id].includes(yo?.id ?? '')) - Number([a.id, b.id].includes(yo?.id ?? '')));
 	}
+	/** La carta dúo en pequeño, en su funda */
+	function fundaDuo(c: (typeof cromos)[number], otro: (typeof cromos)[number], personal: CartaDuo | null) {
+		const li = plantilla('doble').cloneNode(true) as HTMLLIElement;
+		const d = datosDoble(c, otro, personal?.datos);
+		const boton = li.querySelector<HTMLButtonElement>('.mini')!;
+		boton.setAttribute('aria-label', `Carta dúo de ${c.apodo} y ${otro.apodo}${personal?.nombre ? `: ${personal.nombre}` : ''}`);
+		boton.addEventListener('click', () => void juntar(c, '', true));
+		li.querySelector('[data-md-nombre]')!.textContent = personal?.nombre ?? d.nombre.join(' ');
+		li.querySelector('[data-md-ps]')!.textContent = String(d.ps);
+		li.querySelector('[data-md-numero]')!.textContent = `${tres(c.numero)}+${tres(otro.numero)}`;
+		li.querySelector<HTMLElement>('[data-md-vuestra]')!.hidden = ![c.id, otro.id].includes(yo?.id ?? '');
+		const fotos = li.querySelectorAll<HTMLImageElement>('[data-md-foto]');
+		const letras = li.querySelectorAll<HTMLElement>('[data-md-inicial]');
+		[c, otro].forEach((x, i) => {
+			pintarFoto(fotos[i], letras[i], x);
+			encuadrarMitad(fotos[i], personal?.foto ? null : personal?.datos?.encuadres?.[i]);
+		});
+		// Con foto de los dos, una sola foto en todo el hueco
+		li.querySelector<HTMLElement>('.mini-dos')!.toggleAttribute('data-una-foto', Boolean(personal?.foto));
+		if (personal?.foto) {
+			fotos[0].src = personal.foto;
+			fotos[0].hidden = false;
+			letras[0].hidden = true;
+		}
+		return li;
+	}
 	async function pintarAlbumDuos() {
-		if (seccionDuos.hidden) return;
+		if (!enDuos) return;
 		const cartas = await cartasDuo;
-		const lista = parejas();
-		seccionDuos.querySelector<HTMLElement>('[data-duos-vacio]')!.hidden = lista.length > 0;
-		const fundas = lista.map(([c, otro]) => {
-			const li = plantilla('doble').cloneNode(true) as HTMLLIElement;
-			const boton = li.querySelector<HTMLButtonElement>('.duo-mini')!;
-			boton.setAttribute('aria-label', `Carta dúo de ${c.apodo} y ${otro.apodo}`);
-			boton.addEventListener('click', () => void juntar(c, '', true));
-			li.querySelector<HTMLElement>('[data-duo-etiqueta]')!.hidden = ![c.id, otro.id].includes(yo?.id ?? '');
-			return li;
-		});
-		listaDuos.replaceChildren(...fundas);
-		// Ya en pantalla: el nombre se mide para que quepa
-		fundas.forEach((li, i) => {
-			const [c, otro] = lista[i];
-			pintarDoble(li.querySelector<HTMLElement>('[data-doble]')!, c, otro, total, cartaDe(cartas, c.id, otro.id));
-		});
+		if (!enDuos) return;
+		visibles = parejas().map(([c, otro]) => fundaDuo(c, otro, cartaDe(cartas, c.id, otro.id)));
+		pintarHojas();
 	}
 	function verAlbum(cual: 'cartas' | 'duos') {
 		const duos = cual === 'duos';
 		vistasAlbum.querySelectorAll<HTMLButtonElement>('[data-ver-album]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.verAlbum === cual)));
+		if (duos === enDuos) return;
 		album.querySelector<HTMLElement>('[data-filtros]')!.hidden = duos;
-		album.querySelector<HTMLElement>('[data-libro]')!.hidden = duos;
-		seccionDuos.hidden = !duos;
-		void pintarAlbumDuos();
+		cabeceraDuos.hidden = !duos;
+		libro.toggleAttribute('data-romantico', duos);
+		vacio.textContent = duos ? 'Todavía no hay ningún dúo.' : 'No hay cartas con ese filtro.';
+		enDuos = duos;
+		if (duos) {
+			antesDeDuos = { visibles, pagina };
+			pagina = 0;
+			void pintarAlbumDuos();
+		} else {
+			({ visibles, pagina } = antesDeDuos);
+			pintarHojas();
+		}
 	}
 	vistasAlbum.querySelectorAll<HTMLButtonElement>('[data-ver-album]').forEach((b) => b.addEventListener('click', () => verAlbum(b.dataset.verAlbum as 'cartas' | 'duos')));
 	/** Enseña las pestañas del álbum (Participantes / Dúos) */

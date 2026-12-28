@@ -24,8 +24,24 @@ const ATAQUES = [
 
 const REGLA = { nombre: 'Regla de los dúos', texto: 'Si uno se va a dormir, el otro se bebe su última copa.' };
 
+/**
+ * Cómo va la foto de cada uno en su mitad (sin foto de los dos): el punto de la foto que queda en el centro, en % de
+ * ancho y alto, y el zoom (1 a 3). Así cada uno cuadra su foto de siempre sin subir otra.
+ */
+export type EncuadreMitad = [x: number, y: number, zoom: number];
+export const ZOOM_MITAD = 3;
+
+/** Pone (o quita, con null) el encuadre en la foto de una mitad */
+export function encuadrarMitad(img: HTMLImageElement, e: EncuadreMitad | null | undefined) {
+	img.style.objectPosition = e ? `${e[0]}% ${e[1]}%` : '';
+	img.style.transformOrigin = e ? `${e[0]}% ${e[1]}%` : '';
+	img.style.transform = e && e[2] !== 1 ? `scale(${e[2]})` : '';
+}
+
 /** Lo que el dúo puede cambiar de su carta, además de la foto y el nombre (la base lo comprueba igual) */
 export interface DuoElegida {
+	/** Las fotos de siempre, cuadradas: [la del de menor número, la del otro] */
+	encuadres?: [EncuadreMitad, EncuadreMitad];
 	tipos?: [TipoCarta, TipoCarta];
 	ps?: number;
 	dano?: number;
@@ -92,6 +108,7 @@ export function pintarDoble(raiz: HTMLElement, uno: Cromo, otro: Cromo, total: n
 	dos.forEach((c, i) => {
 		pintarFoto(fotos[i], letras[i], c);
 		fotos[i].alt = `Foto de ${c.nombre}`;
+		encuadrarMitad(fotos[i], personal?.foto ? null : personal?.datos?.encuadres?.[i]);
 	});
 	raiz.toggleAttribute('data-una-foto', Boolean(personal?.foto));
 	if (personal?.foto) {
