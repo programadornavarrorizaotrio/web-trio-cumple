@@ -118,14 +118,6 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 			<span class="whitespace-nowrap"><b data-contador-67 class="text-[16px] font-black tabular-nums">0</b> <span data-texto-67>six sevens</span></span>
 			<!-- Con 67 o más: la barra se queda dorada y se puede volver a ver la celebración -->
 			<button type="button" data-repetir-67 hidden class="-my-1 min-h-8 w-full text-left text-[11px] underline underline-offset-2">🏆 Llegasteis al 67. Verlo otra vez</button>
-			<!-- La meta de todos (contador_67 en la base, que cuenta también lo borrado): a 6.767, carta «6767» para los que hayan puesto alguno -->
-			<span data-meta-67 class="block w-full pt-1 text-[11px]">
-				<span class="flex justify-between gap-2">
-					<span>Meta 6.767 <span class="font-normal">· carta «6767» para todos los que pongan alguno</span></span>
-					<span data-meta-67-num class="whitespace-nowrap tabular-nums"></span>
-				</span>
-				<span class="mt-1 block h-2 overflow-hidden rounded-full border-2 border-[#111] bg-white"><span data-meta-67-relleno class="block h-full w-0 bg-[#111] transition-[width] duration-700"></span></span>
-			</span>
 		</p>
 	</section>
 
@@ -209,6 +201,10 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 				</button>
 				<button type="button" data-pestana="sales" aria-pressed="false" class="-mb-px rounded-t-[3px] border border-transparent px-2.5 py-2 text-[#2b5a8c] aria-pressed:border-[#c5d3e2] aria-pressed:border-b-white aria-pressed:bg-white aria-pressed:font-bold aria-pressed:text-tinta">
 					Sales tú (<span data-cuenta-sales>0</span>)
+				</button>
+				<!-- Los estados con 4 o más 67 van aquí, para que no llenen Novedades -->
+				<button type="button" data-pestana="seis7" aria-pressed="false" class="-mb-px rounded-t-[3px] border border-transparent px-2.5 py-2 text-[#2b5a8c] aria-pressed:border-[#c5d3e2] aria-pressed:border-b-white aria-pressed:bg-white aria-pressed:font-bold aria-pressed:text-tinta">
+					67 (<span data-cuenta-67>0</span>)
 				</button>
 			</div>
 			<!-- Filtro por persona (al tocar un nombre) -->
@@ -656,26 +652,6 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 	pCarga?.catch(() => {});
 	const yo: Perfil = sinSesion ? { id: '', nombre: '', foto: null } : await perfilActual();
 
-	// Meta 6.767: lo que diga la base (cuenta también lo borrado) o, si es más, lo que se ve ahora
-	const META_67 = 6767;
-	let total67Base = 0;
-	let ultimos67 = 0;
-	function pintarMeta67(visibles = ultimos67) {
-		ultimos67 = visibles;
-		const total = Math.max(total67Base, visibles);
-		// «6.767» con punto: el formato español no lo pone en los números de cuatro cifras
-		const miles = { format: (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.') };
-		$('[data-meta-67-num]').textContent = total >= META_67 ? '¡Conseguido! 🏆' : `${miles.format(total)} / ${miles.format(META_67)}`;
-		$('[data-meta-67-relleno]').style.width = `${Math.min(100, (total / META_67) * 100)}%`;
-	}
-	if (usaBD())
-		rpcConClave<{ total: number }>('contador_67')
-			.then(({ total }) => {
-				total67Base = total;
-				pintarMeta67();
-			})
-			.catch(() => {});
-
 	// (sin base de datos, los de ejemplo salen de los estados de ejemplo, que se ponen luego: se piden al final)
 	const pAvisos = !sinSesion && usaBD() ? misMenciones(yo) : null;
 	pAvisos?.catch(() => {});
@@ -696,9 +672,13 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 	const cuandoDe = (n: Novedad) => (n.tipo === 'foto' ? n.foto.creada : n.estado.creada);
 	const autorDe = (n: Novedad) => (n.tipo === 'foto' ? n.foto.autor : n.estado.autor);
 	const sale = (f: Foto, id: string) => f.etiquetados.some((p) => p.id === id);
+	/** Estados con 4 o más 67: van a su pestaña, «67», y no salen en Novedades */
+	const MUCHOS_67 = 4;
+	const esDe67 = (e: Estado) => (e.texto.match(SIX_SEVEN)?.length ?? 0) >= MUCHOS_67;
+	const vaA67 = (n: Novedad) => n.tipo === 'estado' && esDe67(n.estado);
 
 	// ─────────── Qué se ve: pestaña, filtro por persona y "Ver más" ───────────
-	type Pestana = 'novedades' | 'album' | 'sales';
+	type Pestana = 'novedades' | 'album' | 'sales' | 'seis7';
 	let pestana: Pestana = 'novedades';
 	let persona: Perfil | null = null;
 	const POR_PAGINA = 10;
@@ -712,6 +692,7 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 	function novedadesVisibles(): Novedad[] {
 		const todas: Novedad[] = [...fotos.map((foto) => ({ tipo: 'foto' as const, foto })), ...estados.map((estado) => ({ tipo: 'estado' as const, estado }))];
 		return todas
+			.filter((n) => vaA67(n) === (pestana === 'seis7'))
 			.filter(
 				(n) =>
 					!persona ||
@@ -727,7 +708,7 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 	}
 
 	function pintarTodo() {
-		const enMuro = pestana === 'novedades';
+		const enMuro = pestana === 'novedades' || pestana === 'seis7';
 		muro.hidden = !enMuro;
 		album.hidden = enMuro;
 		let total: number;
@@ -746,6 +727,10 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 		vacio.textContent =
 			pestana === 'sales'
 				? 'Aún no te han etiquetado en ninguna foto.'
+				: pestana === 'seis7'
+					? persona
+						? `${persona.nombre} no ha puesto ningún estado con 4 o más 67. Todavía.`
+						: 'Aquí van los estados con 4 o más 67, para que no llenen Novedades. De momento, ninguno. 🫴🫴'
 				: persona
 					? `${persona.nombre} todavía no ha publicado nada.`
 					: 'Aún no ha publicado nadie nada. ¡Estrena el álbum!';
@@ -763,6 +748,7 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 		);
 		$('[data-cuenta]').textContent = String(fotos.length);
 		$('[data-cuenta-sales]').textContent = String(enLasQueSalgo.length);
+		$('[data-cuenta-67]').textContent = String(estados.filter(esDe67).length);
 		const cifra = (clave: string, n: number, uno: string, varios: string) => {
 			$(`[data-n="${clave}"]`).textContent = String(n);
 			$(`[data-texto-n="${clave}"]`).textContent = n === 1 ? uno : varios;
@@ -788,7 +774,6 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 			marcador.classList.add('six-seven-salta');
 		}
 		marcador.textContent = String(sixSevens);
-		pintarMeta67(sixSevens);
 		$('[data-texto-67]').textContent = sixSevens === 1 ? 'six seven' : 'six sevens';
 
 		const ultimo = estados.find((e) => e.autor.id === yo.id);
@@ -1212,7 +1197,8 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 	function irAMencion(a: AvisoMencion) {
 		vistas([a]);
 		const clave = a.foto ? `f-${a.foto}` : `e-${a.estado}`;
-		irA('novedades', null);
+		const enEstado = a.estado ? estados.find((e) => e.id === a.estado) : undefined;
+		irA(enEstado && esDe67(enEstado) ? 'seis7' : 'novedades', null);
 		const total = novedadesVisibles().length;
 		let el = muro.querySelector<HTMLElement>(`[data-novedad="${clave}"]`);
 		while (!el && limite < total) {
@@ -1268,7 +1254,9 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 			estados = [nuevo, ...estados];
 			textoEstado.value = '';
 			mencionesEstado.vaciar();
-			if (pestana !== 'novedades' || (persona && persona.id !== yo.id)) irA('novedades', null);
+			// Con 4 o más 67 va a su pestaña: se le lleva allí para que vea que se ha publicado
+			const donde: Pestana = esDe67(nuevo) ? 'seis7' : 'novedades';
+			if (pestana !== donde || (persona && persona.id !== yo.id)) irA(donde, null);
 			else pintarTodo();
 		} catch (e) {
 			error.textContent = mensaje(e);
