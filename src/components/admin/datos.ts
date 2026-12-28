@@ -276,6 +276,40 @@ export const sugerencias = () => rpcConClave<SugerenciaAdmin[]>('admin_sugerenci
 /** Error: 'no-existe'. */
 export const sugerenciaLeida = (sugerencia: number, leida: boolean) => rpcConClave<void>('admin_sugerencia_leida', { sugerencia, leida });
 
+// ── Ideas de los organizadores para la fiesta (supabase/migrations/…_ideas_e_inocentes.sql) ──
+export interface IdeaAdmin {
+	id: number;
+	texto: string;
+	autor: string;
+	apodo: string | null;
+	/** La apuntó quien está mirando */
+	mia: boolean;
+	creada: string;
+	hecha: boolean;
+}
+/** Primero las pendientes, de la más nueva a la más antigua */
+export const ideas = () => rpcConClave<IdeaAdmin[]>('admin_ideas');
+/** Error: 'texto'. */
+export const nuevaIdea = (texto: string) => rpcConClave<void>('admin_nueva_idea', { texto });
+/** Error: 'no-existe'. */
+export const ideaHecha = (idea: number, hecha: boolean) => rpcConClave<void>('admin_idea_hecha', { idea, hecha });
+/** Error: 'no-existe'. */
+export const borrarIdea = (idea: number) => rpcConClave<void>('admin_borrar_idea', { idea });
+
+// ── Inocentadas del día de los Inocentes (…_inocentadas.sql y …_ideas_e_inocentes.sql) ──
+export interface InocentadasAdmin {
+	id: string;
+	nombre: string;
+	apodo: string | null;
+	/** Las que ha pillado, en orden */
+	hechas: string[];
+	ultima: string | null;
+	/** Ya tiene la pegatina «Inocente» */
+	pegatina: boolean;
+}
+/** Todos los invitados (sin admins), los que más llevan arriba */
+export const inocentadas = () => rpcConClave<InocentadasAdmin[]>('admin_inocentadas');
+
 // ── Entradas a la web (supabase/migrations/…_entradas.sql) ──
 export interface EntradaAdmin {
 	id: string;
@@ -323,6 +357,7 @@ export function mensajeError(e: unknown): string {
 		'foto-tipo': 'Esa foto no vale. Prueba con otra (JPG o PNG).',
 		demasiados: 'Demasiadas fotos seguidas: espera un rato.',
 		'dato-a-medias': 'A un dato curioso le falta la cifra o el texto.',
+		texto: 'Escribe algo (como mucho 500 letras).',
 	};
 	return mensajes[codigo] ?? 'No se ha podido hacer. Comprueba la conexión e inténtalo otra vez.';
 }
