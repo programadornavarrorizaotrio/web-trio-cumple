@@ -1,4 +1,4 @@
-// Día de los Inocentes (28 de diciembre): ocho inocentadas escondidas por la web. Cada una, al pillarla, se apunta
+// Día de los Inocentes (28 de diciembre, alargado al 29): ocho inocentadas escondidas por la web. Cada una, al pillarla, se apunta
 // en la base (RPC pillar_inocentada en …_inocentadas.sql) y sale un aviso «🐟 Inocentada 2 de 8» con pistas de las
 // que quedan. Con todas, la pegatina «Inocente». Las del álbum, los chibis, Tuenti y el estanco se montan aquí, sobre
 // la página (sin tocar sus componentes);
@@ -9,7 +9,18 @@ import { EXIGIR_REGISTRO, leerSesion } from '../registro/sesion';
 import { esInocentes } from './acabados';
 
 export type InocentadaId = 'ex' | 'album' | 'enriquia' | 'contador' | 'chibis' | 'nenufar' | 'tuenti' | 'estanco';
-const TODAS: InocentadaId[] = ['ex', 'album', 'enriquia', 'contador', 'chibis', 'nenufar', 'tuenti', 'estanco'];
+export const TODAS: InocentadaId[] = ['ex', 'album', 'enriquia', 'contador', 'chibis', 'nenufar', 'tuenti', 'estanco'];
+/** Cómo se llama cada una (para el admin) */
+export const NOMBRES_INOCENTADAS: Record<InocentadaId, string> = {
+	ex: '🃏 Carta EX',
+	album: '🙃 Álbum del revés',
+	enriquia: '🤖 enriquIA',
+	contador: '⏱️ Cuenta atrás',
+	chibis: '🧍 Chibis',
+	nenufar: '🐸 Nenúfar',
+	tuenti: '💬 Clodgi',
+	estanco: '🚬 Estanco',
+};
 /** Pista de cada una, para el aviso: dónde buscar las que faltan */
 const PISTAS: Record<InocentadaId, string> = {
 	ex: 'un premio al entrar',

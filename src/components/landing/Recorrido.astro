@@ -1129,14 +1129,14 @@ const luciernagas = [
 			ocupado = false;
 		}
 
-		// Inocentada (28 de diciembre, inocentadas.ts): la primera vez que la van a tirar, se tambalea, resbala… y en
+		// Inocentada (día de los Inocentes, inocentadas.ts): la primera vez que la van a tirar, se tambalea, resbala… y en
 		// el último momento se agarra al nenúfar y vuelve de un salto. No cuenta como caída.
 		async function noCaer() {
 			ocupado = true;
 			decir('¡NOOOO…!');
 			if (quieto) await espera(1200);
 			else await noCaerAnimado();
-			decir('🐟 ¡Inocente! Hoy no me caigo al agua. Es 28 de diciembre.', 5000);
+			decir('🐟 ¡Inocente! Hoy no me caigo al agua. Es el día de los Inocentes.', 5000);
 			const { pillada, saltaPez } = await import('../cromos/inocentadas');
 			saltaPez(ranaEl);
 			void pillada('nenufar');

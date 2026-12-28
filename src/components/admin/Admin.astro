@@ -7,6 +7,7 @@ import AdminRana from './AdminRana.astro';
 import AdminPropuestas from './AdminPropuestas.astro';
 import AdminRecuerdos from './AdminRecuerdos.astro';
 import AdminSugerencias from './AdminSugerencias.astro';
+import AdminIdeas from './AdminIdeas.astro';
 import AdminEntradas from './AdminEntradas.astro';
 // Para las muestras de «Quién tiene cada carta»
 import '../cromos/acabados.css';
@@ -54,6 +55,14 @@ const campo =
 					<span class="min-w-0 flex-1">
 						<span class="block text-lg font-black leading-tight">Propuestas</span>
 						<span class="mt-0.5 block text-xs font-bold text-tinta-suave">Canciones para meter en la lista y juegos para la fiesta</span>
+					</span>
+					<span class="text-xl text-tinta-suave" aria-hidden="true">›</span>
+				</button>
+				<button type="button" data-ir="ideas" class="col-span-2 flex items-center gap-4 rounded-xl border-2 border-granate/15 bg-white p-4 text-left text-granate shadow-chapa active:translate-y-0.5">
+					<span class="text-3xl" aria-hidden="true">📝</span>
+					<span class="min-w-0 flex-1">
+						<span class="block text-lg font-black leading-tight">Ideas para la fiesta</span>
+						<span class="mt-0.5 block text-xs font-bold text-tinta-suave">Lo que se os vaya ocurriendo, solo para los organizadores</span>
 					</span>
 					<span class="text-xl text-tinta-suave" aria-hidden="true">›</span>
 				</button>
@@ -260,6 +269,22 @@ const campo =
 					<button type="button" data-six-seven-mas hidden class="mt-2 w-full rounded-lg py-2 text-sm font-bold text-granate active:bg-crema-oscuro"></button>
 				</div>
 			</details>
+
+			<!-- Día de los Inocentes: cuántas inocentadas lleva cada uno y cuáles le faltan (inocentadas.ts) -->
+			<details data-inocentadas-admin class="ad-plegable rounded-xl bg-white shadow-chapa">
+				<summary class="flex cursor-pointer list-none items-center gap-3 p-4">
+					<span class="min-w-0 flex-1">
+						<span class="block text-lg font-black leading-tight text-granate">Inocentadas 🐟</span>
+						<span data-cabecera class="mt-0.5 block text-xs font-bold text-tinta-suave">Cargando…</span>
+					</span>
+					<span class="ad-flecha text-xl text-tinta-suave" aria-hidden="true">›</span>
+				</summary>
+				<div class="border-t-2 border-crema-oscuro px-4 pb-4 pt-3">
+					<p class="text-xs text-tinta-suave">Cuántas de las 8 inocentadas lleva cada uno (sin los admins) y cuáles le faltan. Con todas se lleva la pegatina «Inocente» 🏅. Valen el 28 y el 29 de diciembre.</p>
+					<ul data-inocentadas-lista class="mt-2 divide-y-2 divide-crema-oscuro"></ul>
+					<p data-inocentadas-resto hidden class="mt-3 text-xs text-tinta-suave"></p>
+				</div>
+			</details>
 		</section>
 
 		<!-- Rana: lo que dice la mascota en la web -->
@@ -270,6 +295,7 @@ const campo =
 		<AdminPropuestas />
 		<AdminRecuerdos />
 		<AdminSugerencias />
+		<AdminIdeas />
 		<AdminEntradas />
 
 		<!-- Barra de abajo, al alcance del pulgar -->
@@ -371,6 +397,8 @@ const campo =
 	import { montarPropuestas } from './propuestas';
 	import { montarRecuerdos } from './recuerdos';
 	import { montarSugerencias } from './sugerencias';
+	import { montarIdeas } from './ideas';
+	import { montarInocentadasAdmin } from './inocentadas';
 	import { montarEntradas } from './entradas';
 	import { ACABADOS, type AcabadoId } from '../cromos/acabados';
 	import { PEGATINAS, dibujoPegatina, type PegatinaId } from '../cromos/pegatinas';
@@ -416,6 +444,8 @@ const campo =
 	const propuestas = montarPropuestas(raiz, { accion });
 	const recuerdos = montarRecuerdos(raiz, { accion });
 	const buzon = montarSugerencias(raiz, { accion });
+	const ideas = montarIdeas(raiz, { accion });
+	const inocentadas = montarInocentadasAdmin(raiz);
 	const entradas = montarEntradas(raiz);
 
 	// ── Pestañas ──
@@ -428,25 +458,26 @@ const campo =
 			await Promise.all([pintarAjustes(), pintarWordle(), pintarPalabra()]);
 		},
 		skins: async () => {
-			await Promise.all([pintarAcabados(), pintarPegatinas(), pintarSixSeven(), cargarGenteSkins()]);
+			await Promise.all([pintarAcabados(), pintarPegatinas(), pintarSixSeven(), cargarGenteSkins(), inocentadas.pintar()]);
 		},
 		rana: () => rana.pintar(),
 		ficha: () => miFicha.pintar(),
 		propuestas: () => propuestas.pintar(),
 		recuerdos: () => recuerdos.pintar(),
 		sugerencias: () => buzon.pintar(),
+		ideas: () => ideas.pintar(),
 		entradas: () => entradas.pintar(),
 	};
 	async function abrir(id: string) {
 		// "Mi ficha", "Propuestas" y "Recuerdos" no tienen pestaña: cuelgan de Inicio
-		const pestana = ['ficha', 'propuestas', 'recuerdos', 'sugerencias', 'entradas'].includes(id) ? 'inicio' : id;
+		const pestana = ['ficha', 'propuestas', 'recuerdos', 'sugerencias', 'entradas', 'ideas'].includes(id) ? 'inicio' : id;
 		raiz.querySelectorAll<HTMLButtonElement>('[data-pestana]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pestana === pestana)));
 		raiz.querySelectorAll<HTMLElement>('[data-vista]').forEach((v) => (v.hidden = v.dataset.vista !== id));
 		// Al principio de la sección, sin que la tape la cabecera fija
 		const cabecera = document.querySelector<HTMLElement>('header[data-barra]')?.offsetHeight ?? 0;
 		window.scrollTo({ top: raiz.getBoundingClientRect().top + window.scrollY - cabecera - 16 });
 		// Las propuestas llegan en cualquier momento: se recargan cada vez
-		if (id === 'propuestas' || id === 'sugerencias' || id === 'entradas') cargadas.delete(id);
+		if (id === 'propuestas' || id === 'sugerencias' || id === 'entradas' || id === 'ideas') cargadas.delete(id);
 		if (!cargadas.has(id)) {
 			cargadas.add(id);
 			await cargar[id]().catch((e) => {

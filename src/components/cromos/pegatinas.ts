@@ -34,7 +34,7 @@ export const PEGATINAS: Record<PegatinaId, { titulo: string; logro: string }> = 
 	coreografia: { titulo: 'Trío bailón', logro: 'Por hacer bailar a los tres cumpleañeros a la vez. Nadie sabe quién lleva a quién.' },
 	'pareja-diseno': { titulo: 'Pareja de diseño', logro: 'Por cambiar vuestra carta dúo y que los dos estuvierais de acuerdo. Eso sí que tiene mérito.' },
 	enganchado: { titulo: 'Enganchado', logro: 'Por entrar en la web más de 10 veces en un mismo día. ¿Tú no tienes vida?' },
-	inocente: { titulo: 'Inocente', logro: 'Por caer en las ocho inocentadas del 28 de diciembre. Llevas el monigote pegado en la espalda.' },
+	inocente: { titulo: 'Inocente', logro: 'Por caer en las ocho inocentadas del día de los Inocentes. Llevas el monigote pegado en la espalda.' },
 };
 
 /** Una casilla de la colección: o la tiene, o es un secreto sin descubrir (se ve el dibujo, de pista), o (con `rango`) se gana en ese rango */

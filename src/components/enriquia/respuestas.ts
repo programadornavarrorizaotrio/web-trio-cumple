@@ -575,7 +575,7 @@ export const MALA_VALORACION = [
 ];
 
 /** Cuando no entiende la pregunta */
-// El 28 de diciembre (inocentadas.ts): las dos primeras respuestas son mentira, con toda la seguridad del mundo, y la
+// El día de los Inocentes (inocentadas.ts): las dos primeras respuestas son mentira, con toda la seguridad del mundo, y la
 // tercera lo confiesa
 export const MENTIRAS = [
 	'Te confirmo que la fiesta se ha movido al 27 de febrero de 2028. Los organizadores necesitaban un año más para ensayar el baile.',
@@ -586,7 +586,7 @@ export const MENTIRAS = [
 	'Dato verificado: la rana es en realidad la cuarta cumpleañera del trío. Nadie se ha dado cuenta en tres ediciones.',
 ];
 export const CONFESION =
-	'Vale, vale… 🐟 ¡INOCENTE! Todo lo que te acabo de contar era mentira. Es 28 de diciembre, ¿qué esperabas de una rana con IA?';
+	'Vale, vale… 🐟 ¡INOCENTE! Todo lo que te acabo de contar era mentira. Es el día de los Inocentes, ¿qué esperabas de una rana con IA?';
 
 export const NO_SE = [
 	'Esa pregunta supera mi ventana de contexto. Prueba con otra o pregúntale al trío.',
