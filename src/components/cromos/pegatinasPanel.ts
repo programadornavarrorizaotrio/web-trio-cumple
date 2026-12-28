@@ -124,8 +124,10 @@ export async function montarPegatinas({ campeon = [], puestas }: { campeon?: str
 		}),
 	);
 
+	const AYUDA = 'Elige un sitio de la carta y toca una pegatina.';
+	const SIN_NINGUNA = 'Aún no tienes ninguna. Unas se ganan en la liga y otras están escondidas por toda la web.';
 	pintar();
-	texto.textContent = mias().length ? 'Elige un sitio de la carta y toca una pegatina.' : 'Aún no tienes ninguna. Unas se ganan en la liga y otras están escondidas por toda la web.';
+	texto.textContent = mias().length ? AYUDA : SIN_NINGUNA;
 
 	return async () => {
 		try {
@@ -134,6 +136,8 @@ export async function montarPegatinas({ campeon = [], puestas }: { campeon?: str
 			return;
 		}
 		pintar();
+		// La primera que gana sin recargar la página
+		if (mias().length && texto.textContent === SIN_NINGUNA) texto.textContent = AYUDA;
 		await estrenar();
 	};
 }

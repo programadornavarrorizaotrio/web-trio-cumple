@@ -7,7 +7,7 @@ import type { Cromo } from './tipos';
 import { REGALOS_RANGO, pegatinaDeRango } from './regalosRango';
 import './pegatinas.css';
 
-export type PegatinaId = 'buho' | 'rayado' | 'arruinado' | 'diablillo' | 'pesado' | 'fisgon' | 'nostalgico' | 'minion' | 'primera-sangre' | 'pentakill' | 'tryhard' | 'toca-cesped' | 'paparazzi' | 'claude' | 'buzon' | 'nuevo-look' | 'six-seven' | 'racha' | 'cuenta-exacta' | 'coreografia' | 'enganchado';
+export type PegatinaId = 'buho' | 'rayado' | 'arruinado' | 'diablillo' | 'pesado' | 'fisgon' | 'nostalgico' | 'minion' | 'primera-sangre' | 'pentakill' | 'tryhard' | 'toca-cesped' | 'paparazzi' | 'claude' | 'buzon' | 'nuevo-look' | 'six-seven' | 'racha' | 'cuenta-exacta' | 'coreografia' | 'enganchado' | 'pareja-diseno';
 /** Los tres sitios de la carta, en orden; null: vacío */
 export type Huecos = (PegatinaId | null)[];
 
@@ -32,6 +32,7 @@ export const PEGATINAS: Record<PegatinaId, { titulo: string; logro: string }> = 
 	racha: { titulo: 'Racha', logro: 'Por entrar 7 días seguidos en la web. Que no se te apague la llama.' },
 	'cuenta-exacta': { titulo: 'Cuenta exacta', logro: 'Por hacer una reserva en el estanco de 67,00 € justos. Ni un céntimo más.' },
 	coreografia: { titulo: 'Trío bailón', logro: 'Por hacer bailar a los tres cumpleañeros a la vez. Nadie sabe quién lleva a quién.' },
+	'pareja-diseno': { titulo: 'Pareja de diseño', logro: 'Por cambiar vuestra carta dúo y que los dos estuvierais de acuerdo. Eso sí que tiene mérito.' },
 	enganchado: { titulo: 'Enganchado', logro: 'Por entrar en la web más de 10 veces en un mismo día. ¿Tú no tienes vida?' },
 };
 

@@ -7,6 +7,8 @@ import Pegatinas from './Pegatinas.astro';
 import Sobre from './Sobre.astro';
 import PedirDuo from './PedirDuo.astro';
 import JuntarCartas from './JuntarCartas.astro';
+import EditarDuo from './EditarDuo.astro';
+import CartaDoble from './CartaDoble.astro';
 import Encuadre from './Encuadre.astro';
 import EditarCarta from './EditarCarta.astro';
 import { imagenTema } from '../../layouts/temas';
@@ -94,6 +96,8 @@ const simbolo = imagenTema('cartas', 'simbolo');
 			<!-- Si hace dúo con alguien: a su carta y, en la propia, quitarlo -->
 			<div data-duo hidden class="duo-barra">
 				<button type="button" data-duo-juntar class="duo-juntar"><span aria-hidden="true">♥</span> Juntar cartas</button>
+				<!-- Un cambio de la carta dúo que ha propuesto el otro (editarDuo.ts) -->
+				<button type="button" data-duo-propuesta hidden class="duo-juntar"></button>
 				<button type="button" data-duo-ver class="duo-ver"></button>
 				<button type="button" data-duo-quitar hidden class="duo-quitar">Quitar dúo</button>
 			</div>
@@ -132,8 +136,14 @@ const simbolo = imagenTema('cartas', 'simbolo');
 			<Acabados />
 			<Pegatinas />
 
+			<!-- Con la pegatina «Pareja de diseño», el álbum secreto de cartas dúo -->
+			<div data-vistas-album hidden class="segmentos segmentos-dos vistas-album" role="group" aria-label="Qué álbum ver">
+				<button type="button" data-ver-album="cartas" aria-pressed="true">Participantes</button>
+				<button type="button" data-ver-album="duos" aria-pressed="false">💞 Dúos (secreto)</button>
+			</div>
+
 			<!-- Orden del álbum y filtros: conseguidas / faltan y tipo -->
-			<div class="filtros">
+			<div data-filtros class="filtros">
 				<div data-ordenar hidden class="segmentos segmentos-dos" role="group" aria-label="Ordenar">
 					<button type="button" data-orden="" aria-pressed="true">Por número</button>
 					<button type="button" data-orden="registro" aria-pressed="false">Por registro</button>
@@ -169,6 +179,14 @@ const simbolo = imagenTema('cartas', 'simbolo');
 					<button type="button" data-pasar-a="1" class="pasar-flecha" aria-label="Página siguiente">›</button>
 				</nav>
 			</section>
+
+			<!-- Álbum secreto: todas las cartas dúo. Tocar una la abre en grande (y, si es la tuya, se puede editar). -->
+			<section data-album-duos hidden class="album-duos" aria-labelledby="album-duos-titulo">
+				<h3 id="album-duos-titulo" class="album-duos-titulo">Álbum secreto · Cartas dúo</h3>
+				<p class="album-duos-ayuda">Solo lo ven las parejas de diseño. Toca una carta para verla en grande.</p>
+				<ul data-duos-lista class="duos-rejilla"></ul>
+				<p data-duos-vacio hidden class="mt-6 text-center text-sm text-tinta-suave">Todavía no hay ningún dúo.</p>
+			</section>
 		</div>
 	</div>
 </div>
@@ -179,9 +197,11 @@ const simbolo = imagenTema('cartas', 'simbolo');
 <!-- Las dos cartas de un dúo se juntan en una -->
 <JuntarCartas />
 <PedirDuo />
+<!-- Editar la carta dúo y revisar el cambio que propone el otro -->
+<EditarDuo />
 
 <!-- Encuadre de la foto nueva de la carta propia -->
-<Encuadre />
+<Encuadre duo />
 
 <!-- Carta en grande al tocarla -->
 <dialog data-zoom class="zoom" aria-label="Carta en grande">
@@ -208,6 +228,14 @@ const simbolo = imagenTema('cartas', 'simbolo');
 				<span class="mini-pie"><span data-c-numero class="mini-numero"></span><span data-c-duo hidden class="mini-duo" aria-hidden="true">♥</span></span>
 			</span>
 		</button>
+	</li>
+</template>
+
+<!-- Carta dúo en el álbum secreto -->
+<template data-plantilla-doble>
+	<li class="duo-funda">
+		<button type="button" class="duo-mini"><CartaDoble /></button>
+		<span data-duo-etiqueta hidden class="duo-etiqueta">Vuestra</span>
 	</li>
 </template>
 
@@ -913,6 +941,69 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		overflow-wrap: anywhere;
 	}
 	.duo-barra[hidden],
+	.vistas-album {
+		margin-bottom: 0.75rem;
+	}
+	.filtros[hidden],
+	.libro[hidden],
+	.album-duos[hidden] {
+		display: none;
+	}
+	.album-duos-titulo {
+		font-size: 1.15rem;
+		font-weight: 900;
+		color: #e3350d;
+	}
+	.album-duos-ayuda {
+		margin-top: 0.15rem;
+		font-size: 0.8rem;
+		font-weight: 600;
+		color: #6b6b6b;
+	}
+	.duos-rejilla {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.9rem 0.75rem;
+		margin-top: 0.9rem;
+	}
+	@media (min-width: 40rem) {
+		.duos-rejilla {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+	.duo-funda {
+		position: relative;
+	}
+	.duo-mini {
+		display: block;
+		width: 100%;
+		border-radius: 4.2% / 3.01%;
+		text-align: left;
+		transition: transform 0.15s;
+	}
+	.duo-mini:active {
+		transform: scale(0.97);
+	}
+	.duo-mini:focus-visible {
+		outline: 3px solid #e3350d;
+		outline-offset: 3px;
+	}
+	.duo-etiqueta {
+		position: absolute;
+		bottom: -0.55rem;
+		left: 50%;
+		translate: -50% 0;
+		border-radius: 9999px;
+		background: #e3350d;
+		padding: 0.1rem 0.6rem;
+		font-size: 0.7rem;
+		font-weight: 800;
+		color: #fff;
+		box-shadow: 0 0 0 2px #fff;
+	}
+	.duo-etiqueta[hidden] {
+		display: none;
+	}
 	.duo-juntar[hidden],
 	.duo-ver[hidden],
 	.duo-quitar[hidden] {
@@ -1019,10 +1110,25 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	import { montarAcabados } from './acabadosPanel';
 	import { montarPegatinas } from './pegatinasPanel';
 	import { mostrarPegatinaNueva } from './cartaNueva';
-	import { contarVistos, darDemo, ganarPegatina, pintarPegatinas } from './pegatinas';
-	import { cartaDe, duoEstrenado, misPeticiones, obtenerCartasDuo, porEstrenar, quitarDuo, retirarPeticion, type CartaDuo, type Peticiones } from './duos';
+	import { contarVistos, darDemo, ganarPegatina, misPegatinas, pintarPegatinas } from './pegatinas';
+	import {
+		cartaDe,
+		duoEstrenado,
+		misPeticiones,
+		obtenerCartasDuo,
+		obtenerPropuesta,
+		porEstrenar,
+		quitarDuo,
+		retirarCartaDuo,
+		retirarPeticion,
+		type CartaDuo,
+		type Peticiones,
+		type Propuesta,
+	} from './duos';
 	import { elegirDuo, responderPeticion } from './pedirDuo';
-	import { juntarCartas } from './juntarCartas';
+	import { juntarCartas, type ControlDuo } from './juntarCartas';
+	import { editarDuo, revisarPropuesta } from './editarDuo';
+	import { pintarDoble } from './cartaDoble';
 	import { montarEditarCarta } from './editarCarta';
 	import { descargarElemento } from './capturar';
 	import { invitadoActual } from '../registro/sesion';
@@ -1095,6 +1201,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		pintarPeticiones(c);
 		verDuo.textContent = c.duo ? `♥ Ver la carta de ${c.duo.apodo}` : '';
 		botonQuitarDuo.hidden = c !== yo;
+		pintarAvisoPropuesta();
 	}
 
 	// Peticiones de dúo. Llegan después; mientras (o si fallan) no sale nada.
@@ -1177,6 +1284,16 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	async function saludarDuo() {
 		if (!yo) return;
 		await estrenarDuo();
+		// Un cambio de la carta dúo que aún no ha visto en este móvil: se le enseña
+		await cargaPropuesta;
+		pintarAvisoPropuesta();
+		let vista: string | null = null;
+		try {
+			vista = localStorage.getItem(CLAVE_PROPUESTA_VISTA);
+		} catch {
+			// Nada que hacer
+		}
+		if (pendiente && pendiente.de === yo.duo?.id && vista !== pendiente.creada) await revisar();
 		peticiones = await misPeticiones();
 		if (actual === yo) pintarPeticiones(yo);
 		for (const de of yo.duo ? [] : pretendientes()) if (!(await atender(de)) || yo.duo) break;
@@ -1193,17 +1310,164 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	}
 	// Las cartas dúo personalizadas: se piden ya y se esperan al juntar
 	let cartasDuo = obtenerCartasDuo();
-	const juntar = async (c: (typeof cromos)[number], titulo?: string) => {
+	const ponerCarta = (a: string, b: string, nueva: CartaDuo | null) => {
+		cartasDuo = cartasDuo.then((todas) => [...todas.filter((x) => x !== cartaDe(todas, a, b)), ...(nueva ? [nueva] : [])]);
+	};
+	// El cambio pendiente de la carta del dúo propio (lo propone uno y lo acepta el otro, editarDuo.ts)
+	let pendiente: Propuesta | null = null;
+	const cargaPropuesta = yo?.duo ? obtenerPropuesta().then((p) => (pendiente = p)) : Promise.resolve(null);
+	const botonPropuesta = barraDuo.querySelector<HTMLButtonElement>('[data-duo-propuesta]')!;
+	function pintarAvisoPropuesta() {
+		const delOtro = pendiente && yo?.duo && pendiente.de === yo.duo.id;
+		botonPropuesta.hidden = !delOtro || actual !== yo;
+		botonPropuesta.textContent = delOtro ? `💌 ${yo!.duo!.apodo} quiere cambiar vuestra carta` : '';
+	}
+	botonPropuesta.addEventListener('click', () => void revisar());
+	const CLAVE_PROPUESTA_VISTA = 'trio-propuesta-duo-vista';
+
+	/** Al otro le llega el cambio: lo ve y lo acepta o no */
+	async function revisar() {
+		await cargaPropuesta;
+		const p = pendiente;
+		const otro = cromos.find((x) => x.id === yo?.duo?.id);
+		if (!p || !yo || !otro || p.de !== otro.id) return;
+		try {
+			localStorage.setItem(CLAVE_PROPUESTA_VISTA, p.creada);
+		} catch {
+			// Sin almacenamiento: saldrá otra vez
+		}
+		const r = await revisarPropuesta({ uno: yo, otro, total, propuesta: p, de: otro.apodo });
+		if (r.respuesta === 'luego') return;
+		pendiente = null;
+		ponerCarta(yo.id, otro.id, r.carta);
+		pintarAvisoPropuesta();
+		void pintarAlbumDuos();
+		avisarDuo(r.respuesta === 'aceptada' ? '¡Hecho! Vuestra carta dúo ya está cambiada.' : 'Cambio rechazado: la carta se queda como estaba.');
+		// La pegatina «Pareja de diseño» abre el álbum secreto; el aviso de la nueva lo da el panel de pegatinas
+		if (r.respuesta === 'aceptada') {
+			if (r.pegatina) abrirAlbumDuos();
+			await refrescarPegatinas();
+		}
+	}
+
+	/** Lo que se ve debajo de la carta dúo: si es la tuya, editarla o el cambio que haya pendiente */
+	async function controlDe(c: (typeof cromos)[number], otro: (typeof cromos)[number]): Promise<ControlDuo> {
+		const personal = cartaDe(await cartasDuo, c.id, otro.id);
+		const pareja = yo?.id === c.id ? otro : yo?.id === otro.id ? c : null;
+		if (!yo || !pareja) return { personal, nota: '', acciones: [] };
+		await cargaPropuesta;
+		const p = pendiente;
+		const volver = () => controlDe(c, otro);
+		if (p && p.de === yo.id)
+			return {
+				personal,
+				nota: `Le has propuesto cambios a ${pareja.apodo}. Hasta que los acepte, la carta sigue así.`,
+				acciones: [
+					{
+						texto: '👀 Ver lo que propusiste',
+						hacer: async () => ({
+							personal: { a: c.id, b: otro.id, ...p },
+							nota: `Así quedaría si ${pareja.apodo} lo acepta.`,
+							acciones: [{ texto: '← Volver', hacer: volver }],
+						}),
+					},
+					{
+						texto: 'Retirar',
+						enlace: true,
+						hacer: async () => {
+							await retirarCartaDuo();
+							pendiente = null;
+							return volver();
+						},
+					},
+				],
+			};
+		if (p)
+			return {
+				personal,
+				nota: `${pareja.apodo} quiere cambiar vuestra carta.`,
+				acciones: [
+					{
+						texto: '💌 Ver los cambios',
+						hacer: async () => {
+							await revisar();
+							return volver();
+						},
+					},
+				],
+			};
+		return {
+			personal,
+			nota: '',
+			acciones: [
+				{
+					texto: '✏️ Editar la carta',
+					hacer: async () => {
+						const enviada = await editarDuo({ uno: c, otro, total, actual: personal, para: pareja.apodo });
+						if (!enviada) return null;
+						pendiente = enviada;
+						return volver();
+					},
+				},
+			],
+		};
+	}
+	const juntar = async (c: (typeof cromos)[number], titulo?: string, directo = false) => {
 		const otro = cromos.find((x) => x.id === c.duo?.id);
 		if (!otro) return;
-		const personal = cartaDe(await cartasDuo, c.id, otro.id);
-		// Solo los dos del dúo la pueden cambiar
-		const editable = Boolean(yo) && (yo!.id === c.id || yo!.id === otro.id);
-		const alGuardar = (nueva: CartaDuo | null) => {
-			cartasDuo = cartasDuo.then((todas) => [...todas.filter((x) => x !== cartaDe(todas, c.id, otro.id)), ...(nueva ? [nueva] : [])]);
-		};
-		return juntarCartas(c, otro, { total, titulo, personal, editable, alGuardar });
+		return juntarCartas(c, otro, { total, titulo, directo, control: await controlDe(c, otro) });
 	};
+
+	// ── Álbum secreto de cartas dúo: se abre con la pegatina «Pareja de diseño» ──
+	const vistasAlbum = album.querySelector<HTMLElement>('[data-vistas-album]')!;
+	const seccionDuos = album.querySelector<HTMLElement>('[data-album-duos]')!;
+	const listaDuos = seccionDuos.querySelector<HTMLElement>('[data-duos-lista]')!;
+	/** Cada dúo una vez (el de menor número delante); el tuyo, el primero */
+	function parejas() {
+		const todas = cromos.flatMap((c) => {
+			const otro = c.duo && cromos.find((x) => x.id === c.duo!.id);
+			return otro && c.numero < otro.numero ? [[c, otro] as const] : [];
+		});
+		return todas.sort(([a, b], [c, d]) => Number([c.id, d.id].includes(yo?.id ?? '')) - Number([a.id, b.id].includes(yo?.id ?? '')));
+	}
+	async function pintarAlbumDuos() {
+		if (seccionDuos.hidden) return;
+		const cartas = await cartasDuo;
+		const lista = parejas();
+		seccionDuos.querySelector<HTMLElement>('[data-duos-vacio]')!.hidden = lista.length > 0;
+		const fundas = lista.map(([c, otro]) => {
+			const li = plantilla('doble').cloneNode(true) as HTMLLIElement;
+			const boton = li.querySelector<HTMLButtonElement>('.duo-mini')!;
+			boton.setAttribute('aria-label', `Carta dúo de ${c.apodo} y ${otro.apodo}`);
+			boton.addEventListener('click', () => void juntar(c, '', true));
+			li.querySelector<HTMLElement>('[data-duo-etiqueta]')!.hidden = ![c.id, otro.id].includes(yo?.id ?? '');
+			return li;
+		});
+		listaDuos.replaceChildren(...fundas);
+		// Ya en pantalla: el nombre se mide para que quepa
+		fundas.forEach((li, i) => {
+			const [c, otro] = lista[i];
+			pintarDoble(li.querySelector<HTMLElement>('[data-doble]')!, c, otro, total, cartaDe(cartas, c.id, otro.id));
+		});
+	}
+	function verAlbum(cual: 'cartas' | 'duos') {
+		const duos = cual === 'duos';
+		vistasAlbum.querySelectorAll<HTMLButtonElement>('[data-ver-album]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.verAlbum === cual)));
+		album.querySelector<HTMLElement>('[data-filtros]')!.hidden = duos;
+		album.querySelector<HTMLElement>('[data-libro]')!.hidden = duos;
+		seccionDuos.hidden = !duos;
+		void pintarAlbumDuos();
+	}
+	vistasAlbum.querySelectorAll<HTMLButtonElement>('[data-ver-album]').forEach((b) => b.addEventListener('click', () => verAlbum(b.dataset.verAlbum as 'cartas' | 'duos')));
+	/** Enseña las pestañas del álbum (Participantes / Dúos) */
+	function abrirAlbumDuos() {
+		vistasAlbum.hidden = false;
+	}
+	if (yo)
+		void misPegatinas()
+			.then((casillas) => casillas.some((c) => !c.oculta && c.id === 'pareja-diseno') && abrirAlbumDuos())
+			.catch(() => {});
+
 	barraDuo.querySelector('[data-duo-juntar]')!.addEventListener('click', () => actual && void juntar(actual));
 	/** La primera vez que entra con ese dúo, se lo encuentra ya junto */
 	async function estrenarDuo() {

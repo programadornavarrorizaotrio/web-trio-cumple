@@ -1,0 +1,242 @@
+---
+// La carta dúo a vuestro gusto (como «Editar mi carta», EditarCarta.astro, cuyos estilos ec-* usa): foto de los dos,
+// nombre, tipos, PS, habilidad, ataque y regla. Lo que se cambia no se guarda: se le propone al otro, que lo ve en
+// «Revisar» (el segundo diálogo) y lo acepta o no. Lo rellenan `editarDuo()` y `revisarPropuesta()` de editarDuo.ts.
+import Button from '../common/Button.astro';
+import CartaDoble from './CartaDoble.astro';
+import { LIMITES_DUO } from './cartaDoble';
+import { LISTA_TIPOS, TIPOS } from './tiposCarta';
+
+const { textos: t, numeros: n, nombre: maxNombre } = LIMITES_DUO;
+const tipos = LISTA_TIPOS.map((id) => ({ id, nombre: TIPOS[id].nombre }));
+const ranuras = [
+	['tipo1', 'Primer tipo'],
+	['tipo2', 'Segundo tipo'],
+] as const;
+const numeros = [
+	['ps', 'Vida (PS)', 'Diez PS'],
+	['dano', 'Daño del ataque', 'Diez de daño'],
+] as const;
+const textos = [
+	['Habilidad', 'habilidad', 'habilidadTexto'],
+	['Ataque', 'ataque', 'ataqueTexto'],
+	['Regla del pie', 'regla', 'reglaTexto'],
+] as const;
+---
+
+<dialog data-editor-duo class="editor-carta" aria-labelledby="editor-duo-titulo">
+	<form method="dialog" data-ed-form class="ec-form" novalidate>
+		<header class="ec-cabecera bg-granate">
+			<div>
+				<p class="ec-antetitulo">Vuestra carta dúo</p>
+				<h3 id="editor-duo-titulo">Hazla a vuestro gusto</h3>
+			</div>
+			<button type="submit" value="cancelar" class="ec-cerrar" aria-label="Cerrar sin enviar">✕</button>
+		</header>
+
+		<!-- La carta mientras se edita -->
+		<div class="ec-tapete" aria-hidden="true">
+			<div class="ed-vista" data-ed-vista><CartaDoble /></div>
+		</div>
+		<p data-ed-ayuda class="ec-ayuda"></p>
+
+		<section class="ec-caja">
+			<h4>Foto y nombre</h4>
+			<label class="ed-foto">
+				<input type="file" accept="image/*" data-ed-archivo class="sr-only" />
+				<span aria-hidden="true">📷</span> <span data-ed-foto-texto>Poner una foto de los dos</span>
+			</label>
+			<button type="button" data-ed-quitar-foto hidden class="ed-enlace">Quitar la foto (vuelven las dos)</button>
+			<label class="ec-campo">
+				<span class="ec-etiqueta">Nombre del dúo <span class="ec-cuenta" data-ed-cuenta="nombre"></span></span>
+				<input name="nombre" maxlength={maxNombre} autocomplete="off" />
+			</label>
+		</section>
+
+		<section class="ec-caja">
+			<h4>Tipos y números</h4>
+			{
+				ranuras.map(([nombre, etiqueta]) => (
+					<>
+						<p class="ec-etiqueta">{etiqueta}</p>
+						<div class="ec-iconos" data-ed-chips={nombre} role="radiogroup" aria-label={etiqueta}>
+							{tipos.map((x) => (
+								<button type="button" data-valor={x.id} role="radio" aria-checked="false" aria-label={x.nombre} title={x.nombre}>
+									<span class="energia" data-tipo={x.id} />
+								</button>
+							))}
+						</div>
+					</>
+				))
+			}
+			<div class="ec-dos">
+				{
+					numeros.map(([nombre, etiqueta, diez]) => (
+						<div>
+							<p class="ec-etiqueta">{etiqueta}</p>
+							<div class="ec-paso">
+								<button type="button" data-ed-paso={nombre} data-delta="-10" aria-label={`${diez} menos`}>
+									−
+								</button>
+								<input name={nombre} type="number" inputmode="numeric" min={n[nombre][0]} max={n[nombre][1]} step="1" aria-label={etiqueta} />
+								<button type="button" data-ed-paso={nombre} data-delta="10" aria-label={`${diez} más`}>
+									+
+								</button>
+							</div>
+						</div>
+					))
+				}
+			</div>
+		</section>
+
+		{
+			textos.map(([titulo, nombre, texto]) => (
+				<section class="ec-caja">
+					<h4>{titulo}</h4>
+					<label class="ec-campo">
+						<span class="ec-etiqueta">
+							Nombre <span class="ec-cuenta" data-ed-cuenta={nombre} />
+						</span>
+						<input name={nombre} maxlength={t[nombre]} autocomplete="off" />
+					</label>
+					<label class="ec-campo">
+						<span class="ec-etiqueta">
+							{nombre === 'regla' ? 'Texto' : 'Qué hace'} <span class="ec-cuenta" data-ed-cuenta={texto} />
+						</span>
+						<textarea name={texto} maxlength={t[texto]} rows="3" />
+					</label>
+				</section>
+			))
+		}
+
+		<footer class="ec-botones">
+			<p data-ed-aviso role="alert" class="ec-aviso"></p>
+			<div class="ec-botones-fila">
+				<button type="button" data-ed-original class="ec-azar">↩ La de siempre</button>
+				<Button type="button" variante="granate" data-ed-enviar class="min-w-0 flex-1"><span data-ed-enviar-texto class="truncate">Enviar</span></Button>
+			</div>
+		</footer>
+	</form>
+</dialog>
+
+<!-- Al otro le llega el cambio: la carta tal y como quedaría, y aceptar o rechazar -->
+<dialog data-revisar-duo class="revisar-duo" aria-labelledby="revisar-duo-titulo">
+	<p class="rd-ante">Vuestra carta dúo</p>
+	<h3 id="revisar-duo-titulo" data-rd-titulo class="rd-titulo"></h3>
+	<div data-rd-carta class="rd-carta"><CartaDoble /></div>
+	<p data-rd-aviso role="alert" class="rd-aviso"></p>
+	<div class="rd-botones">
+		<button type="button" data-rd-rechazar class="rd-boton">Rechazar</button>
+		<button type="button" data-rd-aceptar class="rd-boton rd-boton-lleno">Aceptar</button>
+	</div>
+	<button type="button" data-rd-luego class="rd-luego">Ahora no</button>
+</dialog>
+
+<style is:global>
+	.ed-vista {
+		width: 8.5rem;
+		filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.25));
+	}
+	.ed-foto {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
+		min-height: 2.75rem;
+		border: 2px solid #1d1d1f;
+		border-radius: 9999px;
+		font-size: 0.9rem;
+		font-weight: 800;
+		cursor: pointer;
+	}
+	.ed-foto:focus-within {
+		outline: 3px solid var(--color-amarillo, #f0bc44);
+		outline-offset: 1px;
+	}
+	.ed-enlace {
+		display: block;
+		margin: 0.5rem auto 0;
+		font-size: 0.8rem;
+		font-weight: 700;
+		color: var(--color-granate);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.ed-enlace[hidden] {
+		display: none;
+	}
+
+	.revisar-duo {
+		width: calc(100% - 1.5rem);
+		max-width: 24rem;
+		max-height: calc(100dvh - 1.5rem);
+		margin: auto;
+		overflow: auto;
+		border-radius: 1.25rem;
+		background: radial-gradient(circle at 50% 30%, #7a1535, #2a0a1e 75%);
+		padding: 1.1rem 1rem 0.8rem;
+		text-align: center;
+		color: #fff;
+		box-shadow: 0 0 0 3px #1d1d1f;
+	}
+	.revisar-duo::backdrop {
+		background: rgb(0 0 0 / 0.7);
+	}
+	.rd-ante {
+		font-size: 0.7rem;
+		font-weight: 800;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		opacity: 0.8;
+	}
+	.rd-titulo {
+		margin-top: 0.2rem;
+		font-size: 1.25rem;
+		font-weight: 900;
+		line-height: 1.15;
+		color: #ffe08a;
+		text-wrap: balance;
+	}
+	.rd-carta {
+		width: min(100%, 16rem, calc((100dvh - 15rem) * 63 / 88));
+		margin: 0.9rem auto 0;
+		text-align: left;
+		filter: drop-shadow(0 0.6rem 1rem rgb(0 0 0 / 0.5));
+	}
+	.rd-aviso {
+		min-height: 1.1rem;
+		margin-top: 0.6rem;
+		font-size: 0.85rem;
+		font-weight: 700;
+	}
+	.rd-botones {
+		display: flex;
+		gap: 0.6rem;
+		margin-top: 0.4rem;
+	}
+	.rd-boton {
+		min-height: 2.75rem;
+		flex: 1;
+		border: 2px solid rgb(255 255 255 / 0.7);
+		border-radius: 9999px;
+		font-weight: 800;
+		color: #fff;
+	}
+	.rd-boton-lleno {
+		border-color: #ffe08a;
+		background: #ffe08a;
+		color: #5a1020;
+	}
+	.rd-boton:disabled {
+		opacity: 0.6;
+	}
+	.rd-luego {
+		margin-top: 0.6rem;
+		padding: 0.4rem;
+		font-size: 0.85rem;
+		font-weight: 700;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		opacity: 0.85;
+	}
+</style>

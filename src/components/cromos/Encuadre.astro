@@ -1,14 +1,28 @@
 ---
 // Encuadre de la foto del cromo: la carta de verdad con la foto encima, que se arrastra y se amplía.
-// Lo abre `encuadrar()` de encuadre.ts (registro y «Cambiar mi foto» en participantes).
+// Lo abre `encuadrar()` de encuadre.ts (registro y «Cambiar mi foto» en participantes). Con `duo`, también sirve
+// para la foto de los dos de la carta dúo (editarDuo.ts).
 import Cromo from './Cromo.astro';
+import CartaDoble from './CartaDoble.astro';
+
+interface Props {
+	duo?: boolean;
+}
+const { duo = false } = Astro.props;
 ---
 
 <dialog data-encuadre class="encuadre" aria-labelledby="encuadre-titulo">
 	<div class="encuadre-caja">
-		<p id="encuadre-titulo" class="encuadre-titulo">Encuadra tu foto</p>
+		<p id="encuadre-titulo" data-encuadre-titulo class="encuadre-titulo">Encuadra tu foto</p>
 		<div data-encuadre-mesa class="encuadre-mesa" tabindex="0" aria-describedby="encuadre-pista">
-			<Cromo />
+			<div data-encuadre-cromo><Cromo /></div>
+			{
+				duo && (
+					<div data-encuadre-doble hidden>
+						<CartaDoble />
+					</div>
+				)
+			}
 		</div>
 		<p id="encuadre-pista" class="encuadre-pista">Arrastra la foto para moverla. Pellizca o usa la barra para acercarla.</p>
 		<label class="encuadre-zoom">
@@ -67,8 +81,12 @@ import Cromo from './Cromo.astro';
 		outline: 3px solid #e3350d;
 		outline-offset: 3px;
 	}
-	.encuadre-mesa .cromo {
+	.encuadre-mesa .cromo,
+	.encuadre-mesa .doble {
 		pointer-events: none;
+	}
+	.encuadre-mesa [hidden] {
+		display: none;
 	}
 	.encuadre-pista {
 		font-size: 0.78rem;
