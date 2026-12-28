@@ -26,7 +26,9 @@ export const ENVOLTORIOS: Record<number, string> = {
 // En local y en las previews, `?regalos=enviar` o `?regalos=abrir` lo prueban cualquier día (se recuerda en la pestaña)
 const PROBAR = 'trio-probar-regalos';
 try {
-	const q = new URLSearchParams(location.search).get('regalos');
+	const params = new URLSearchParams(location.search);
+	// `?reyes` (probar el día de Reyes, reyes.ts) los deja también en «abrir»
+	const q = params.has('reyes') ? 'abrir' : params.get('regalos');
 	if ((import.meta.env.DEV || !EXIGIR_REGISTRO) && (q === 'enviar' || q === 'abrir')) sessionStorage.setItem(PROBAR, q);
 } catch {
 	// Sin almacenamiento: solo en sus fechas

@@ -872,6 +872,11 @@
 			pintarGente();
 		}
 	}
+	// La llegada de los Reyes (Reyes.astro) acaba aquí: «Abrir mis regalos»
+	window.addEventListener('trio:abrir-regalos', () => {
+		if (datos) void abrir();
+		else if (seVe() && leerSesion()) void recargar().then(abrir, () => {});
+	});
 	$('[data-rg-cerrar]').addEventListener('click', () => dialogo.close());
 	dialogo.addEventListener('click', (ev) => ev.target === dialogo && dialogo.close());
 

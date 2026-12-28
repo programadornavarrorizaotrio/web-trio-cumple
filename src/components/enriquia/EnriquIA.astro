@@ -117,6 +117,8 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 		CONFESION,
 	} from './respuestas';
 	import { pendiente as inocentadaPendiente, pillada as inocentadaPillada } from '../cromos/inocentadas';
+	import { esReyes } from '../cromos/reyes';
+	import { respuestaReyes } from './reyes';
 	import { enviarSugerencia, GANADA_BUZON } from '../common/sugerencias';
 	import { rachaGuardada, rachaPerdidaAvisada } from '../cromos/racha';
 
@@ -519,6 +521,12 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 				await responder(CONFESION, SUGERENCIAS);
 				void inocentadaPillada('enriquia');
 				return;
+			}
+
+			// Día de Reyes: hace de paje real (y reparte carbón)
+			if (esReyes()) {
+				const r = respuestaReyes(texto);
+				if (r) return responder(r, ['Me he portado mal', 'Me he portado bien']);
 			}
 
 			const tema = buscarConContexto(texto, ultimoTema);

@@ -11,6 +11,7 @@ import RanaHabla from '../components/rana/RanaHabla.astro';
 import EnriquIA from '../components/enriquia/EnriquIA.astro';
 import Aviso67 from '../components/cromos/Aviso67.astro';
 import Regalos from '../components/cromos/Regalos.astro';
+import Reyes from '../components/cromos/Reyes.astro';
 import Navidad from '../components/cromos/Navidad.astro';
 import Inocentada from '../components/cromos/Inocentada.astro';
 import { CLAVE_SESION, EXIGIR_REGISTRO } from '../components/registro/sesion';
@@ -145,6 +146,8 @@ const base = Astro.site ?? Astro.url;
 		{!publica && tema !== 'admin' && <Aviso67 />}
 		<!-- Regalos de Reyes: del 2 al 5 de enero se dejan regalos a otros invitados; el 6 se abren -->
 		{!publica && tema !== 'admin' && <Regalos />}
+		<!-- Día de Reyes: llegan los Reyes del trío (y llevan a los regalos) y en Inicio se corta el roscón -->
+		{!publica && tema !== 'admin' && <Reyes />}
 		<!-- Regalo de Navidad: la carta «Navidad» para todos los que entran el 25 de diciembre -->
 		{!publica && tema !== 'admin' && <Navidad />}
 		<!-- Día de los Inocentes: «te ha tocado la carta EX» el 28 de diciembre (y no) -->

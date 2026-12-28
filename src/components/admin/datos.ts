@@ -313,6 +313,16 @@ export const regalos = () => rpcConClave<RegaloAdmin[]>('admin_regalos');
 /** Error: 'no-existe'. */
 export const borrarRegalo = (regalo: number) => rpcConClave<void>('admin_borrar_regalo', { regalo });
 
+// ── Roscón de Reyes (…_reyes.sql) ──
+export interface RosconAdmin {
+	nombre: string;
+	apodo: string | null;
+	premio: 'figurita' | 'haba';
+	en: string;
+}
+/** A quién le ha salido qué en el roscón, los últimos arriba */
+export const roscon = () => rpcConClave<RosconAdmin[]>('admin_roscon');
+
 // ── Inocentadas del día de los Inocentes (…_inocentadas.sql y …_ideas_e_inocentes.sql) ──
 export interface InocentadasAdmin {
 	id: string;

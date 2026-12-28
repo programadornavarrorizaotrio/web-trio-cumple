@@ -21,6 +21,8 @@ const BOTON = 'shrink-0 rounded-full border-2 border-granate/20 px-3 py-2 text-x
 export function montarRegalosAdmin(raiz: HTMLElement, { accion }: Ayudas) {
 	const lista = raiz.querySelector<HTMLElement>('[data-lista-regalos]')!;
 	const cuenta = raiz.querySelector<HTMLElement>('[data-cuenta-regalos]')!;
+	const listaRoscon = raiz.querySelector<HTMLElement>('[data-lista-roscon]')!;
+	const cuentaRoscon = raiz.querySelector<HTMLElement>('[data-cuenta-roscon]')!;
 
 	function regalo(r: RegaloAdmin) {
 		const li = el('li', 'rounded-lg bg-white p-3 shadow-chapa');
@@ -45,7 +47,26 @@ export function montarRegalosAdmin(raiz: HTMLElement, { accion }: Ayudas) {
 		return li;
 	}
 
+	async function pintarRoscon() {
+		const todos = await admin.roscon();
+		const habas = todos.filter((r) => r.premio === 'haba').length;
+		cuentaRoscon.textContent = todos.length ? `(${todos.length} porciones · ${habas} ${habas === 1 ? 'haba' : 'habas'})` : '';
+		listaRoscon.replaceChildren(
+			...(todos.length
+				? todos.map((r) => {
+						const li = el('li', 'flex items-center gap-2 py-2 text-sm');
+						li.append(
+							el('span', 'min-w-0 flex-1 font-bold', `${r.premio === 'haba' ? '🫘' : '👑'} ${nombre(r)}`),
+							el('span', 'shrink-0 text-xs text-tinta-suave', `${r.premio === 'haba' ? 'Haba' : 'Figurita'} · ${fecha(r.en)}`),
+						);
+						return li;
+					})
+				: [el('li', 'py-4 text-center text-sm text-tinta-suave', 'Aún no ha cortado nadie.')]),
+		);
+	}
+
 	async function pintar() {
+		void pintarRoscon().catch(() => listaRoscon.replaceChildren(el('li', 'py-4 text-center text-sm text-tinta-suave', 'El roscón aún no está en la base.')));
 		const todos = await admin.regalos();
 		const quienes = new Set(todos.map((r) => r.de.nombre)).size;
 		cuenta.textContent = todos.length ? `(${todos.length} de ${quienes} ${quienes === 1 ? 'persona' : 'personas'})` : '';

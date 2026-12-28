@@ -1,0 +1,595 @@
+---
+// Día de Reyes (6 de enero de 2027; reyes.ts, …_reyes.sql). La primera vez que se entra ese día llegan los Reyes del
+// trío, uno a uno con su foto (Fran, Juan y Pencho), y al final llevan a abrir los regalos (Regalos.astro). En Inicio,
+// un roscón para cortar tu porción una vez: o la figurita o el haba (pegatina), y con las dos, la carta «Reyes». El
+// resto del año no hace nada.
+import { getImage } from 'astro:assets';
+import fran from '../../assets/reyes/fran.jpg';
+import juan from '../../assets/reyes/juan.jpg';
+import pencho from '../../assets/reyes/pencho.jpg';
+import '../cromos/acabados.css';
+
+const foto = async (img: ImageMetadata) => (await getImage({ src: img, width: 900, format: 'webp', quality: 78 })).src;
+
+const REYES = [
+	{
+		nombre: 'Penchor',
+		titulo: 'Rey Melchor · el Informático',
+		color: '#8e1530',
+		foto: await foto(pencho),
+		alt: 'Pencho vestido de Rey Mago, de rojo, con el portátil junto a la estufa',
+		texto: 'En vez de oro, wifi. Los camellos estaban en mantenimiento, así que ha repartido todos los regalos desde el portátil. Ha leído vuestras cartas una a una. Y ha visto los 67 de Tuenti.',
+	},
+	{
+		nombre: 'Gasjuan',
+		titulo: 'Rey Gaspar · el de las Cartas',
+		color: '#1d3f9a',
+		foto: await foto(juan),
+		alt: 'Juan vestido de Rey Mago, de azul, jugando a cartas Pokémon junto a la estufa',
+		texto: 'Ha cambiado el incienso por sobres de cartas. Te deja una de regalo, pero si te sale holográfica, se la queda él. Rey número 67, como no podía ser de otra forma.',
+	},
+	{
+		nombre: 'Baltafran',
+		titulo: 'Rey Baltasar · el Lector',
+		color: '#4a1a6b',
+		foto: await foto(fran),
+		alt: 'Fran vestido de Rey Mago, de morado y verde, leyendo One Piece junto a la chimenea',
+		texto: 'Viene de Oriente con permiso carcelario. En vez de mirra trae el tomo 1 de One Piece: dice que el verdadero tesoro existe y que está en la fiesta.',
+	},
+];
+
+// El roscón: un anillo cortado en 8 porciones, cada una con su azúcar y su fruta escarchada
+const C = 100;
+const R1 = 46;
+const R2 = 90;
+const PORCIONES = 8;
+const punto = (r: number, a: number) => `${(C + r * Math.cos(a)).toFixed(1)} ${(C + r * Math.sin(a)).toFixed(1)}`;
+const FRUTAS = ['#e2293b', '#2f8f5b', '#f39a1e', '#e2293b', '#2f8f5b', '#f39a1e', '#e2293b', '#2f8f5b'];
+const porciones = Array.from({ length: PORCIONES }, (_, i) => {
+	const a0 = (i / PORCIONES) * 2 * Math.PI - Math.PI / 2;
+	const a1 = ((i + 1) / PORCIONES) * 2 * Math.PI - Math.PI / 2;
+	const m = (a0 + a1) / 2;
+	return {
+		d: `M${punto(R2, a0)} A${R2} ${R2} 0 0 1 ${punto(R2, a1)} L${punto(R1, a1)} A${R1} ${R1} 0 0 0 ${punto(R1, a0)} Z`,
+		fruta: punto(68, m).split(' '),
+		giro: ((m * 180) / Math.PI).toFixed(0),
+		azucar: [-0.32, -0.12, 0.1, 0.3].map((f, j) => punto(j % 2 ? 58 : 79, m + f * (a1 - a0)).split(' ')),
+		almendra: punto(80, m + 0.18 * (a1 - a0)).split(' '),
+		dx: (Math.cos(m) * 22).toFixed(1),
+		dy: (Math.sin(m) * 22).toFixed(1),
+	};
+});
+---
+
+<dialog data-reyes class="ry" aria-labelledby="ry-titulo">
+	<div class="ry-cielo" aria-hidden="true"></div>
+	<div class="ry-contenido">
+		<button type="button" data-ry-saltar class="ry-saltar">Saltar</button>
+
+		<!-- 0: la noche de Reyes -->
+		<section data-ry-paso="0" class="ry-paso">
+			<p class="ry-ante">6 de enero de 2027</p>
+			<h2 id="ry-titulo" class="ry-titulo">¡Han llegado los Reyes!</h2>
+			<p class="ry-estrella" aria-hidden="true">⭐</p>
+			<p class="ry-texto">
+				Esta noche, siguiendo la estrella, han pasado por Trioland <b>los Reyes del trío</b>. Se han comido el turrón, se han
+				bebido la leche y han dejado cosas por la web.
+			</p>
+			<button type="button" data-ry-siguiente class="ry-boton">Que pasen Sus Majestades 👑</button>
+		</section>
+
+		<!-- 1–3: cada Rey -->
+		{
+			REYES.map((rey, i) => (
+				<section data-ry-paso={i + 1} class="ry-paso" hidden style={`--ry-color:${rey.color}`}>
+					<p class="ry-ante">Su Majestad</p>
+					<h2 class="ry-titulo">{rey.nombre}</h2>
+					<p class="ry-subtitulo">{rey.titulo}</p>
+					<figure class="ry-foto">
+						<img src={rey.foto} alt={rey.alt} width="900" height="506" loading="lazy" decoding="async" />
+					</figure>
+					<p class="ry-texto">{rey.texto}</p>
+					<button type="button" data-ry-siguiente class="ry-boton">
+						{i < REYES.length - 1 ? 'Siguiente Rey ›' : 'Ver qué me han traído ›'}
+					</button>
+				</section>
+			))
+		}
+
+		<!-- 4: a por los regalos -->
+		<section data-ry-paso={REYES.length + 1} class="ry-paso" hidden>
+			<div class="ry-tres" aria-hidden="true">
+				{REYES.map((rey) => <img src={rey.foto} alt="" loading="lazy" decoding="async" />)}
+			</div>
+			<h2 class="ry-titulo">¿Qué te han traído?</h2>
+			<p data-ry-final class="ry-texto">
+				Mira tus regalos y luego pásate por Inicio: los Reyes han dejado un <b>roscón</b>. Corta tu porción… a ver si te sale
+				la figurita o el haba.
+			</p>
+			<button type="button" data-ry-regalos class="ry-boton">Abrir mis regalos 🎁</button>
+			<button type="button" data-ry-roscon class="ry-boton ry-boton-claro">Ir al roscón 👑</button>
+		</section>
+
+		<ol class="ry-puntos" aria-hidden="true">
+			{Array.from({ length: REYES.length + 2 }, () => <li />)}
+		</ol>
+	</div>
+</dialog>
+
+<!-- El roscón de Inicio: se pone arriba de la página el día de Reyes -->
+<template data-ry-roscon-plantilla>
+	<section id="roscon" class="ry-roscon" aria-labelledby="ry-roscon-titulo">
+		<div class="ry-roscon-fila">
+			<div class="ry-roscon-textos">
+				<h2 id="ry-roscon-titulo" class="ry-roscon-titulo">Roscón de Reyes</h2>
+				<p data-ry-roscon-texto class="ry-roscon-texto">Corta tu porción. ¿Figurita o haba?</p>
+			</div>
+			<button type="button" data-ry-ver-reyes class="ry-ver-reyes" aria-label="Ver otra vez a los Reyes">
+				{REYES.map((rey) => <img src={rey.foto} alt="" loading="lazy" decoding="async" />)}
+			</button>
+		</div>
+		<div class="ry-plato">
+			<svg viewBox="0 0 200 200" class="ry-svg" aria-hidden="true">
+				<ellipse cx="100" cy="106" rx="96" ry="92" fill="rgb(0 0 0 / 0.25)"></ellipse>
+				{
+					porciones.map((p, i) => (
+						<g class="ry-porcion" data-ry-porcion={i} style={`--dx:${p.dx}px;--dy:${p.dy}px`}>
+							<path d={p.d} fill="#d98b3a" stroke="#8a4a14" stroke-width="1.5" />
+							<path d={p.d} fill="url(#ry-brillo)" />
+							{p.azucar.map(([x, y]) => (
+								<rect x={Number(x) - 3} y={Number(y) - 1.5} width="6" height="3" rx="1.5" fill="#fffdf4" transform={`rotate(${p.giro} ${x} ${y})`} />
+							))}
+							<ellipse cx={p.almendra[0]} cy={p.almendra[1]} rx="4" ry="2" fill="#f3e2c0" stroke="#b98a4a" stroke-width="0.8" transform={`rotate(${Number(p.giro) + 70} ${p.almendra[0]} ${p.almendra[1]})`} />
+							<ellipse cx={p.fruta[0]} cy={p.fruta[1]} rx="7" ry="4.5" fill={FRUTAS[i]} stroke="rgb(0 0 0 / 0.35)" stroke-width="1" transform={`rotate(${p.giro} ${p.fruta[0]} ${p.fruta[1]})`} />
+						</g>
+					))
+				}
+				<defs>
+					<radialGradient id="ry-brillo" cx="100" cy="100" r="90" gradientUnits="userSpaceOnUse">
+						<stop offset="0.5" stop-color="#fff" stop-opacity="0"></stop>
+						<stop offset="0.75" stop-color="#fff" stop-opacity="0.22"></stop>
+						<stop offset="1" stop-color="#5a2a00" stop-opacity="0.25"></stop>
+					</radialGradient>
+				</defs>
+			</svg>
+			<span data-ry-premio class="ry-premio" hidden></span>
+		</div>
+		<button type="button" data-ry-cortar class="ry-cortar">Cortar mi porción 🔪</button>
+		<p data-ry-error class="ry-roscon-error" role="alert" hidden></p>
+	</section>
+</template>
+
+<style is:global>
+	/* ── La llegada de los Reyes ── */
+	.ry {
+		width: 100%;
+		max-width: 100%;
+		height: 100dvh;
+		max-height: 100dvh;
+		margin: 0;
+		border: 0;
+		padding: 0;
+		background: #0b1030;
+		color: #fff;
+	}
+	.ry::backdrop {
+		background: #0b1030;
+	}
+	.ry-cielo {
+		position: absolute;
+		inset: 0;
+		background:
+			radial-gradient(circle at 20% 15%, rgb(255 255 255 / 0.8) 0 1px, transparent 1.5px) 0 0 / 37px 41px,
+			radial-gradient(circle at 70% 60%, rgb(255 255 255 / 0.55) 0 1px, transparent 1.5px) 0 0 / 53px 47px,
+			radial-gradient(ellipse at 50% 0%, var(--ry-fondo, #2b1a5c), transparent 70%),
+			linear-gradient(#0b1030, #131a4a);
+		animation: ry-titila 6s ease-in-out infinite alternate;
+	}
+	@keyframes ry-titila {
+		to {
+			opacity: 0.85;
+		}
+	}
+	.ry-contenido {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		min-height: 100%;
+		max-width: 30rem;
+		margin: 0 auto;
+		padding: 3.2rem 1.25rem 1.5rem;
+	}
+	.ry-saltar {
+		position: absolute;
+		top: 0.75rem;
+		right: 0.75rem;
+		min-height: 2.75rem;
+		padding: 0 0.9rem;
+		font-size: 0.85rem;
+		font-weight: 700;
+		color: rgb(255 255 255 / 0.7);
+	}
+	.ry-paso {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		justify-content: center;
+		gap: 0.7rem;
+		text-align: center;
+		animation: ry-entra 0.55s cubic-bezier(0.2, 1, 0.3, 1) both;
+	}
+	.ry-paso[hidden] {
+		display: none;
+	}
+	@keyframes ry-entra {
+		from {
+			opacity: 0;
+			transform: translateX(1.5rem);
+		}
+	}
+	.ry-ante {
+		font-size: 0.75rem;
+		font-weight: 800;
+		letter-spacing: 0.3em;
+		text-transform: uppercase;
+		color: #f6d36b;
+	}
+	.ry-titulo {
+		font-size: 2.1rem;
+		font-weight: 900;
+		line-height: 1.05;
+		color: #fff;
+		text-shadow: 0 3px 0 var(--ry-color, #2b1a5c);
+	}
+	.ry-subtitulo {
+		margin-top: -0.4rem;
+		font-weight: 800;
+		color: #f6d36b;
+	}
+	.ry-estrella {
+		font-size: 4rem;
+		filter: drop-shadow(0 0 18px #f6d36b);
+		animation: ry-brilla 2.4s ease-in-out infinite;
+	}
+	@keyframes ry-brilla {
+		50% {
+			transform: scale(1.12) rotate(8deg);
+			filter: drop-shadow(0 0 30px #fff3c4);
+		}
+	}
+	.ry-foto {
+		overflow: hidden;
+		border-radius: 0.9rem;
+		box-shadow:
+			0 0 0 3px #f6d36b,
+			0 0 0 7px var(--ry-color, #2b1a5c),
+			0 14px 40px rgb(0 0 0 / 0.5);
+		margin: 0.5rem 0.25rem;
+	}
+	.ry-foto img {
+		display: block;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		object-fit: cover;
+		animation: ry-acerca 9s ease-out both;
+	}
+	@keyframes ry-acerca {
+		from {
+			transform: scale(1.12);
+		}
+	}
+	.ry-texto {
+		font-size: 1rem;
+		line-height: 1.5;
+		color: rgb(255 255 255 / 0.9);
+	}
+	.ry-texto b {
+		color: #f6d36b;
+	}
+	.ry-boton {
+		min-height: 3rem;
+		margin-top: 0.6rem;
+		border-radius: 0.75rem;
+		background: #f6d36b;
+		font-size: 1.05rem;
+		font-weight: 900;
+		color: #2a1c00;
+	}
+	.ry-boton:active {
+		filter: brightness(0.9);
+	}
+	.ry-boton-claro {
+		margin-top: 0;
+		background: transparent;
+		box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.5);
+		color: #fff;
+	}
+	.ry-tres {
+		display: flex;
+		justify-content: center;
+		margin-bottom: 0.5rem;
+	}
+	.ry-tres img {
+		width: 5.5rem;
+		height: 5.5rem;
+		border-radius: 50%;
+		object-fit: cover;
+		object-position: 68% 25%;
+		box-shadow:
+			0 0 0 3px #f6d36b,
+			0 6px 16px rgb(0 0 0 / 0.5);
+	}
+	.ry-tres img + img {
+		margin-left: -1rem;
+	}
+	.ry-tres img:nth-child(2) {
+		transform: translateY(-0.6rem);
+		z-index: 1;
+	}
+	.ry-puntos {
+		display: flex;
+		justify-content: center;
+		gap: 0.45rem;
+		margin-top: 1.25rem;
+	}
+	.ry-puntos li {
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: 50%;
+		background: rgb(255 255 255 / 0.3);
+		transition: background 0.3s;
+	}
+	.ry-puntos li.activo {
+		background: #f6d36b;
+	}
+
+	/* ── El roscón de Inicio ── */
+	.ry-roscon {
+		background:
+			radial-gradient(circle at 15% 20%, rgb(255 255 255 / 0.5) 0 1px, transparent 1.5px) 0 0 / 26px 22px,
+			linear-gradient(160deg, #3a1550, #13235a 60%, #5a1226);
+		padding: 1.1rem 1rem 1.25rem;
+		color: #fff;
+		border-bottom: 4px solid #f6d36b;
+	}
+	.ry-roscon-fila {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		max-width: 40rem;
+		margin: 0 auto;
+	}
+	.ry-roscon-textos {
+		flex: 1;
+		min-width: 0;
+	}
+	.ry-roscon-titulo {
+		font-size: 1.1rem;
+		font-weight: 900;
+		line-height: 1.15;
+		color: #f6d36b;
+	}
+	.ry-roscon-texto {
+		margin-top: 0.15rem;
+		font-size: 0.85rem;
+		line-height: 1.35;
+		color: rgb(255 255 255 / 0.9);
+	}
+	.ry-ver-reyes {
+		display: flex;
+		flex-shrink: 0;
+		min-height: 2.75rem;
+		align-items: center;
+		padding: 0 0.25rem;
+	}
+	.ry-ver-reyes img {
+		width: 2.4rem;
+		height: 2.4rem;
+		border-radius: 50%;
+		object-fit: cover;
+		object-position: 68% 25%;
+		box-shadow: 0 0 0 2px #f6d36b;
+	}
+	.ry-ver-reyes img + img {
+		margin-left: -0.7rem;
+	}
+	.ry-plato {
+		position: relative;
+		width: min(15rem, 72vw);
+		margin: 0.6rem auto 0;
+	}
+	.ry-svg {
+		display: block;
+		width: 100%;
+		overflow: visible;
+	}
+	.ry-porcion {
+		transition: transform 0.7s cubic-bezier(0.2, 1.4, 0.4, 1);
+	}
+	.ry-porcion.fuera {
+		transform: translate(var(--dx), var(--dy));
+	}
+	.ry-roscon.cortando .ry-svg {
+		animation: ry-corte 0.45s ease-in-out;
+	}
+	@keyframes ry-corte {
+		30% {
+			transform: rotate(-4deg) scale(0.97);
+		}
+		70% {
+			transform: rotate(3deg);
+		}
+	}
+	.ry-premio {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: 42%;
+		transform: translate(-50%, -50%);
+		filter: drop-shadow(0 6px 12px rgb(0 0 0 / 0.5));
+		animation: ry-sale 0.8s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+	}
+	.ry-premio svg {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+	@keyframes ry-sale {
+		from {
+			transform: translate(-50%, -20%) scale(0.2) rotate(-30deg);
+			opacity: 0;
+		}
+	}
+	.ry-cortar {
+		display: block;
+		width: 100%;
+		max-width: 40rem;
+		min-height: 2.75rem;
+		margin: 0.9rem auto 0;
+		border-radius: 0.6rem;
+		background: #f6d36b;
+		font-weight: 900;
+		color: #2a1c00;
+	}
+	.ry-cortar:active {
+		filter: brightness(0.9);
+	}
+	.ry-cortar:disabled {
+		opacity: 0.6;
+	}
+	.ry-roscon-error {
+		margin-top: 0.5rem;
+		text-align: center;
+		font-size: 0.85rem;
+		color: #ffb3b3;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.ry-cielo,
+		.ry-paso,
+		.ry-estrella,
+		.ry-foto img,
+		.ry-premio,
+		.ry-roscon.cortando .ry-svg {
+			animation: none;
+		}
+		.ry-porcion {
+			transition: none;
+		}
+	}
+</style>
+
+<script>
+	import { cortarRoscon, esReyes, miRoscon, type Premio } from './reyes';
+	import { leerSesion } from '../registro/sesion';
+
+	const dialogo = document.querySelector<HTMLDialogElement>('[data-reyes]')!;
+	const pasos = [...dialogo.querySelectorAll<HTMLElement>('[data-ry-paso]')];
+	const puntos = [...dialogo.querySelectorAll<HTMLElement>('.ry-puntos li')];
+	const ruta = location.pathname.replace(/\/$/, '') || '/';
+	const COLORES = ['#2b1a5c', '#8e1530', '#1d3f9a', '#4a1a6b', '#2b1a5c'];
+
+	// ── La llegada ──
+	let actual = 0;
+	function ir(n: number) {
+		actual = n;
+		pasos.forEach((p, i) => (p.hidden = i !== n));
+		puntos.forEach((p, i) => p.classList.toggle('activo', i === n));
+		dialogo.querySelector<HTMLElement>('.ry-cielo')!.style.setProperty('--ry-fondo', COLORES[n] ?? '#2b1a5c');
+		dialogo.querySelector<HTMLElement>('[data-ry-saltar]')!.hidden = n === pasos.length - 1;
+		// La foto del siguiente, ya cargando
+		pasos[n + 1]?.querySelector('img')?.setAttribute('loading', 'eager');
+	}
+	function llegada() {
+		ir(0);
+		pasos[1]?.querySelector('img')?.setAttribute('loading', 'eager');
+		if (!dialogo.open) dialogo.showModal();
+	}
+	dialogo.querySelectorAll('[data-ry-siguiente]').forEach((b) => b.addEventListener('click', () => ir(actual + 1)));
+	dialogo.querySelector('[data-ry-saltar]')!.addEventListener('click', () => ir(pasos.length - 1));
+	dialogo.querySelector('[data-ry-regalos]')!.addEventListener('click', () => {
+		dialogo.close();
+		window.dispatchEvent(new Event('trio:abrir-regalos'));
+	});
+	dialogo.querySelector('[data-ry-roscon]')!.addEventListener('click', () => {
+		dialogo.close();
+		if (ruta === '/') document.getElementById('roscon')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		else location.href = '/#roscon';
+	});
+
+	// ── El roscón ──
+	const NOMBRE: Record<Premio, string> = { figurita: 'la figurita', haba: 'el haba' };
+	const TEXTO: Record<Premio, string> = {
+		figurita: '¡Te ha tocado la figurita! 👑 Hoy eres el rey (o la reina) de Trioland.',
+		haba: '¡Te ha tocado el haba! 🫘 Ya sabes lo que toca: el roscón del año que viene lo pagas tú.',
+	};
+	async function montarRoscon() {
+		const main = document.querySelector('main');
+		const plantilla = document.querySelector<HTMLTemplateElement>('[data-ry-roscon-plantilla]');
+		if (!main || !plantilla) return;
+		const seccion = (plantilla.content.firstElementChild as HTMLElement).cloneNode(true) as HTMLElement;
+		// Debajo del aviso de los regalos, si está; si no, arriba del todo
+		const aviso = main.querySelector('.rg-aviso');
+		if (aviso) aviso.after(seccion);
+		else main.prepend(seccion);
+		new MutationObserver(() => {
+			const a = main.querySelector('.rg-aviso');
+			if (a && a.nextElementSibling !== seccion) a.after(seccion);
+		}).observe(main, { childList: true });
+
+		const texto = seccion.querySelector<HTMLElement>('[data-ry-roscon-texto]')!;
+		const cortar = seccion.querySelector<HTMLButtonElement>('[data-ry-cortar]')!;
+		const premio = seccion.querySelector<HTMLElement>('[data-ry-premio]')!;
+		const error = seccion.querySelector<HTMLElement>('[data-ry-error]')!;
+		const porcion = seccion.querySelector<SVGGElement>('[data-ry-porcion="1"]')!;
+		seccion.querySelector('[data-ry-ver-reyes]')!.addEventListener('click', llegada);
+
+		const { dibujoPegatina } = await import('./pegatinas');
+		function pintar(p: Premio) {
+			porcion.classList.add('fuera');
+			premio.replaceChildren(dibujoPegatina(p));
+			premio.hidden = false;
+			texto.textContent = TEXTO[p];
+			cortar.hidden = true;
+		}
+
+		const ya = await miRoscon().catch(() => null);
+		if (ya) return pintar(ya);
+		cortar.addEventListener('click', async () => {
+			cortar.disabled = true;
+			error.hidden = true;
+			seccion.classList.add('cortando');
+			navigator.vibrate?.(30);
+			try {
+				const [r] = await Promise.all([cortarRoscon(), new Promise((ok) => setTimeout(ok, 500))]);
+				seccion.classList.remove('cortando');
+				pintar(r.premio);
+				if (!r.nuevo) return;
+				await new Promise((ok) => setTimeout(ok, 1400));
+				const { mostrarPegatinaNueva, mostrarCartaNueva } = await import('./cartaNueva');
+				await mostrarPegatinaNueva(r.premio);
+				mostrarCartaNueva('reyes');
+			} catch (e) {
+				seccion.classList.remove('cortando');
+				cortar.disabled = false;
+				error.textContent =
+					e instanceof Error && e.message === 'fecha' ? 'El roscón solo se corta el día de Reyes.' : 'No se ha podido cortar. Prueba otra vez.';
+				error.hidden = false;
+			}
+		});
+		cortar.setAttribute('aria-label', `Cortar mi porción del roscón: ¿${NOMBRE.figurita} o ${NOMBRE.haba}?`);
+	}
+
+	if (esReyes() && leerSesion()) {
+		if (ruta === '/') void montarRoscon();
+		// La primera vez que entra ese día, llegan los Reyes
+		const clave = `trio-reyes-llegada:${leerSesion()?.id ?? 'demo'}`;
+		try {
+			if (!localStorage.getItem(clave)) {
+				localStorage.setItem(clave, '1');
+				llegada();
+			}
+		} catch {
+			// Sin almacenamiento: no se enseña sola
+		}
+	}
+</script>
