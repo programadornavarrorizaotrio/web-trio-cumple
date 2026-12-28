@@ -113,7 +113,10 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 		SUGERENCIAS_TRAS_ENVIAR,
 		sugerenciaDirecta,
 		esCancelar,
+		MENTIRAS,
+		CONFESION,
 	} from './respuestas';
+	import { pendiente as inocentadaPendiente, pillada as inocentadaPillada } from '../cromos/inocentadas';
 	import { enviarSugerencia, GANADA_BUZON } from '../common/sugerencias';
 	import { rachaGuardada, rachaPerdidaAvisada } from '../cromos/racha';
 
@@ -448,6 +451,8 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 		if (modo67) ponerModo67();
 		else if (navidad) cambiarCara(AVATAR);
 
+		let mentiras = 0;
+		const mentidas: string[] = [];
 		async function preguntar(texto: string) {
 			texto = texto.trim();
 			if (!texto || ocupado) return;
@@ -500,6 +505,19 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 				if (efecto) void efectoSixSeven(efecto);
 				await responder(textos[0], efecto ? SUGERENCIAS_MALAS : ['Six seven', '67 67 67']);
 				await avisarVomitada();
+				return;
+			}
+
+			// Inocentada (28 de diciembre): dos mentiras y la confesión
+			if (inocentadaPendiente('enriquia')) {
+				mentiras++;
+				if (mentiras < 3) {
+					const mentira = alAzar(MENTIRAS.filter((m) => !mentidas.includes(m)));
+					mentidas.push(mentira);
+					return responder(mentira, SUGERENCIAS);
+				}
+				await responder(CONFESION, SUGERENCIAS);
+				void inocentadaPillada('enriquia');
 				return;
 			}
 

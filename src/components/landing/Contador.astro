@@ -11,7 +11,7 @@ const unidades = [
 ];
 ---
 
-<div data-contador data-inicio={fiesta.inicio} aria-live="polite">
+<div data-contador data-inicio={fiesta.inicio} aria-live="polite" class="relative">
 	<div data-estado="cuenta" class="grid grid-cols-4 gap-2 sm:gap-3">
 		{
 			unidades.map((u) => (
@@ -31,9 +31,50 @@ const unidades = [
 	</p>
 	<p data-estado="hoy" hidden class="caja numero py-6 text-center text-4xl font-black sm:text-6xl">¡Es hoy!</p>
 	<p data-estado="pasado" hidden class="caja numero py-6 text-center text-3xl font-black sm:text-5xl">¡Gracias por venir!</p>
+	<!-- Inocentada del 28 de diciembre (inocentadas.ts): la cuenta se acelera hasta «¡Es hoy!»… y no -->
+	<p data-inocente hidden class="cartel-inocente mt-3 rounded-xl px-4 py-3 text-center font-black">
+		Ojalá. 🐟 ¡Inocente!
+		<span class="mt-0.5 block text-xs font-bold opacity-80">Todavía queda un rato. Sigue contando.</span>
+	</p>
+	<div data-confeti class="confeti" aria-hidden="true"></div>
 </div>
 
 <style>
+	.cartel-inocente {
+		background: #0b2f4d;
+		color: #fff;
+		border: 2px solid #f1c94a;
+		animation: inocente-entra 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+	}
+	@keyframes inocente-entra {
+		from {
+			opacity: 0;
+			transform: scale(0.8);
+		}
+	}
+	.confeti {
+		position: absolute;
+		inset: 0;
+		overflow: visible;
+		pointer-events: none;
+	}
+	.confeti :global(span) {
+		position: absolute;
+		top: 40%;
+		left: 50%;
+		font-size: 1.3rem;
+		animation: confeti 1.4s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+	}
+	@keyframes confeti {
+		from {
+			transform: translate(-50%, 0) scale(0.4);
+			opacity: 1;
+		}
+		to {
+			transform: translate(calc(-50% + var(--x)), var(--y)) rotate(var(--giro)) scale(1);
+			opacity: 0;
+		}
+	}
 	.caja {
 		border-radius: 1rem;
 		background: rgb(255 244 214 / 0.1);
@@ -145,6 +186,8 @@ const unidades = [
 </style>
 
 <script>
+	import { pendiente, pillada } from '../cromos/inocentadas';
+
 	// Pasadas estas horas desde el inicio, la fiesta se da por terminada
 	const DURACION_HORAS = 14;
 
@@ -187,9 +230,17 @@ const unidades = [
 		const mostrar = (estado: string) => estados.forEach((el) => (el.hidden = el.dataset.estado !== estado));
 		const dos = (n: number) => String(n).padStart(2, '0');
 
-		function actualizar() {
-			const restante = inicio - Date.now();
+		// Inocentada: cuánto se adelanta el reloj (0, lo normal)
+		let desfase = 0;
 
+		function actualizar() {
+			const restante = inicio - (Date.now() + desfase);
+
+			// En plena inocentada, llegar a cero no la termina: solo enseña «¡Es hoy!»
+			if (restante <= 0 && desfase) {
+				mostrar('hoy');
+				return;
+			}
 			if (restante <= 0) {
 				const terminada = -restante > DURACION_HORAS * 3_600_000;
 				mostrar(terminada ? 'pasado' : 'hoy');
@@ -214,5 +265,70 @@ const unidades = [
 
 		const intervalo = setInterval(actualizar, 1000);
 		actualizar();
+
+		// ── Inocentada (28 de diciembre): al verla, la cuenta se acelera hasta «¡Es hoy!», confeti… y vuelve ──
+		if (!pendiente('contador') || inicio <= Date.now()) return;
+		const cartel = raiz.querySelector<HTMLElement>('[data-inocente]')!;
+		const confeti = raiz.querySelector<HTMLElement>('[data-confeti]')!;
+		const esperar = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+		/** Lleva el desfase de `desde` a `hasta` en `ms`, con la curva dada, repintando cada fotograma */
+		const mover = (desde: number, hasta: number, ms: number, curva: (t: number) => number) =>
+			new Promise<void>((ok) => {
+				const t0 = performance.now();
+				const paso = (ahora: number) => {
+					const t = Math.min(1, (ahora - t0) / ms);
+					desfase = desde + (hasta - desde) * curva(t);
+					actualizar();
+					if (t < 1) requestAnimationFrame(paso);
+					else ok();
+				};
+				requestAnimationFrame(paso);
+			});
+		function tirarConfeti() {
+			confeti.replaceChildren(
+				...Array.from({ length: 30 }, (_, i) => {
+					const c = document.createElement('span');
+					c.textContent = ['🎉', '🎊', '✨', '🥳'][i % 4];
+					c.style.setProperty('--x', `${Math.round(Math.random() * 320 - 160)}px`);
+					c.style.setProperty('--y', `${Math.round(Math.random() * -180 - 20)}px`);
+					c.style.setProperty('--giro', `${Math.round(Math.random() * 720 - 360)}deg`);
+					c.style.animationDelay = `${(Math.random() * 0.25).toFixed(2)}s`;
+					return c;
+				}),
+			);
+		}
+		async function inocentada() {
+			await esperar(1200);
+			// Con algún aviso abierto encima (la carta EX…), se espera a que lo cierre
+			while (document.querySelector('dialog[open]')) await esperar(500);
+			await esperar(600);
+			// Hasta 4 segundos antes, cada vez más rápido; luego los últimos segundos, uno a uno
+			const lejos = inicio - Date.now() - 4000;
+			await mover(0, lejos, 3800, (t) => t * t * t);
+			for (let i = 0; i < 4; i++) {
+				await esperar(700);
+				desfase += 1000;
+				actualizar();
+			}
+			tirarConfeti();
+			navigator.vibrate?.([60, 40, 60]);
+			await esperar(2200);
+			cartel.hidden = false;
+			await mover(desfase, 0, 1200, (t) => 1 - Math.pow(1 - t, 3));
+			desfase = 0;
+			actualizar();
+			void pillada('contador');
+			setTimeout(() => (cartel.hidden = true), 6000);
+		}
+		// Cuando la cuenta se ve en pantalla
+		const visto = new IntersectionObserver(
+			(entradas) => {
+				if (!entradas.some((e) => e.isIntersecting)) return;
+				visto.disconnect();
+				void inocentada();
+			},
+			{ threshold: 0.8 },
+		);
+		visto.observe(raiz);
 	});
 </script>

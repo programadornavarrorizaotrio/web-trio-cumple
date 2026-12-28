@@ -11,6 +11,7 @@ import RanaHabla from '../components/rana/RanaHabla.astro';
 import EnriquIA from '../components/enriquia/EnriquIA.astro';
 import Aviso67 from '../components/cromos/Aviso67.astro';
 import Navidad from '../components/cromos/Navidad.astro';
+import Inocentada from '../components/cromos/Inocentada.astro';
 import { CLAVE_SESION, EXIGIR_REGISTRO } from '../components/registro/sesion';
 import { getImage } from 'astro:assets';
 import { imagenTema, temaDeRuta, TEMAS, type Tema } from './temas';
@@ -93,6 +94,22 @@ const base = Astro.site ?? Astro.url;
 				</script>
 			)
 		}
+		{
+			!publica && (
+				<script is:inline>
+					// Inocentada (Inocentada.astro): si le falta descubrir la verdad, Participantes se tapa antes de pintarse,
+					// para que no vea su carta antes de tiempo. Si algo falla, se destapa sola a los 8 segundos.
+					try {
+						if (location.pathname.replace(/\/$/, '') === '/participantes' && localStorage.getItem('trio-inocentada') === '1') {
+							document.documentElement.classList.add('inoc-tapa');
+							setTimeout(function () {
+								if (!document.querySelector('dialog.inoc[open]')) document.documentElement.classList.remove('inoc-tapa');
+							}, 8000);
+						}
+					} catch (e) {}
+				</script>
+			)
+		}
 	</head>
 	<body class="flex min-h-dvh flex-col">
 		{!sinNav && <Nav tema={tema} />}
@@ -127,6 +144,8 @@ const base = Astro.site ?? Astro.url;
 		{!publica && tema !== 'admin' && <Aviso67 />}
 		<!-- Regalo de Navidad: la carta «Navidad» para todos los que entran el 25 de diciembre -->
 		{!publica && tema !== 'admin' && <Navidad />}
+		<!-- Día de los Inocentes: «te ha tocado la carta EX» el 28 de diciembre (y no) -->
+		{!publica && tema !== 'admin' && <Inocentada />}
 
 		<script>
 			import { leerSesion, borrarSesion, EXIGIR_REGISTRO } from '../components/registro/sesion';

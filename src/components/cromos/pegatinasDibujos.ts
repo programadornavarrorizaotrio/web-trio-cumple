@@ -128,6 +128,14 @@ export const DIBUJOS: Record<PegatinaId, string> = {
 		<path d="M41 32.5h12M41 43.5h9M41 54.5h14" stroke="#9aa0a6" stroke-width="2" stroke-linecap="round"/></g>
 		<circle cx="70" cy="23" r="14" fill="#ffd23f" stroke="${NEGRO}" stroke-width="3"/>
 		<text x="70" y="27" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="10" fill="${NEGRO}" text-anchor="middle">+10</text>`,
+	// El monigote de papel de los Inocentes, pegado con celo, y un pez
+	inocente: `${redonda('#1f9ed1')}
+		<g transform="rotate(-8 50 54)"><circle cx="50" cy="28" r="9" fill="#fffdf4" stroke="${NEGRO}" stroke-width="3"/>
+		<path d="M41 39h18l13 9-4 6-9-5v12l7 21h-8l-8-16-8 16h-8l7-21V49l-9 5-4-6z" fill="#fffdf4" stroke="${NEGRO}" stroke-width="3" stroke-linejoin="round"/>
+		<circle cx="46.5" cy="27" r="1.6" fill="${NEGRO}"/><circle cx="53.5" cy="27" r="1.6" fill="${NEGRO}"/><path d="M46 31.5q4 3 8 0" fill="none" stroke="${NEGRO}" stroke-width="1.8" stroke-linecap="round"/></g>
+		<rect x="36" y="12" width="26" height="9" rx="1.5" transform="rotate(-18 49 16)" fill="#fff6b0" fill-opacity="0.85" stroke="#c9b458" stroke-width="1.5"/>
+		<g transform="rotate(-15 76 74)"><path d="M64 74q8-8 18 0q-10 8-18 0z" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2.5" stroke-linejoin="round"/>
+		<path d="M82 74l7-5v10z" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="69" cy="72.5" r="1.4" fill="${NEGRO}"/></g>`,
 };
 // ── La medalla del campeón de cada minijuego ──
 // Oro con corona; dentro, el juego. El lienzo es algo más alto (0 -14 100 114) para que quepa la corona.

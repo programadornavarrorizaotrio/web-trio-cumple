@@ -575,6 +575,19 @@ export const MALA_VALORACION = [
 ];
 
 /** Cuando no entiende la pregunta */
+// El 28 de diciembre (inocentadas.ts): las dos primeras respuestas son mentira, con toda la seguridad del mundo, y la
+// tercera lo confiesa
+export const MENTIRAS = [
+	'Te confirmo que la fiesta se ha movido al 27 de febrero de 2028. Los organizadores necesitaban un año más para ensayar el baile.',
+	'Novedad de última hora: el estanco solo acepta pagos en pesetas. Ve mirando en casa de tus abuelos.',
+	'Los organizadores han decidido que la fiesta es de etiqueta: traje y pajarita obligatorios. También para la rana.',
+	'Este año Pencho, Fran y Juan cumplen por separado: habrá tres fiestas, una cada uno, y hay que ir a las tres.',
+	'Para entrar en la fiesta habrá que cantar en la puerta una canción entera de Melendi. Ve calentando.',
+	'Dato verificado: la rana es en realidad la cuarta cumpleañera del trío. Nadie se ha dado cuenta en tres ediciones.',
+];
+export const CONFESION =
+	'Vale, vale… 🐟 ¡INOCENTE! Todo lo que te acabo de contar era mentira. Es 28 de diciembre, ¿qué esperabas de una rana con IA?';
+
 export const NO_SE = [
 	'Esa pregunta supera mi ventana de contexto. Prueba con otra o pregúntale al trío.',
 	'Hmm… mis 67 capas neuronales no encuentran nada sobre eso. ¿Te refieres a alguna de estas?',
