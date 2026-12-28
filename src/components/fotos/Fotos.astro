@@ -481,6 +481,7 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 	} from './datos';
 	import { reducirImagen } from './imagen';
 	import { premioFoto } from '../cromos/acabados';
+	import { activas as hayInocentadas, SORTEO_CLODGI } from '../cromos/inocentadas';
 	import { mostrarCartaNueva } from '../cromos/cartaNueva';
 	import { EXIGIR_REGISTRO } from '../registro/sesion';
 	import { hayBD, rpcConClave, usaBD } from '../../lib/rpc';
@@ -689,6 +690,11 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 	const muro = $<HTMLUListElement>('[data-muro]');
 	const album = $<HTMLUListElement>('[data-album]');
 
+	/** Inocentada del 28 de diciembre (inocentadas.ts): el sorteo de Clodgi va fijado arriba todo el día, aunque
+	 *  se publiquen cosas nuevas */
+	const fijado = (n: Novedad) =>
+		n.tipo === 'estado' && n.estado.texto.startsWith(SORTEO_CLODGI) && /clodgi/i.test(n.estado.autor.nombre) && hayInocentadas();
+
 	function novedadesVisibles(): Novedad[] {
 		const todas: Novedad[] = [...fotos.map((foto) => ({ tipo: 'foto' as const, foto })), ...estados.map((estado) => ({ tipo: 'estado' as const, estado }))];
 		return todas
@@ -699,7 +705,7 @@ const avatar = 'block shrink-0 overflow-hidden rounded-[2px] border border-[#c5d
 					autorDe(n).id === persona.id ||
 					(n.tipo === 'foto' ? sale(n.foto, persona.id) : n.estado.menciones.some((p) => p.id === persona!.id)),
 			)
-			.sort((a, b) => cuandoDe(b).localeCompare(cuandoDe(a)));
+			.sort((a, b) => Number(fijado(b)) - Number(fijado(a)) || cuandoDe(b).localeCompare(cuandoDe(a)));
 	}
 
 	function fotosVisibles(): Foto[] {
