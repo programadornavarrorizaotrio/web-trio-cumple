@@ -7,7 +7,7 @@ import type { Cromo } from './tipos';
 import { REGALOS_RANGO, pegatinaDeRango } from './regalosRango';
 import './pegatinas.css';
 
-export type PegatinaId = 'buho' | 'rayado' | 'arruinado' | 'diablillo' | 'pesado' | 'fisgon' | 'nostalgico' | 'minion' | 'primera-sangre' | 'pentakill' | 'tryhard' | 'toca-cesped' | 'paparazzi' | 'claude' | 'buzon' | 'nuevo-look' | 'six-seven' | 'racha' | 'cuenta-exacta' | 'coreografia' | 'enganchado' | 'pareja-diseno' | 'inocente';
+export type PegatinaId = 'buho' | 'rayado' | 'arruinado' | 'diablillo' | 'pesado' | 'fisgon' | 'nostalgico' | 'minion' | 'primera-sangre' | 'pentakill' | 'tryhard' | 'toca-cesped' | 'paparazzi' | 'claude' | 'buzon' | 'nuevo-look' | 'six-seven' | 'racha' | 'cuenta-exacta' | 'coreografia' | 'enganchado' | 'pareja-diseno' | 'inocente' | 'doce-moscas';
 /** Los tres sitios de la carta, en orden; null: vacío */
 export type Huecos = (PegatinaId | null)[];
 
@@ -35,6 +35,7 @@ export const PEGATINAS: Record<PegatinaId, { titulo: string; logro: string }> = 
 	'pareja-diseno': { titulo: 'Pareja de diseño', logro: 'Por cambiar vuestra carta dúo y que los dos estuvierais de acuerdo. Eso sí que tiene mérito.' },
 	enganchado: { titulo: 'Enganchado', logro: 'Por entrar en la web más de 10 veces en un mismo día. ¿Tú no tienes vida?' },
 	inocente: { titulo: 'Inocente', logro: 'Por caer en las ocho inocentadas del día de los Inocentes. Llevas el monigote pegado en la espalda.' },
+	'doce-moscas': { titulo: 'Mosca fiestera', logro: 'Por encontrar las 12 moscas de Año Nuevo. Esta se ha librado de Enrique y se ha ido de fiesta.' },
 };
 
 /** Una casilla de la colección: o la tiene, o es un secreto sin descubrir (se ve el dibujo, de pista), o (con `rango`) se gana en ese rango */

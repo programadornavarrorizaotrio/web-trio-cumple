@@ -136,6 +136,20 @@ export const DIBUJOS: Record<PegatinaId, string> = {
 		<rect x="36" y="12" width="26" height="9" rx="1.5" transform="rotate(-18 49 16)" fill="#fff6b0" fill-opacity="0.85" stroke="#c9b458" stroke-width="1.5"/>
 		<g transform="rotate(-15 76 74)"><path d="M64 74q8-8 18 0q-10 8-18 0z" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2.5" stroke-linejoin="round"/>
 		<path d="M82 74l7-5v10z" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="69" cy="72.5" r="1.4" fill="${NEGRO}"/></g>`,
+	// Año Nuevo: la mosca que se ha librado de Enrique, de fiesta: gorrito, matasuegras y confeti
+	'doce-moscas': `${redonda('#7b3fe4')}
+		<g fill="#ffd23f"><rect x="18" y="30" width="5" height="3" rx="1" transform="rotate(30 20 31)"/><rect x="76" y="62" width="5" height="3" rx="1" transform="rotate(-25 78 63)"/><rect x="24" y="70" width="4" height="3" rx="1" fill="#5fd3ff" transform="rotate(-40 26 71)"/><rect x="78" y="22" width="4" height="3" rx="1" fill="#ff8fc7" transform="rotate(20 80 23)"/></g>
+		<g stroke="${NEGRO}" stroke-width="2" stroke-linejoin="round">
+		<ellipse cx="32" cy="52" rx="17" ry="8.5" transform="rotate(-30 32 52)" fill="#e9f6ff" fill-opacity="0.9"/><ellipse cx="68" cy="52" rx="17" ry="8.5" transform="rotate(30 68 52)" fill="#e9f6ff" fill-opacity="0.9"/>
+		<path d="M41 55l-10 7-3 9M59 55l10 7 3 9M44 62l-7 12M56 62l7 12" fill="none" stroke-width="2.5" stroke-linecap="round"/>
+		<ellipse cx="50" cy="66" rx="12" ry="15" fill="#2f5a52"/><circle cx="50" cy="51" r="10" fill="#22312f"/>
+		<circle cx="50" cy="36" r="11" fill="#2a2a2a"/>
+		<ellipse cx="43.500" cy="34" rx="6" ry="7" fill="#d8283a"/><ellipse cx="56.500" cy="34" rx="6" ry="7" fill="#d8283a"/></g>
+		<path d="M44 70h12M45 76h10" stroke="#1d3833" stroke-width="2.5" stroke-linecap="round"/>
+		<circle cx="41.500" cy="31.500" r="2" fill="#fff"/><circle cx="54.500" cy="31.500" r="2" fill="#fff"/>
+		<g transform="rotate(-14 50 25)" stroke="${NEGRO}" stroke-width="2" stroke-linejoin="round"><path d="M41 27L50 6l9 21z" fill="#ffd23f"/><path d="M44.200 19.500l11.600 0M46.800 13.500h6.400" stroke="#ff5fa2" stroke-width="3"/><circle cx="50" cy="6" r="3.500" fill="#ff5fa2"/></g>
+		<path d="M52 43l15-5 1 4-15 4z" fill="#ff5fa2" stroke="${NEGRO}" stroke-width="1.800" stroke-linejoin="round"/>
+		<path d="M68 40c7-2 10 3 8 7-2 3-6 2-6-1 0-2 3-3 4-1" fill="none" stroke="#ffd23f" stroke-width="3" stroke-linecap="round"/>`,
 };
 // ── La medalla del campeón de cada minijuego ──
 // Oro con corona; dentro, el juego. El lienzo es algo más alto (0 -14 100 114) para que quepa la corona.

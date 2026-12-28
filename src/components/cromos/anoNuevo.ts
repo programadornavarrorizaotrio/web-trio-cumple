@@ -1,0 +1,326 @@
+// Año Nuevo (1 de enero de 2027): Enrique no come uvas (es una rana): se come 12 moscas. Están escondidas por toda la web,
+// pequeñas y posadas encima de cosas (y una, disfrazada de carta en el álbum); al tocar una, Enrique asoma por una esquina, saca la lengua y se la zampa, y suena una campanada. Con
+// las 12, la cuenta atrás, «¡Feliz 2027!» y el premio: la pegatina «Mosca fiestera» y la carta «Año de la mosca».
+// Se cuenta con retos.ts (reto «moscas»); los diálogos, en AnoNuevo.astro. Las moscas se ponen encima de la página,
+// sin tocar los componentes de cada sección.
+import { activo, completo, hechas, pendiente, pillar, RETOS } from './retos';
+
+const RETO = 'moscas';
+
+type Pagina = 'inicio' | 'participantes' | 'estanco' | 'canciones' | 'juegos' | 'fotos';
+const PAGINAS: Record<string, Pagina> = {
+	'/': 'inicio',
+	'/participantes': 'participantes',
+	'/estanco': 'estanco',
+	'/canciones': 'canciones',
+	'/juegos': 'juegos',
+	'/fotos': 'fotos',
+};
+
+/**
+ * Dónde se posa cada mosca: encima de algo de la página (el elemento `sel`, el `n`-ésimo si hay varios) y en qué
+ * punto de él (de 0 a 1). Si el elemento no está, en el mismo punto del <main>. `carta`: en vez de posarse, es una
+ * carta más del álbum, en la primera funda libre del final. Repartidas sin orden: no son las mismas en cada sección.
+ * Cada una lleva su pista para enriquIA. Las piezas, las mismas que en privado.reto (…_retos_ano_nuevo.sql).
+ */
+interface Sitio {
+	pieza: string;
+	sel: string;
+	n?: number;
+	x: number;
+	y: number;
+	carta?: true;
+	pista: string;
+}
+const SITIOS: Record<Pagina, Sitio[]> = {
+	inicio: [
+		{ pieza: 'inicio-1', sel: '#inicio .fase.f1 img', x: 0.78, y: 0.93, pista: 'Una se ha posado en uno de los Enriques que salen al principio de Inicio. Mírale los pies.' },
+		{ pieza: 'inicio-2', sel: '[data-chibi]', n: 2, x: 0.3, y: 0.12, pista: 'Otra está tomando el sol en la cabeza de uno de los del trío.' },
+		{ pieza: 'inicio-3', sel: '.charca', x: 0.86, y: 0.82, pista: 'He visto una volando bajito sobre el agua de la charca.' },
+	],
+	participantes: [
+		{ pieza: 'participantes-1', sel: '.libro', x: 0.5, y: 0.97, carta: true, pista: 'Una se ha colado en el álbum haciéndose pasar por carta. Pasa páginas hasta el final.' },
+		{ pieza: 'participantes-2', sel: 'section.pegs', x: 0.9, y: 0.62, pista: 'Una se ha quedado pegada entre las pegatinas. Normal, son pegatinas.' },
+	],
+	estanco: [
+		{ pieza: 'estanco-1', sel: '.est-ranura img', n: 9, x: 0.72, y: 0.32, pista: 'Una está encima de un paquete de tabaco de la máquina. Fumar mata, pero a las moscas les da igual.' },
+		{ pieza: 'estanco-2', sel: '.est-bocadillo', x: 0.96, y: 0.92, pista: 'Al estanquero le zumba algo cerca cuando habla.' },
+	],
+	canciones: [
+		{ pieza: 'canciones-1', sel: '.rv-tarjeta', n: 1, x: 0.22, y: 0.78, pista: 'Una se ha subido a uno de los carteles de Canciones, como si fuera de la gira.' },
+		{ pieza: 'canciones-2', sel: 'main ol', x: 0.93, y: 0.55, pista: 'Una se ha metido en la lista de canciones. Ojalá no la pongan.' },
+	],
+	juegos: [{ pieza: 'juegos-1', sel: '#juegos', x: 0.93, y: 0.97, pista: 'En Juegos hay una que se ha ido al final del todo, a ver si no la ve nadie.' }],
+	fotos: [
+		{ pieza: 'fotos-1', sel: '[data-muro] > li', n: 2, x: 0.9, y: 0.85, pista: 'Una se ha posado en un estado de Tuenti. Seguro que le da a me gusta.' },
+		{ pieza: 'fotos-2', sel: 'main section', n: 3, x: 0.95, y: 0.5, pista: 'Otra anda por Fotos, entre la gente.' },
+	],
+};
+const TODOS_SITIOS = Object.values(SITIOS).flat();
+
+const pagina = (): Pagina | undefined => PAGINAS[location.pathname.replace(/\/$/, '') || '/'];
+const reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Hoy hay moscas */
+export const hayMoscas = () => activo(RETO);
+
+/** Cuántas le quedan */
+const quedan = (lista = hechas(RETO)) => RETOS[RETO].piezas.filter((p) => !lista.includes(p)).length;
+
+/**
+ * Para enriquIA: una pista de una de las que quedan, cada vez una (o null si hoy no hay moscas). Si le hablan de
+ * uvas, lo primero es aclararlo: es una rana.
+ */
+export function pistaMoscas(texto = ''): string | null {
+	if (!hayMoscas()) return null;
+	const uvas = /uva/i.test(texto) ? '¿Uvas? Yo no como uvas, nunca: soy una rana. Lo mío son las moscas. ' : '';
+	const lista = hechas(RETO);
+	const faltan = TODOS_SITIOS.filter((s) => !lista.includes(s.pieza));
+	if (!faltan.length) return `${uvas}Ya me he comido las 12. Estoy lleno y con suerte para todo el año. Gracias por la cena. 🐸`;
+	const s = faltan[Math.floor(Math.random() * faltan.length)];
+	return `${uvas}Bzzz… ${s.pista} Me ${faltan.length === 1 ? 'queda una' : `quedan ${faltan.length}`}. 🪰`;
+}
+
+// ── Sonido (Web Audio, sin archivos): la campanada de la Puerta del Sol ──
+let audio: AudioContext | null = null;
+function contexto() {
+	try {
+		audio ??= new AudioContext();
+		void audio.resume();
+		return audio;
+	} catch {
+		return null;
+	}
+}
+/** Una campanada: varios tonos de campana que se apagan despacio. `cuando`, en segundos desde ahora. */
+export function campanada(cuando = 0, grave = false) {
+	const ac = contexto();
+	if (!ac) return;
+	const t = ac.currentTime + 0.02 + cuando;
+	const base = grave ? 262 : 392;
+	for (const [mult, vol, dur] of [
+		[1, 0.25, 2.6],
+		[2, 0.12, 1.8],
+		[2.76, 0.08, 1.4],
+		[5.4, 0.04, 0.7],
+	]) {
+		const osc = ac.createOscillator();
+		osc.type = 'sine';
+		osc.frequency.value = base * mult;
+		const g = ac.createGain();
+		g.gain.setValueAtTime(0, t);
+		g.gain.linearRampToValueAtTime(vol, t + 0.01);
+		g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+		osc.connect(g).connect(ac.destination);
+		osc.start(t);
+		osc.stop(t + dur);
+	}
+}
+
+// ── Enrique se come la mosca ──
+let enrique = '';
+/** Enrique asoma por abajo, saca la lengua hasta la mosca y se la lleva. Termina cuando se la ha comido. */
+function comer(mosca: HTMLElement): Promise<void> {
+	if (reducido() || !enrique) {
+		mosca.remove();
+		return Promise.resolve();
+	}
+	const destino = mosca.getBoundingClientRect();
+	const rana = document.createElement('div');
+	rana.className = 'an-rana';
+	rana.setAttribute('aria-hidden', 'true');
+	rana.innerHTML = `<img src="${enrique}" alt="" width="160" height="189"><span class="an-gorro">🎉</span><span class="an-nam">¡Ñam!</span>`;
+	// Por el lado contrario a la mosca, para que la lengua cruce la pantalla
+	const izquierda = destino.left + destino.width / 2 > innerWidth / 2;
+	rana.classList.toggle('izq', izquierda);
+	document.body.append(rana);
+	return new Promise((ok) => {
+		requestAnimationFrame(() => {
+			rana.classList.add('dentro');
+			setTimeout(() => {
+				const r = rana.querySelector('img')!.getBoundingClientRect();
+				const boca = { x: r.left + r.width * 0.5, y: r.top + r.height * 0.2 };
+				const dx = destino.left + destino.width / 2 - boca.x;
+				const dy = destino.top + destino.height / 2 - boca.y;
+				const lengua = document.createElement('span');
+				lengua.className = 'an-lengua';
+				lengua.style.cssText = `left:${boca.x}px;top:${boca.y}px;width:${Math.hypot(dx, dy)}px;rotate:${Math.atan2(dy, dx)}rad`;
+				document.body.append(lengua);
+				// Sale la lengua; al llegar, la mosca se queda pegada en la punta y vuelve con ella
+				lengua.animate([{ scale: '0 1' }, { scale: '1 1' }], { duration: 170, easing: 'ease-out', fill: 'forwards' }).finished.then(() => {
+					mosca.remove();
+					lengua.classList.add('con-mosca');
+					return lengua.animate([{ scale: '1 1' }, { scale: '0 1' }], { duration: 220, easing: 'ease-in', fill: 'forwards' }).finished;
+				}).then(() => {
+					lengua.remove();
+					rana.classList.add('nam');
+					navigator.vibrate?.(30);
+					setTimeout(() => {
+						rana.classList.remove('dentro');
+						setTimeout(() => rana.remove(), 400);
+					}, 900);
+					ok();
+				});
+			}, 260);
+		});
+	});
+}
+
+// ── Las moscas de esta página ──
+/** Al tocarla: campanada, Enrique se la come y se apunta */
+function alTocar(b: HTMLElement, pieza: string, alComer: (lista: string[]) => void) {
+	b.addEventListener('click', async (ev) => {
+		ev.preventDefault();
+		ev.stopPropagation();
+		if (b.dataset.comida !== undefined) return;
+		b.dataset.comida = '';
+		campanada();
+		const [{ hechas: lista }] = await Promise.all([pillar(RETO, pieza), comer(b.querySelector<HTMLElement>('[data-bicho]') ?? b)]);
+		b.remove();
+		alComer(lista);
+	});
+}
+
+/**
+ * La mosca del álbum: una carta «Mosca» en la primera funda libre del final (el álbum rehace las hojas al pasar
+ * página, así que se vuelve a poner cada vez). Si no queda ninguna funda libre, se posa al pie del álbum.
+ */
+function cartaMosca(s: Sitio, alComer: (lista: string[]) => void, posarse: () => void) {
+	const carpeta = document.querySelector<HTMLElement>('.libro .carpeta');
+	if (!carpeta) return posarse();
+	const carta = document.createElement('button');
+	carta.type = 'button';
+	carta.className = 'mini cromo an-carta-mosca';
+	carta.setAttribute('aria-label', 'Una carta rara: una mosca. Tócala para que Enrique se la coma');
+	carta.innerHTML = `<span class="mini-cara"><span class="mini-cabecera"><span class="mini-nombre">Mosca</span><span class="mini-ps">PS 1</span></span><span class="mini-ilustracion"><span data-bicho class="an-carta-bicho" aria-hidden="true">🪰</span></span><span class="mini-lineas" aria-hidden="true"><i></i><i></i><i></i></span><span class="mini-pie"><span class="mini-numero">Nº 2027</span></span></span>`;
+	alTocar(carta, s.pieza, alComer);
+	let sinFunda = 0;
+	const poner = () => {
+		if (carta.dataset.comida !== undefined || carta.isConnected) return;
+		const funda = carpeta.querySelector<HTMLElement>('.funda-libre');
+		if (funda) {
+			funda.removeAttribute('aria-hidden');
+			funda.append(carta);
+		} else if (carpeta.querySelector('.pagina') && ++sinFunda > 3) {
+			// El álbum está lleno justo: entonces se posa al pie
+			observador.disconnect();
+			posarse();
+		}
+	};
+	const observador = new MutationObserver(poner);
+	observador.observe(carpeta, { childList: true, subtree: true });
+	poner();
+}
+
+function ponerMoscas(alComer: (lista: string[]) => void) {
+	const pag = pagina();
+	if (!pag) return;
+	const pendientes = SITIOS[pag].filter((s) => pendiente(RETO, s.pieza));
+	const posadas: { b: HTMLElement; s: Sitio }[] = [];
+
+	const posar = (s: Sitio) => {
+		const b = document.createElement('button');
+		b.type = 'button';
+		b.className = 'an-mosca';
+		b.setAttribute('aria-label', 'Una mosca. Tócala para que Enrique se la coma');
+		b.innerHTML = '<span data-bicho aria-hidden="true">🪰</span>';
+		b.style.animationDelay = `${-Math.random() * 7}s`;
+		alTocar(b, s.pieza, alComer);
+		document.body.append(b);
+		posadas.push({ b, s });
+		colocar();
+	};
+	for (const s of pendientes) {
+		if (s.carta) cartaMosca(s, alComer, () => posar(s));
+		else posar(s);
+	}
+
+	// Se colocan sobre su elemento (en coordenadas de la página) y se recolocan si la página cambia de tamaño
+	function colocar() {
+		const main = document.querySelector('main');
+		for (const { b, s } of posadas) {
+			if (!b.isConnected || b.dataset.comida !== undefined) continue;
+			const el = document.querySelectorAll(s.sel)[(s.n ?? 1) - 1] ?? main;
+			const r = el?.getBoundingClientRect();
+			if (!r || !r.width) {
+				b.hidden = true;
+				continue;
+			}
+			b.hidden = false;
+			const x = Math.min(Math.max(r.left + r.width * s.x, 24), innerWidth - 24);
+			b.style.left = `${x + scrollX}px`;
+			b.style.top = `${r.top + r.height * s.y + scrollY}px`;
+		}
+	}
+	if (!pendientes.length) return;
+	const ro = new ResizeObserver(colocar);
+	ro.observe(document.body);
+	addEventListener('resize', colocar);
+	// Lo que se pinta tarde (el álbum, el estanco) aún no está: se mira un rato
+	let veces = 0;
+	const reloj = setInterval(() => {
+		colocar();
+		if (++veces > 20) clearInterval(reloj);
+	}, 1000);
+}
+
+// ── El aviso: cuántas lleva (sin decir dónde quedan) ──
+let aviso: HTMLElement | null = null;
+let quitar = 0;
+function avisar(lista: string[]) {
+	const faltan = quedan(lista);
+	const total = RETOS[RETO].piezas.length;
+	aviso ??= Object.assign(document.createElement('div'), { className: 'an-aviso' });
+	aviso.setAttribute('role', 'status');
+	const fila = document.createElement('p');
+	fila.className = 'an-aviso-moscas';
+	fila.textContent = RETOS[RETO].piezas.map((p) => (lista.includes(p) ? '🪰' : '·')).join('');
+	const titulo = Object.assign(document.createElement('p'), { className: 'an-aviso-titulo', textContent: `¡Campanada ${total - faltan} de ${total}!` });
+	const primera = total - faltan === 1;
+	const queda = faltan === 1 ? 'Queda la última. ¿Dónde se habrá metido?' : `Quedan ${faltan}, bien escondidas por la web.`;
+	const texto = Object.assign(document.createElement('p'), {
+		className: 'an-aviso-texto',
+		textContent: primera
+			? `Ñam. Enrique se come una mosca por campanada, y hay 12 escondidas por toda la web: posadas en cualquier sitio, pequeñitas. Con todas, carta y pegatina de Año Nuevo. Si te atascas, pregúntale a enriquIA.`
+			: queda,
+	});
+	const boton = Object.assign(document.createElement('button'), { type: 'button', className: 'an-aviso-boton', textContent: '¡A por más! 🪰' });
+	boton.onclick = (ev) => {
+		ev.stopPropagation();
+		esconder();
+	};
+	aviso.replaceChildren(fila, titulo, texto, boton);
+	aviso.onclick = primera ? null : () => esconder();
+	if (!aviso.isConnected) document.body.append(aviso);
+	if ('popover' in aviso) {
+		aviso.popover = 'manual';
+		if (!aviso.matches(':popover-open')) aviso.showPopover();
+	}
+	aviso.classList.remove('fuera');
+	void aviso.offsetWidth;
+	aviso.classList.add('dentro');
+	clearTimeout(quitar);
+	if (!primera) quitar = window.setTimeout(esconder, 12000);
+}
+function esconder() {
+	if (!aviso) return;
+	aviso.classList.replace('dentro', 'fuera');
+	setTimeout(() => {
+		if (aviso?.classList.contains('fuera') && 'popover' in aviso && aviso.matches(':popover-open')) aviso.hidePopover();
+	}, 400);
+}
+
+/** Monta el día: las moscas de esta página y, con la última, la celebración (`celebrar`, de AnoNuevo.astro) */
+export function montarAnoNuevo(opciones: { enrique: string; celebrar: () => void }) {
+	if (!hayMoscas()) return;
+	enrique = opciones.enrique;
+	ponerMoscas((lista) => {
+		if (completo(RETO, lista)) {
+			esconder();
+			opciones.celebrar();
+		} else avisar(lista);
+	});
+}
+
+/** Ya las tiene todas (para no enseñarle la bienvenida) */
+export const moscasCompletas = () => completo(RETO);

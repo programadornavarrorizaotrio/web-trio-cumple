@@ -1,0 +1,106 @@
+-- Retos de los días especiales: cosas escondidas por la web que solo cuentan un día (como las inocentadas del 28 de
+-- diciembre, pero sirve para todos los que vengan). Cada reto tiene sus fechas, sus piezas y su premio (pegatina y
+-- carta) en privado.reto; uno nuevo se añade con un `create or replace` de esa función.
+--
+-- El primero, Año Nuevo (1 de enero de 2027): Enrique no come uvas (es una rana): se come 12 moscas escondidas por la web.
+-- Con las 12, la pegatina «Mosca fiestera» y la carta «Año de la mosca».
+-- Contrato con el navegador: src/components/cromos/retos.ts (pillarReto, y las mismas fechas y piezas),
+-- src/components/cromos/anoNuevo.ts y src/components/admin/datos.ts (retos).
+
+create table public.retos_dia (
+	invitado_id uuid not null references public.invitados (id) on delete cascade,
+	reto text not null,
+	pieza text not null,
+	en timestamptz not null default now(),
+	primary key (invitado_id, reto, pieza)
+);
+alter table public.retos_dia enable row level security;
+revoke all on public.retos_dia from anon, authenticated;
+
+-- La carta y la pegatina de Año Nuevo: easter eggs (sin rango). A los admins se las dan los disparadores de siempre.
+insert into public.acabados (id, orden, rango) values ('ano-nuevo', 20, null);
+insert into public.pegatinas (id, orden, la_da) values ('doce-moscas', 24, 'servidor');
+
+-- Cómo es cada reto: cuándo vale (hora de Madrid), qué piezas tiene y qué se lleva quien las encuentra todas.
+-- Null si no existe.
+create function privado.reto(reto text) returns table (desde timestamptz, hasta timestamptz, piezas text[], pegatina text, acabado text)
+language sql stable
+set search_path = ''
+as $$
+	select * from (values
+		('moscas', timestamptz '2027-01-01 00:00 Europe/Madrid', timestamptz '2027-01-02 00:00 Europe/Madrid',
+			array['inicio-1', 'inicio-2', 'inicio-3', 'participantes-1', 'participantes-2', 'estanco-1', 'estanco-2',
+				'canciones-1', 'canciones-2', 'juegos-1', 'fotos-1', 'fotos-2'],
+			'doce-moscas', 'ano-nuevo')
+	) r (id, desde, hasta, piezas, pegatina, acabado)
+	where r.id = reto.reto
+$$;
+
+-- Ha encontrado una pieza. Solo cuenta mientras dura el reto (la hora la pone el servidor: cambiar la del móvil no
+-- sirve); fuera de fechas devuelve las que tiene. Con todas, la pegatina y la carta del reto, ya vistas (el navegador
+-- las enseña al momento).
+-- Devuelve {hechas: [pieza…], total, premio: si es la primera vez que las completa}. Errores: 'sesion', 'datos'.
+create function public.pillar_reto(clave text, reto text, pieza text) returns jsonb
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+	quien uuid := privado.invitado_de_clave(clave);
+	r record;
+	hechas text[];
+	nueva boolean := false;
+begin
+	select * into r from privado.reto(pillar_reto.reto);
+	if not found or pillar_reto.pieza is null or not (pillar_reto.pieza = any (r.piezas)) then
+		raise exception 'datos' using errcode = 'P0001';
+	end if;
+	if now() >= r.desde and now() < r.hasta then
+		insert into public.retos_dia (invitado_id, reto, pieza) values (quien, pillar_reto.reto, pillar_reto.pieza) on conflict do nothing;
+	end if;
+	select coalesce(array_agg(d.pieza order by d.en), '{}') into hechas
+	from public.retos_dia d where d.invitado_id = quien and d.reto = pillar_reto.reto;
+	if r.piezas <@ hechas then
+		if privado.dar_pegatina(quien, r.pegatina) then
+			nueva := true;
+		end if;
+		if privado.dar_acabado(quien, r.acabado) then
+			nueva := true;
+		end if;
+		update public.invitado_pegatinas ip set vista_en = now() where ip.invitado_id = quien and ip.pegatina = r.pegatina and ip.vista_en is null;
+		update public.invitado_acabados ia set visto_en = now() where ia.invitado_id = quien and ia.acabado = r.acabado and ia.visto_en is null;
+	end if;
+	return jsonb_build_object('hechas', to_jsonb(hechas), 'total', cardinality(r.piezas), 'premio', nueva);
+end;
+$$;
+
+-- Admin (Skins): cómo va cada invitado en un reto. [{id, nombre, apodo, hechas: [pieza…], ultima, premio}], de más a
+-- menos. Sin los admins. Errores: 'sesion', 'no-admin'.
+create function public.admin_retos(clave text, reto text) returns jsonb
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+	r record;
+begin
+	perform privado.admin_de_clave(clave);
+	select * into r from privado.reto(admin_retos.reto);
+	return coalesce((
+		select jsonb_agg(jsonb_build_object(
+			'id', x.id, 'nombre', x.nombre, 'apodo', x.apodo, 'hechas', x.hechas, 'ultima', x.ultima, 'premio', x.premio
+		) order by cardinality(x.hechas) desc, x.ultima, x.nombre)
+		from (
+			select i.id, i.nombre, i.apodo,
+				coalesce((select array_agg(d.pieza order by d.en) from public.retos_dia d where d.invitado_id = i.id and d.reto = admin_retos.reto), '{}') as hechas,
+				(select max(d.en) from public.retos_dia d where d.invitado_id = i.id and d.reto = admin_retos.reto) as ultima,
+				exists (select 1 from public.invitado_pegatinas p where p.invitado_id = i.id and p.pegatina = r.pegatina) as premio
+			from public.invitados i
+			where i.visible and i.rol <> 'admin'
+		) x
+	), '[]'::jsonb);
+end;
+$$;
+
+-- Supabase da EXECUTE a anon en cada función nueva: se quita y se da explícitamente.
+revoke all on function privado.reto(text) from public, anon, authenticated;
+revoke all on function public.pillar_reto(text, text, text), public.admin_retos(text, text) from public, anon, authenticated;
+grant execute on function public.pillar_reto(text, text, text), public.admin_retos(text, text) to anon, authenticated;

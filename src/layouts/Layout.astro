@@ -12,6 +12,7 @@ import EnriquIA from '../components/enriquia/EnriquIA.astro';
 import Aviso67 from '../components/cromos/Aviso67.astro';
 import Navidad from '../components/cromos/Navidad.astro';
 import Inocentada from '../components/cromos/Inocentada.astro';
+import AnoNuevo from '../components/cromos/AnoNuevo.astro';
 import { CLAVE_SESION, EXIGIR_REGISTRO } from '../components/registro/sesion';
 import { getImage } from 'astro:assets';
 import { imagenTema, temaDeRuta, TEMAS, type Tema } from './temas';
@@ -146,6 +147,8 @@ const base = Astro.site ?? Astro.url;
 		{!publica && tema !== 'admin' && <Navidad />}
 		<!-- Día de los Inocentes: «te ha tocado la carta EX» el 28 de diciembre (y no) -->
 		{!publica && tema !== 'admin' && <Inocentada />}
+		<!-- Año Nuevo: el 1 de enero, Enrique (que no come uvas: es una rana) se come 12 moscas escondidas por la web -->
+		{!publica && tema !== 'admin' && <AnoNuevo />}
 
 		<script>
 			import { leerSesion, borrarSesion, EXIGIR_REGISTRO } from '../components/registro/sesion';
