@@ -136,6 +136,16 @@ export const DIBUJOS: Record<PegatinaId, string> = {
 		<rect x="36" y="12" width="26" height="9" rx="1.5" transform="rotate(-18 49 16)" fill="#fff6b0" fill-opacity="0.85" stroke="#c9b458" stroke-width="1.5"/>
 		<g transform="rotate(-15 76 74)"><path d="M64 74q8-8 18 0q-10 8-18 0z" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2.5" stroke-linejoin="round"/>
 		<path d="M82 74l7-5v10z" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="69" cy="72.5" r="1.4" fill="${NEGRO}"/></g>`,
+	// Reyes: un regalo con lazo y, encima, la corona del Rey Mago
+	'rey-mago': `${redonda('#1d4fa8')}
+		<circle cx="22" cy="28" r="1.6" fill="#ffd23f"/><circle cx="80" cy="34" r="1.3" fill="#fff"/><circle cx="76" cy="76" r="1.5" fill="#ffd23f"/><path d="M24 66l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#fff"/>
+		<g stroke="${NEGRO}" stroke-width="2.5" stroke-linejoin="round">
+		<rect x="29" y="54" width="42" height="28" rx="2" fill="#e2293b"/><rect x="26" y="47" width="48" height="10" rx="2" fill="#f04a57"/>
+		<path d="M46 47h8v35h-8z" fill="#ffd23f"/>
+		<path d="M50 47c-6-8-15-8-14-2 1 4 8 4 14 2zM50 47c6-8 15-8 14-2-1 4-8 4-14 2z" fill="#ffd23f"/>
+		<path d="M31 40l-3-20 11 9 11-14 11 14 11-9-3 20z" fill="#ffd23f"/></g>
+		<circle cx="28" cy="19" r="3" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2"/><circle cx="50" cy="14" r="3" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2"/><circle cx="72" cy="19" r="3" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2"/>
+		<circle cx="40" cy="34" r="2.5" fill="#e2293b"/><circle cx="50" cy="33" r="3" fill="#2f8f5b"/><circle cx="60" cy="34" r="2.5" fill="#1f8fff"/>`,
 };
 // ── La medalla del campeón de cada minijuego ──
 // Oro con corona; dentro, el juego. El lienzo es algo más alto (0 -14 100 114) para que quepa la corona.

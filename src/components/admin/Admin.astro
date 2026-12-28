@@ -6,6 +6,7 @@ import AdminFicha from './AdminFicha.astro';
 import AdminRana from './AdminRana.astro';
 import AdminPropuestas from './AdminPropuestas.astro';
 import AdminRecuerdos from './AdminRecuerdos.astro';
+import AdminRegalos from './AdminRegalos.astro';
 import AdminSugerencias from './AdminSugerencias.astro';
 import AdminIdeas from './AdminIdeas.astro';
 import AdminEntradas from './AdminEntradas.astro';
@@ -79,6 +80,14 @@ const campo =
 					<span class="min-w-0 flex-1">
 						<span class="block text-lg font-black leading-tight">Entradas</span>
 						<span class="mt-0.5 block text-xs font-bold text-tinta-suave">Quién entra a la web, cuántas veces y a qué hora, por días</span>
+					</span>
+					<span class="text-xl text-tinta-suave" aria-hidden="true">›</span>
+				</button>
+				<button type="button" data-ir="regalos" class="col-span-2 flex items-center gap-4 rounded-xl border-2 border-granate/15 bg-white p-4 text-left text-granate shadow-chapa active:translate-y-0.5">
+					<span class="text-3xl" aria-hidden="true">🎁</span>
+					<span class="min-w-0 flex-1">
+						<span class="block text-lg font-black leading-tight">Regalos de Reyes</span>
+						<span class="mt-0.5 block text-xs font-bold text-tinta-suave">Lo que se regalan los invitados del 2 al 5 de enero, y quién, aunque sea anónimo</span>
 					</span>
 					<span class="text-xl text-tinta-suave" aria-hidden="true">›</span>
 				</button>
@@ -294,6 +303,7 @@ const campo =
 		<AdminFicha />
 		<AdminPropuestas />
 		<AdminRecuerdos />
+		<AdminRegalos />
 		<AdminSugerencias />
 		<AdminIdeas />
 		<AdminEntradas />
@@ -396,6 +406,7 @@ const campo =
 	import { montarRana } from './rana';
 	import { montarPropuestas } from './propuestas';
 	import { montarRecuerdos } from './recuerdos';
+	import { montarRegalosAdmin } from './regalos';
 	import { montarSugerencias } from './sugerencias';
 	import { montarIdeas } from './ideas';
 	import { montarInocentadasAdmin } from './inocentadas';
@@ -443,6 +454,7 @@ const campo =
 	const miFicha = montarFicha(raiz, { accion });
 	const propuestas = montarPropuestas(raiz, { accion });
 	const recuerdos = montarRecuerdos(raiz, { accion });
+	const regalos = montarRegalosAdmin(raiz, { accion });
 	const buzon = montarSugerencias(raiz, { accion });
 	const ideas = montarIdeas(raiz, { accion });
 	const inocentadas = montarInocentadasAdmin(raiz);
@@ -464,20 +476,21 @@ const campo =
 		ficha: () => miFicha.pintar(),
 		propuestas: () => propuestas.pintar(),
 		recuerdos: () => recuerdos.pintar(),
+		regalos: () => regalos.pintar(),
 		sugerencias: () => buzon.pintar(),
 		ideas: () => ideas.pintar(),
 		entradas: () => entradas.pintar(),
 	};
 	async function abrir(id: string) {
 		// "Mi ficha", "Propuestas" y "Recuerdos" no tienen pestaña: cuelgan de Inicio
-		const pestana = ['ficha', 'propuestas', 'recuerdos', 'sugerencias', 'entradas', 'ideas'].includes(id) ? 'inicio' : id;
+		const pestana = ['ficha', 'propuestas', 'recuerdos', 'sugerencias', 'entradas', 'ideas', 'regalos'].includes(id) ? 'inicio' : id;
 		raiz.querySelectorAll<HTMLButtonElement>('[data-pestana]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pestana === pestana)));
 		raiz.querySelectorAll<HTMLElement>('[data-vista]').forEach((v) => (v.hidden = v.dataset.vista !== id));
 		// Al principio de la sección, sin que la tape la cabecera fija
 		const cabecera = document.querySelector<HTMLElement>('header[data-barra]')?.offsetHeight ?? 0;
 		window.scrollTo({ top: raiz.getBoundingClientRect().top + window.scrollY - cabecera - 16 });
 		// Las propuestas llegan en cualquier momento: se recargan cada vez
-		if (id === 'propuestas' || id === 'sugerencias' || id === 'entradas' || id === 'ideas') cargadas.delete(id);
+		if (id === 'propuestas' || id === 'sugerencias' || id === 'entradas' || id === 'ideas' || id === 'regalos') cargadas.delete(id);
 		if (!cargadas.has(id)) {
 			cargadas.add(id);
 			await cargar[id]().catch((e) => {

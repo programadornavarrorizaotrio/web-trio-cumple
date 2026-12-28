@@ -296,6 +296,23 @@ export const ideaHecha = (idea: number, hecha: boolean) => rpcConClave<void>('ad
 /** Error: 'no-existe'. */
 export const borrarIdea = (idea: number) => rpcConClave<void>('admin_borrar_idea', { idea });
 
+// ── Regalos de Reyes (…_regalos_reyes.sql) ──
+export interface RegaloAdmin {
+	id: number;
+	de: { nombre: string; apodo: string | null };
+	para: { nombre: string; apodo: string | null };
+	envoltorio: number;
+	mensaje: string;
+	/** Lo ha mandado anónimo (el que lo recibe no sabe de quién es) */
+	anonimo: boolean;
+	creado: string;
+	abierto: string | null;
+}
+/** Todos, los últimos arriba */
+export const regalos = () => rpcConClave<RegaloAdmin[]>('admin_regalos');
+/** Error: 'no-existe'. */
+export const borrarRegalo = (regalo: number) => rpcConClave<void>('admin_borrar_regalo', { regalo });
+
 // ── Inocentadas del día de los Inocentes (…_inocentadas.sql y …_ideas_e_inocentes.sql) ──
 export interface InocentadasAdmin {
 	id: string;
