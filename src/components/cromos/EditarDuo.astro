@@ -47,6 +47,10 @@ const textos = [
 				<span aria-hidden="true">📷</span> <span data-ed-foto-texto>Poner una foto de los dos</span>
 			</label>
 			<button type="button" data-ed-quitar-foto hidden class="ed-enlace">Quitar la foto (vuelven las dos)</button>
+			<!-- Sin foto de los dos: cada uno cuadra la suya de siempre en su mitad -->
+			<button type="button" data-ed-cuadrar class="ed-foto ed-cuadrar">
+				<span aria-hidden="true">🎯</span> Cuadrar las fotos de cada uno
+			</button>
 			<label class="ec-campo">
 				<span class="ec-etiqueta">Nombre del dúo <span class="ec-cuenta" data-ed-cuenta="nombre"></span></span>
 				<input name="nombre" maxlength={maxNombre} autocomplete="off" />
@@ -119,6 +123,31 @@ const textos = [
 	</form>
 </dialog>
 
+<!-- Cuadrar las fotos de siempre: se elige la de uno, se arrastra y se acerca -->
+<dialog data-cuadrar-duo class="encuadre" aria-labelledby="cuadrar-duo-titulo">
+	<div class="encuadre-caja">
+		<p id="cuadrar-duo-titulo" class="encuadre-titulo">Cuadrad vuestras fotos</p>
+		<div class="cd-quien" role="group" aria-label="Qué foto mover">
+			<button type="button" data-cd-quien="0" aria-pressed="true"></button>
+			<button type="button" data-cd-quien="1" aria-pressed="false"></button>
+		</div>
+		<div data-cd-mesa class="encuadre-mesa" tabindex="0" aria-describedby="cuadrar-duo-pista">
+			<CartaDoble />
+		</div>
+		<p id="cuadrar-duo-pista" class="encuadre-pista">Toca una mitad y arrástrala para moverla. Usa la barra para acercarla.</p>
+		<label class="encuadre-zoom">
+			<span aria-hidden="true">−</span>
+			<input data-cd-zoom type="range" min="1" max="3" step="0.01" value="1" aria-label="Acercar la foto" />
+			<span aria-hidden="true">+</span>
+		</label>
+		<button type="button" data-cd-centrar class="ed-enlace">Dejarla como venía</button>
+		<div class="encuadre-botones">
+			<button type="button" data-cd-cancelar class="encuadre-cancelar">Cancelar</button>
+			<button type="button" data-cd-listo class="encuadre-usar">Listo</button>
+		</div>
+	</div>
+</dialog>
+
 <!-- Al otro le llega el cambio: la carta tal y como quedaría, y aceptar o rechazar -->
 <dialog data-revisar-duo class="revisar-duo" aria-labelledby="revisar-duo-titulo">
 	<p class="rd-ante">Vuestra carta dúo</p>
@@ -162,8 +191,47 @@ const textos = [
 		text-decoration: underline;
 		text-underline-offset: 3px;
 	}
-	.ed-enlace[hidden] {
+	.ed-enlace[hidden],
+	.ed-cuadrar[hidden] {
 		display: none;
+	}
+	.ed-cuadrar {
+		width: 100%;
+		margin-top: 0.5rem;
+	}
+	.cd-quien {
+		display: grid;
+		width: 100%;
+		grid-template-columns: 1fr 1fr;
+		padding: 0.25rem;
+		border-radius: 9999px;
+		background: #f0f0f0;
+	}
+	.cd-quien button {
+		min-height: 2.4rem;
+		overflow: hidden;
+		border-radius: 9999px;
+		padding: 0 0.5rem;
+		font-size: 0.85rem;
+		font-weight: 800;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		color: #6b6b6b;
+	}
+	.cd-quien button[aria-pressed='true'] {
+		background: #fff;
+		color: #e3350d;
+		box-shadow: 0 1px 4px rgb(0 0 0 / 0.15);
+	}
+	/* La mitad que se mueve, marcada */
+	[data-cd-mesa] .doble {
+		pointer-events: none;
+	}
+	[data-cd-mesa] .mitad img {
+		transition: filter 0.2s;
+	}
+	[data-cd-mesa] .mitad:not([data-cd-elegida]) img {
+		filter: brightness(0.45) saturate(0.6);
 	}
 
 	.revisar-duo {

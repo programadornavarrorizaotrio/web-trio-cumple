@@ -1,6 +1,6 @@
 // Rellena EditarDuo.astro: el editor de la carta dúo (lo que se cambia se ve ya en la carta pequeña y, al
 // enviarlo, se le propone al otro) y la revisión del otro (aceptar o rechazar).
-import { datosDoble, LIMITES_DUO, pintarDoble, type DuoElegida } from './cartaDoble';
+import { datosDoble, enOrden, LIMITES_DUO, pintarDoble, ZOOM_MITAD, type DuoElegida, type EncuadreMitad, type Personal } from './cartaDoble';
 import { errorCartaDuo, proponerCartaDuo, responderCartaDuo, type CartaDuo, type Propuesta } from './duos';
 import { encuadrar } from './encuadre';
 import type { TipoCarta } from './tiposCarta';
@@ -76,6 +76,7 @@ export function editarDuo({ uno, otro, total, actual, para }: Opciones): Promise
 		}
 		$('foto-texto').textContent = fotoAhora() ? 'Cambiar la foto de los dos' : 'Poner una foto de los dos';
 		quitarFoto.hidden = !fotoAhora();
+		$('cuadrar').hidden = Boolean(fotoAhora());
 		pintarDoble(vista, uno, otro, total, { foto: fotoAhora(), nombre: nombre.trim() || null, datos });
 	}
 
@@ -178,6 +179,19 @@ export function editarDuo({ uno, otro, total, actual, para }: Opciones): Promise
 			},
 			{ signal },
 		);
+		// Sin foto de los dos: cada uno cuadra la suya
+		$('cuadrar').addEventListener(
+			'click',
+			async () => {
+				const encuadres = await cuadrarFotos({ uno, otro, total, personal: { foto: null, nombre: nombre.trim() || null, datos }, actuales: datos.encuadres });
+				if (encuadres === undefined) return;
+				if (encuadres) datos.encuadres = encuadres;
+				else delete datos.encuadres;
+				aviso.textContent = '';
+				pintar();
+			},
+			{ signal },
+		);
 		// La de siempre: todo como venía (hay que enviarlo igualmente)
 		$('original').addEventListener(
 			'click',
@@ -227,6 +241,124 @@ export function editarDuo({ uno, otro, total, actual, para }: Opciones): Promise
 			},
 			{ once: true },
 		);
+	});
+}
+
+const SIN_ENCUADRE: EncuadreMitad = [50, 50, 1];
+const limitar = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+const redondear = (e: EncuadreMitad): EncuadreMitad => [Math.round(e[0] * 10) / 10, Math.round(e[1] * 10) / 10, Math.round(e[2] * 100) / 100];
+
+/**
+ * Cuadrar la foto de siempre de cada uno en su mitad de la carta dúo. Devuelve los dos encuadres, null si los deja
+ * como venían o undefined si cancela.
+ */
+function cuadrarFotos({ uno, otro, total, personal, actuales }: { uno: Cromo; otro: Cromo; total: number; personal: Personal; actuales?: [EncuadreMitad, EncuadreMitad] }): Promise<[EncuadreMitad, EncuadreMitad] | null | undefined> {
+	const dialogo = document.querySelector<HTMLDialogElement>('[data-cuadrar-duo]')!;
+	const $ = <T extends HTMLElement = HTMLElement>(nombre: string) => dialogo.querySelector<T>(`[data-cd-${nombre}]`)!;
+	const mesa = $('mesa');
+	const doble = mesa.querySelector<HTMLElement>('[data-doble]')!;
+	const zoom = $<HTMLInputElement>('zoom');
+	const quienes = dialogo.querySelectorAll<HTMLButtonElement>('[data-cd-quien]');
+	const dos = enOrden(uno, otro);
+	const encuadres: [EncuadreMitad, EncuadreMitad] = [[...(actuales?.[0] ?? SIN_ENCUADRE)], [...(actuales?.[1] ?? SIN_ENCUADRE)]] as [EncuadreMitad, EncuadreMitad];
+	let elegida = 0;
+	quienes.forEach((b, i) => (b.textContent = `Foto de ${dos[i].apodo}`));
+
+	const mitades = () => doble.querySelectorAll<HTMLElement>('.mitad');
+	function pintar() {
+		pintarDoble(doble, uno, otro, total, { ...personal, foto: null, datos: { ...personal.datos, encuadres } });
+		mitades().forEach((m, i) => m.toggleAttribute('data-cd-elegida', i === elegida));
+		quienes.forEach((b, i) => b.setAttribute('aria-pressed', String(i === elegida)));
+		zoom.value = String(encuadres[elegida][2]);
+	}
+	function elegir(i: number) {
+		elegida = i;
+		pintar();
+	}
+	/** Arrastrar `dx`, `dy` píxeles: el punto del centro se mueve al revés, más despacio cuanto más cerca */
+	function mover(dx: number, dy: number) {
+		const m = mitades()[elegida];
+		const e = encuadres[elegida];
+		e[0] = limitar(e[0] - (dx / m.clientWidth) * 100 / e[2], 0, 100);
+		e[1] = limitar(e[1] - (dy / m.clientHeight) * 100 / e[2], 0, 100);
+		pintar();
+	}
+
+	return new Promise((resolver) => {
+		const ac = new AbortController();
+		const { signal } = ac;
+		let resultado: [EncuadreMitad, EncuadreMitad] | null | undefined = undefined;
+		let antes: { x: number; y: number } | null = null;
+		mesa.addEventListener(
+			'pointerdown',
+			(ev) => {
+				// La mitad que se toca es la que se mueve
+				const r = mesa.getBoundingClientRect();
+				const i = ev.clientX - r.left < r.width / 2 ? 0 : 1;
+				if (i !== elegida) elegir(i);
+				mesa.setPointerCapture(ev.pointerId);
+				antes = { x: ev.clientX, y: ev.clientY };
+			},
+			{ signal },
+		);
+		mesa.addEventListener(
+			'pointermove',
+			(ev) => {
+				if (!antes) return;
+				mover(ev.clientX - antes.x, ev.clientY - antes.y);
+				antes = { x: ev.clientX, y: ev.clientY };
+			},
+			{ signal },
+		);
+		for (const fin of ['pointerup', 'pointercancel'] as const) mesa.addEventListener(fin, () => (antes = null), { signal });
+		mesa.addEventListener(
+			'keydown',
+			(ev) => {
+				const paso: Record<string, [number, number]> = { ArrowLeft: [12, 0], ArrowRight: [-12, 0], ArrowUp: [0, 12], ArrowDown: [0, -12] };
+				if (!paso[ev.key]) return;
+				ev.preventDefault();
+				mover(...paso[ev.key]);
+			},
+			{ signal },
+		);
+		zoom.addEventListener(
+			'input',
+			() => {
+				encuadres[elegida][2] = limitar(Number(zoom.value), 1, ZOOM_MITAD);
+				pintar();
+			},
+			{ signal },
+		);
+		quienes.forEach((b, i) => b.addEventListener('click', () => elegir(i), { signal }));
+		$('centrar').addEventListener(
+			'click',
+			() => {
+				encuadres[elegida] = [...SIN_ENCUADRE];
+				pintar();
+			},
+			{ signal },
+		);
+		$('cancelar').addEventListener('click', () => dialogo.close(), { signal });
+		$('listo').addEventListener(
+			'click',
+			() => {
+				const limpios = encuadres.map(redondear) as [EncuadreMitad, EncuadreMitad];
+				resultado = limpios.every((e) => e.join() === SIN_ENCUADRE.join()) ? null : limpios;
+				dialogo.close();
+			},
+			{ signal },
+		);
+		dialogo.addEventListener(
+			'close',
+			() => {
+				ac.abort();
+				resolver(resultado);
+			},
+			{ once: true },
+		);
+		dialogo.showModal();
+		pintar();
+		mesa.focus();
 	});
 }
 
