@@ -215,8 +215,8 @@ function chibisCambiados() {
 
 // ── Tuenti: el sorteo de Clodgi (Fotos) ──
 // Clodgi (un invitado de verdad) ha publicado un estado: «like o respuesta y te doy una pegatina» (lo pone
-// …_inocentadas.sql). Hoy se le añade un «Me gusta», sube arriba de Novedades y, al darle a Me gusta o a Comentar,
-// Clodgi contesta: ¡inocente! Responder sigue funcionando de verdad. Sin base de datos (pruebas), uno de ejemplo.
+// …_inocentadas.sql). Hoy se le añade un «Me gusta», va fijado arriba de Novedades (lo ordena Fotos.astro) y, al
+// darle a Me gusta o a Comentar, Clodgi contesta: ¡inocente! Responder sigue funcionando de verdad. Sin base de datos (pruebas), uno de ejemplo.
 export const SORTEO_CLODGI = '🎁 SORTEO:';
 function sorteoDeClodgi() {
 	const muro = document.querySelector<HTMLElement>('[data-muro]');
