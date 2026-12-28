@@ -173,10 +173,15 @@ export async function premio67(): Promise<boolean> {
 	return true;
 }
 
-/** Hoy es el día de los Inocentes: el 28 y, alargado, el 29 de diciembre, en Madrid (igual que privado.es_inocentes) */
+/**
+ * Es el día de los Inocentes: desde el 28 de diciembre a las 0:00 hasta el 29 a las 17:00, en Madrid; 24 horas
+ * desde que salieron las inocentadas (igual que privado.es_inocentes). Diciembre en Madrid es UTC+1.
+ */
+const INOCENTES_DESDE = Date.parse('2026-12-28T00:00:00+01:00');
+const INOCENTES_HASTA = Date.parse('2026-12-29T17:00:00+01:00');
 export function esInocentes(): boolean {
-	const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-	return hoy === '2026-12-28' || hoy === '2026-12-29';
+	const ahora = Date.now();
+	return ahora >= INOCENTES_DESDE && ahora < INOCENTES_HASTA;
 }
 
 /**
