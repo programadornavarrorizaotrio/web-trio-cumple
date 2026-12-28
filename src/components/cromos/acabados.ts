@@ -2,7 +2,7 @@
 // cada invitado elige la que luce en el álbum. Los estilos, en acabados.css; la base, en …_acabados.sql.
 import { rpcConClave, usaBD } from '../../lib/rpc';
 
-export type AcabadoId = 'dorado' | 'holo' | 'arcoiris' | 'challenger' | 'empapado' | 'n67' | 'fantasma' | 'ahumado' | 'vomitado' | 'registro67' | 'vinilo' | 'dados' | 'flash' | 'ludopata' | 'cotilla' | 'navidad' | 'romantico' | 'n6767';
+export type AcabadoId = 'dorado' | 'holo' | 'arcoiris' | 'challenger' | 'empapado' | 'n67' | 'fantasma' | 'ahumado' | 'vomitado' | 'registro67' | 'vinilo' | 'dados' | 'flash' | 'ludopata' | 'cotilla' | 'navidad' | 'romantico' | 'n6767' | 'ex';
 
 export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	dorado: { titulo: 'Dorada', logro: 'Por llegar a Oro en la liga.' },
@@ -23,6 +23,7 @@ export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	navidad: { titulo: 'Navidad', logro: 'Por pasarte por la web el día de Navidad. Regalo de Papá Noel: solo la tienen los que entraron el 25.' },
 	romantico: { titulo: 'Romántica', logro: 'Por tener dúo en el álbum. Que dure más que la fiesta.' },
 	n6767: { titulo: '6767', logro: 'Por poner algún 67 en Tuenti cuando entre todos llegasteis a 6.767. Esto ya es historia.' },
+	ex: { titulo: 'EX EX EX EX EX', logro: 'Por creerte que te había tocado la carta EX el día de los Inocentes. 🐟' },
 };
 
 /** Una casilla de la colección: o se sabe cuál es, o es un easter egg sin descubrir */
@@ -169,5 +170,21 @@ export async function premio67(): Promise<boolean> {
 	if (usaBD()) return rpcConClave<boolean>('premio_67');
 	if (localStorage.getItem('trio-demo-67') !== '1') return false;
 	darDemo('registro67');
+	return true;
+}
+
+/** Hoy es el día de los Inocentes (28 de diciembre, en Madrid) */
+export function esInocentes(): boolean {
+	return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', month: '2-digit', day: '2-digit' }).format(new Date()) === '12-28';
+}
+
+/**
+ * RPC `inocentada(clave)`: la «carta EX» del día de los Inocentes (la fecha la comprueba la base). La base le da la
+ * versión «EX EX EX EX EX», ya vista y puesta. Devuelve si es la primera vez. Sin base de datos, solo si hoy es 28.
+ */
+export async function inocentada(): Promise<boolean> {
+	if (usaBD()) return rpcConClave<boolean>('inocentada');
+	if (!esInocentes() || !darDemo('ex')) return false;
+	guardarDemo({ ...leerDemo(), vistos: [...leerDemo().vistos, 'ex'], puesto: 'ex' });
 	return true;
 }

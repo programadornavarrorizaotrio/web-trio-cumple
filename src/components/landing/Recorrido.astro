@@ -1129,6 +1129,47 @@ const luciernagas = [
 			ocupado = false;
 		}
 
+		// Inocentada (28 de diciembre, inocentadas.ts): la primera vez que la van a tirar, se tambalea, resbala… y en
+		// el último momento se agarra al nenúfar y vuelve de un salto. No cuenta como caída.
+		async function noCaer() {
+			ocupado = true;
+			decir('¡NOOOO…!');
+			if (quieto) await espera(1200);
+			else await noCaerAnimado();
+			decir('🐟 ¡Inocente! Hoy no me caigo al agua. Es 28 de diciembre.', 5000);
+			const { pillada, saltaPez } = await import('../cromos/inocentadas');
+			saltaPez(ranaEl);
+			void pillada('nenufar');
+			ocupado = false;
+		}
+		async function noCaerAnimado() {
+			hoja.animate(
+				[
+					{ transform: 'rotate(0)' },
+					{ transform: 'rotate(14deg) translateY(4px)', offset: 0.3 },
+					{ transform: 'rotate(-6deg)', offset: 0.7 },
+					{ transform: 'rotate(0)' },
+				],
+				{ duration: 1400, easing: 'ease-in-out' },
+			);
+			await ranaEl.animate(
+				[
+					{ transform: 'translate(0, 0) rotate(0)', offset: 0 },
+					{ transform: 'translate(-0.4rem, -0.5rem) rotate(-14deg)', offset: 0.15 },
+					{ transform: 'translate(-2.6rem, 0.6rem) rotate(-58deg)', offset: 0.35 },
+					// Ahí se queda, colgando, temblando…
+					{ transform: 'translate(-2.7rem, 0.8rem) rotate(-62deg)', offset: 0.45 },
+					{ transform: 'translate(-2.5rem, 0.6rem) rotate(-56deg)', offset: 0.55 },
+					{ transform: 'translate(-2.7rem, 0.8rem) rotate(-62deg)', offset: 0.62 },
+					// …y de un salto, otra vez arriba
+					{ transform: 'translate(0, -4rem) rotate(10deg) scale(0.95, 1.07)', offset: 0.85 },
+					{ transform: 'translate(0, 0) scale(1.12, 0.86)', offset: 0.95 },
+					{ transform: 'translate(0, 0)', offset: 1 },
+				],
+				{ duration: 2200, easing: 'ease-in-out' },
+			).finished;
+		}
+
 		function tocar() {
 			if (ocupado) return;
 			const r = rondas[Math.min(ronda, rondas.length - 1)];
@@ -1143,6 +1184,10 @@ const luciernagas = [
 				return;
 			}
 			toques = 0;
+			if (inocentadaPendiente('nenufar')) {
+				void noCaer();
+				return;
+			}
 			ronda++;
 			const tercera = ronda === CAIDAS_EMPAPADO;
 			// Secreto: seguir tirándola después de la carta «Empapada», hasta seis veces, da la pegatina «Pesado»
@@ -1168,6 +1213,7 @@ const luciernagas = [
 	// vez que la sección 3 vuelve a verse (por si ha confirmado más abajo, en la sección de asistencia).
 	import { obtenerAsistencia } from '../rsvp/datos';
 	import { esNavidad, tocarNenufar } from '../cromos/acabados';
+	import { pendiente as inocentadaPendiente } from '../cromos/inocentadas';
 	import { ganarPegatina } from '../cromos/pegatinas';
 	import { mostrarPegatinaNueva } from '../cromos/cartaNueva';
 
