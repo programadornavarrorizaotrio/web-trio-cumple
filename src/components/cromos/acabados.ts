@@ -24,7 +24,7 @@ export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	romantico: { titulo: 'Romántica', logro: 'Por tener dúo en el álbum. Que dure más que la fiesta.' },
 	n6767: { titulo: '6767', logro: 'Por poner algún 67 en Tuenti cuando entre todos llegasteis a 6.767. Esto ya es historia.' },
 	ex: { titulo: 'EX EX EX EX EX', logro: 'Por creerte que te había tocado la carta EX el día de los Inocentes. 🐟' },
-	'ano-nuevo': { titulo: 'Año de la mosca', logro: 'Por encontrar las 12 moscas de Año Nuevo. Enrique no come uvas: es una rana. Ahora te siguen a todas partes. 🪰' },
+	'ano-nuevo': { titulo: 'Brindis 20267', logro: 'Por brindar 67 veces con Enrique el día de Año Nuevo. Six seven veces chin-chin: ¿cómo va esa cabeza? 🥂' },
 };
 
 /** Una casilla de la colección: o se sabe cuál es, o es un easter egg sin descubrir */

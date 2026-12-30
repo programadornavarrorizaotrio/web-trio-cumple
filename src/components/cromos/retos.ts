@@ -7,15 +7,16 @@ import { EXIGIR_REGISTRO, leerSesion } from '../registro/sesion';
 import type { AcabadoId } from './acabados';
 import type { PegatinaId } from './pegatinas';
 
-export type RetoId = 'moscas';
+export type RetoId = 'moscas' | 'brindis';
 
 interface Reto {
 	/** Desde y hasta cuándo cuenta (hora de Madrid) */
 	desde: string;
 	hasta: string;
 	piezas: readonly string[];
-	pegatina: PegatinaId;
-	acabado: AcabadoId;
+	/** El premio por completarlo: una pegatina, una carta o las dos */
+	pegatina: PegatinaId | null;
+	acabado: AcabadoId | null;
 	/** `?<probar>` lo activa cualquier día en local y en las previews */
 	probar: string;
 }
@@ -23,10 +24,19 @@ interface Reto {
 export const RETOS: Record<RetoId, Reto> = {
 	// Año Nuevo: 12 moscas escondidas por la web (dónde, en anoNuevo.ts)
 	moscas: {
-		desde: '2027-01-01T00:00:00+01:00',
-		hasta: '2027-01-02T00:00:00+01:00',
+		desde: '2026-12-31T22:00:00+01:00',
+		hasta: '2027-01-02T12:00:00+01:00',
 		piezas: ['inicio-1', 'inicio-2', 'inicio-3', 'participantes-1', 'participantes-2', 'estanco-1', 'estanco-2', 'canciones-1', 'canciones-2', 'juegos-1', 'fotos-1', 'fotos-2'],
 		pegatina: 'doce-moscas',
+		acabado: null,
+		probar: 'anonuevo',
+	},
+	// Año Nuevo: brindar 67 veces con Enrique en Inicio (se cuenta en el móvil; al llegar a 67 se apunta la única pieza)
+	brindis: {
+		desde: '2026-12-31T22:00:00+01:00',
+		hasta: '2027-01-02T12:00:00+01:00',
+		piezas: ['67'],
+		pegatina: null,
 		acabado: 'ano-nuevo',
 		probar: 'anonuevo',
 	},
@@ -90,8 +100,9 @@ export async function pillar(reto: RetoId, pieza: string): Promise<{ hechas: str
 			premio = r.premio;
 		} else if (completo(reto, lista)) {
 			const [pegatinas, acabados] = await Promise.all([import('./pegatinas'), import('./acabados')]);
-			const pegatina = pegatinas.darDemo(RETOS[reto].pegatina, true);
-			const carta = acabados.darDemo(RETOS[reto].acabado, true);
+			const { pegatina: p, acabado: a } = RETOS[reto];
+			const pegatina = p ? pegatinas.darDemo(p, true) : false;
+			const carta = a ? acabados.darDemo(a, true) : false;
 			premio = pegatina || carta;
 		}
 	} catch {

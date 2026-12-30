@@ -1,9 +1,10 @@
 ---
-// Año Nuevo (1 de enero de 2027): Enrique no come uvas (es una rana): en Nochevieja se come 12 moscas escondidas por la web (anoNuevo.ts,
+// Año Nuevo (del 31 de diciembre de 2026 a las 22:00 al 2 de enero de 2027 a las 12:00): Enrique no come uvas (es una rana): en Nochevieja se come 12 moscas escondidas por la web (anoNuevo.ts,
 // con retos.ts y …_retos_ano_nuevo.sql). Este diálogo tiene dos momentos: la bienvenida, la primera vez que entra
 // ese día (y el aviso de que hoy se abren los juegos), y la celebración al comerse la última: cuenta atrás con
-// campanadas, «¡Feliz 2027!», fuegos y el premio (la carta «Año Nuevo» y la pegatina «12 moscas»). El resto del año
-// no hace nada.
+// campanadas, «¡Feliz 2027!», fuegos y el premio (la pegatina «Mosca fiestera»). En Inicio, el cartel del six seven
+// con Enrique de fiesta: brindar 67 veces con él da la carta «Brindis 20267» (reto «brindis»). El resto del año no
+// hace nada.
 import { getImage } from 'astro:assets';
 import '../cromos/acabados.css';
 import saluda from '../../assets/mascota/saluda.png';
@@ -30,8 +31,8 @@ const fiesta = (await getImage({ src: fiestero, width: 360, format: 'webp' })).s
 				por campanada, y este año se le han escapado todas por la web: pequeñitas y posadas donde menos te lo
 				esperas. Tócalas y Enrique se las zampa.
 			</p>
-			<p class="an-texto an-pequeno">Con las 12, una carta y una pegatina que solo se consiguen hoy.</p>
-			<p class="an-juegos">🎮 Y hoy se abren los <b>juegos</b>: ya puedes jugar a la liga.</p>
+			<p class="an-texto an-pequeno">Con las 12, una pegatina que solo se consigue hoy.</p>
+			<p data-an-juegos class="an-juegos">🎮 Y hoy se abren los <b>juegos</b>: ya puedes jugar a la liga.</p>
 			<div class="an-botones">
 				<button type="button" data-an-cerrar class="an-boton">¡A por las moscas! 🪰</button>
 				<a href="/juegos" data-an-a-juegos class="an-boton an-boton-sec">Ir a los juegos</a>
@@ -45,16 +46,15 @@ const fiesta = (await getImage({ src: fiestero, width: 360, format: 'webp' })).s
 			<div data-an-premio hidden>
 				<h2 class="an-titulo an-feliz">¡Feliz 2027!</h2>
 				<div class="an-premios">
-					<span class="an-premio-carta cn-muestra cromo mini" data-acabado="ano-nuevo"><span class="cn-cara muestra-foto">🐸</span></span>
 					<span data-an-pegatina class="an-premio-pegatina"></span>
 				</div>
 				<p class="an-texto">
-					Enrique se ha comido las 12 y dice que le traerán suerte todo el año. Para ti, la carta{' '}
-					<strong class="an-oro">Año de la mosca</strong> y la pegatina <strong class="an-oro">Mosca fiestera</strong>.
+					Enrique se ha comido las 12 y dice que le traerán suerte todo el año. Para ti, la pegatina{' '}
+					<strong class="an-oro">Mosca fiestera</strong>.
 				</p>
-				<p class="an-texto an-pequeno">Ya están en tu colección: póntelas en Participantes.</p>
+				<p class="an-texto an-pequeno">Ya está en tu colección: póntela en Participantes.</p>
 				<div class="an-botones">
-					<a href="/participantes" data-an-ver class="an-boton">Ver mi carta</a>
+					<a href="/participantes" data-an-ver class="an-boton">Ver mis pegatinas</a>
 					<button type="button" data-an-cerrar class="an-boton an-boton-sec">Cerrar</button>
 				</div>
 			</div>
@@ -200,11 +200,8 @@ const fiesta = (await getImage({ src: fiestero, width: 360, format: 'webp' })).s
 		justify-content: center;
 		gap: 1.25rem;
 	}
-	.an-premio-carta {
-		width: 6.5rem;
-	}
 	.an-premio-pegatina {
-		width: 5.5rem;
+		width: 7.5rem;
 		animation: an-golpe 0.8s 0.3s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 	}
 	.an-premio-pegatina :global(svg) {
@@ -640,6 +637,8 @@ const fiesta = (await getImage({ src: fiestero, width: 360, format: 'webp' })).s
 
 <script>
 	import { campanada, hayMoscas, montarAnoNuevo, moscasCompletas } from './anoNuevo';
+	import { activo, pillar } from './retos';
+	import { ABREN } from '../juegos/apertura';
 	import { dibujoPegatina } from './pegatinas';
 	import { leerSesion } from '../registro/sesion';
 
@@ -694,6 +693,11 @@ const fiesta = (await getImage({ src: fiestero, width: 360, format: 'webp' })).s
 		hola.apuntar();
 		// En Juegos ya está: no hace falta el enlace
 		$('[data-an-a-juegos]').hidden = location.pathname.startsWith('/juegos');
+		// En Nochevieja (antes de las 12) aún no están abiertos
+		if (Date.now() < Date.parse(ABREN)) {
+			$('[data-an-juegos]').innerHTML = '🎮 Y a las <b>12 de la noche</b> se abren los <b>juegos</b>: la liga empieza con el año.';
+			$('[data-an-a-juegos]').hidden = true;
+		}
 		fuegos(['✨', '⭐', '🪰'], 24);
 		dialogo.showModal();
 	}
@@ -750,16 +754,40 @@ const fiesta = (await getImage({ src: fiestero, width: 360, format: 'webp' })).s
 				<button type="button" data-an-brindar class="an-brindis-enrique" aria-label="Brindar con Enrique">
 					<img src="${dialogo.dataset.fiesta}" alt="" width="180" height="240">
 				</button>
-				<p class="an-brindis-pista">Toca a Enrique para brindar 🥂</p>
+				<p data-an-brindis-pista class="an-brindis-pista">Toca a Enrique para brindar 🥂</p>
 			</div>`;
 		main.prepend(cartel);
 		const boton = cartel.querySelector<HTMLButtonElement>('[data-an-brindar]')!;
 		const dice = cartel.querySelector<HTMLElement>('[data-an-brindis-dice]')!;
+		const pista = cartel.querySelector<HTMLElement>('[data-an-brindis-pista]')!;
+		// Los brindis se cuentan en el móvil; con 67, la carta «Brindis 20267» (reto «brindis»)
+		const claveBrindis = `trio-anonuevo-brindis:${leerSesion()?.id ?? 'demo'}`;
+		let brindis = 0;
+		try {
+			brindis = Number(localStorage.getItem(claveBrindis)) || 0;
+		} catch {
+			// Sin almacenamiento: empieza de cero
+		}
+		const contar = () => {
+			if (!brindis) return;
+			pista.textContent = `🥂 ${brindis}`;
+		};
+		contar();
 		let vez = 0;
 		boton.addEventListener('click', () => {
 			chinChin();
 			navigator.vibrate?.([20, 60, 20]);
-			dice.textContent = BRINDIS[vez++ % BRINDIS.length];
+			if (activo('brindis')) {
+				brindis++;
+				try {
+					localStorage.setItem(claveBrindis, String(brindis));
+				} catch {
+					// Nada
+				}
+				contar();
+			}
+			dice.textContent = brindis === 6 ? 'Six…' : brindis === 7 ? '…seven! 🫴🫴' : brindis === 67 ? '¡67 BRINDIS! SIX SEVEN 🫴🫴🥂' : BRINDIS[vez++ % BRINDIS.length];
+			if (brindis === 67) void premioBrindis();
 			dice.classList.remove('sale');
 			boton.classList.remove('brinda');
 			void boton.offsetWidth;
@@ -769,6 +797,18 @@ const fiesta = (await getImage({ src: fiestero, width: 360, format: 'webp' })).s
 			const r = boton.getBoundingClientRect();
 			confeti(r.left + r.width * 0.18, r.top + r.height * 0.12);
 		});
+	}
+
+	/** 67 brindis: fiesta y la carta «Brindis 20267» */
+	async function premioBrindis() {
+		campanada();
+		campanada(0.35);
+		navigator.vibrate?.([100, 60, 100, 60, 300]);
+		const { premio } = await pillar('brindis', '67');
+		if (!premio) return;
+		await new Promise((r) => setTimeout(r, 1200));
+		const { mostrarCartaNueva } = await import('./cartaNueva');
+		mostrarCartaNueva('ano-nuevo');
 	}
 
 	/** Lo que dice Enrique al brindar, por turnos */

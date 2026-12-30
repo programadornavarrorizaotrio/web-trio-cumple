@@ -13,6 +13,7 @@ import cuerpo67 from '../../assets/mascota/perjudicado.png';
 import caraNavidad from '../../assets/enriquia/avatar-navidad.png';
 import cara67Navidad from '../../assets/enriquia/avatar-perjudicado-navidad.png';
 import caraResaca from '../../assets/enriquia/avatar-resaca.png';
+import caraFiesta from '../../assets/enriquia/avatar-fiesta.png';
 import cuerpo67Navidad from '../../assets/mascota/perjudicado-navidad.png';
 import './enriquia.css';
 import Sugerencias from '../common/Sugerencias.astro';
@@ -23,7 +24,9 @@ const perjudicado = (await getImage({ src: cuerpo67, width: 440, format: 'webp' 
 const avatarNavidad = (await getImage({ src: caraNavidad, width: 128, height: 128, format: 'webp' })).src;
 const avatar67Navidad = (await getImage({ src: cara67Navidad, width: 128, height: 128, format: 'webp' })).src;
 const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, format: 'webp' })).src;
-// Año Nuevo: el 1 de enero está de resaca (gafas «20267», bolsa de hielo y la copa vacía)
+// Año Nuevo (31 de diciembre a las 22:00 – 2 de enero a las 12:00): de fiesta hasta las 9 del 1 de enero (gafas «20267», gorro, matasuegras y cava) y luego de resaca (bolsa
+// de hielo y la copa vacía)
+const avatarFiesta = (await getImage({ src: caraFiesta, width: 128, height: 128, format: 'webp' })).src;
 const avatarResaca = (await getImage({ src: caraResaca, width: 128, height: 128, format: 'webp' })).src;
 ---
 
@@ -39,6 +42,7 @@ const avatarResaca = (await getImage({ src: caraResaca, width: 128, height: 128,
 	data-avatar-navidad={avatarNavidad}
 	data-avatar-malo-navidad={avatar67Navidad}
 	data-perjudicado-navidad={perjudicadoNavidad}
+	data-avatar-fiesta={avatarFiesta}
 	data-avatar-resaca={avatarResaca}
 >
 	<p class="eq-gancho" data-eq-gancho hidden>
@@ -121,8 +125,8 @@ const avatarResaca = (await getImage({ src: caraResaca, width: 128, height: 128,
 		CONFESION,
 	} from './respuestas';
 	import { pendiente as inocentadaPendiente, pillada as inocentadaPillada } from '../cromos/inocentadas';
-	import { hayMoscas, pistaMoscas } from '../cromos/anoNuevo';
-	import { BIENVENIDA_RESACA, conResaca, PENSANDO_RESACA } from './resaca';
+	import { modoEnrique, pistaMoscas } from '../cromos/anoNuevo';
+	import { BIENVENIDA_FIESTA, BIENVENIDA_RESACA, conResaca, deFiesta, PENSANDO_FIESTA, PENSANDO_RESACA } from './resaca';
 	import { enviarSugerencia, GANADA_BUZON } from '../common/sugerencias';
 	import { rachaGuardada, rachaPerdidaAvisada } from '../cromos/racha';
 
@@ -133,9 +137,12 @@ const avatarResaca = (await getImage({ src: caraResaca, width: 128, height: 128,
 		const $ = <T extends HTMLElement = HTMLElement>(sel: string) => raiz.querySelector<T>(sel)!;
 		// En Navidad va de Papá Noel, y en el modo six seven, de Papá Noel perjudicado
 		const navidad = esNavidad();
-		// El 1 de enero, de resaca: otra cara, piensa y escribe más despacio y bosteza (resaca.ts)
-		const resaca = hayMoscas();
-		const AVATAR = resaca ? raiz.dataset.avatarResaca! : navidad ? raiz.dataset.avatarNavidad! : raiz.dataset.avatar!;
+		// En Año Nuevo, de fiesta hasta las 9 del 1 de enero (otra cara, grita y celebra) y luego de resaca (otra cara, piensa y escribe
+		// más despacio y bosteza): resaca.ts
+		const anoNuevo = modoEnrique();
+		const resaca = anoNuevo === 'resaca';
+		const fiesta = anoNuevo === 'fiesta';
+		const AVATAR = resaca ? raiz.dataset.avatarResaca! : fiesta ? raiz.dataset.avatarFiesta! : navidad ? raiz.dataset.avatarNavidad! : raiz.dataset.avatar!;
 		const AVATAR_67 = navidad ? raiz.dataset.avatarMaloNavidad! : raiz.dataset.avatarMalo!;
 		const PERJUDICADO = navidad ? raiz.dataset.perjudicadoNavidad! : raiz.dataset.perjudicado!;
 		let avatar = AVATAR;
@@ -309,7 +316,7 @@ const avatarResaca = (await getImage({ src: caraResaca, width: 128, height: 128,
 		) {
 			bloquear(true);
 			sugerencias.replaceChildren();
-			texto = personalizar(resaca && !modo67 ? conResaca(texto) : texto);
+			texto = personalizar(modo67 ? texto : resaca ? conResaca(texto) : fiesta ? deFiesta(texto) : texto);
 
 			const { li, p } = burbuja('ia');
 			li.classList.add('pensando');
@@ -317,7 +324,7 @@ const avatarResaca = (await getImage({ src: caraResaca, width: 128, height: 128,
 			frase.className = 'eq-pensando';
 			frase.innerHTML = '<i></i><i></i><i></i> ';
 			const rotulo = document.createElement('span');
-			const pensando = modo67 ? PENSANDO_MALO : resaca ? PENSANDO_RESACA : PENSANDO;
+			const pensando = modo67 ? PENSANDO_MALO : resaca ? PENSANDO_RESACA : fiesta ? PENSANDO_FIESTA : PENSANDO;
 			rotulo.textContent = alAzar(pensando);
 			frase.append(rotulo);
 			p.append(frase);
@@ -359,6 +366,7 @@ const avatarResaca = (await getImage({ src: caraResaca, width: 128, height: 128,
 		let racha = 0;
 		const estado = $('.eq-estado');
 		if (resaca) estado.innerHTML = '<span class="eq-luz" aria-hidden="true"></span> De resaca · enriquIA-20267 Lite';
+		if (fiesta) estado.innerHTML = '<span class="eq-luz" aria-hidden="true"></span> De fiesta · enriquIA-20267 Party';
 		const ESTADO_NORMAL = estado.innerHTML;
 		const ESTADO_MALO = '🫴 MODO SIX SEVEN · enriquIA-6.7 Colocado';
 
@@ -458,7 +466,7 @@ const avatarResaca = (await getImage({ src: caraResaca, width: 128, height: 128,
 			cambiarCara(AVATAR);
 		}
 		if (modo67) ponerModo67();
-		else if (navidad || resaca) cambiarCara(AVATAR);
+		else if (navidad || anoNuevo) cambiarCara(AVATAR);
 
 		let mentiras = 0;
 		const mentidas: string[] = [];
@@ -530,7 +538,7 @@ const avatarResaca = (await getImage({ src: caraResaca, width: 128, height: 128,
 				return;
 			}
 
-			// Año Nuevo (1 de enero): si pregunta por las moscas (o las uvas: no come uvas, es una rana), una pista de dónde quedan
+			// Año Nuevo: si pregunta por las moscas (o las uvas: no come uvas, es una rana), una pista de dónde quedan
 			if (/mosca|uva|campanada|a[ñn]o nuevo|pista/i.test(texto)) {
 				const pista = pistaMoscas(texto);
 				if (pista) return responder(pista, SUGERENCIAS);
@@ -586,7 +594,7 @@ const avatarResaca = (await getImage({ src: caraResaca, width: 128, height: 128,
 			// Si venía del modo six seven, vuelve a ser normal y se excusa como puede
 			const veniaDeMalo = modo67;
 			quitarModo67();
-			return responder(veniaDeMalo ? alAzar(EXCUSAS) : resaca ? BIENVENIDA_RESACA : BIENVENIDA, SUGERENCIAS, { pulgares: false });
+			return responder(veniaDeMalo ? alAzar(EXCUSAS) : resaca ? BIENVENIDA_RESACA : fiesta ? BIENVENIDA_FIESTA : BIENVENIDA, SUGERENCIAS, { pulgares: false });
 		}
 
 		/**

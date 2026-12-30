@@ -1,6 +1,7 @@
-// Año Nuevo (1 de enero de 2027): Enrique no come uvas (es una rana): se come 12 moscas. Están escondidas por toda la web,
+// Año Nuevo (del 31 de diciembre de 2026 a las 22:00 al 2 de enero de 2027 a las 12:00): Enrique no come uvas (es una rana): se come 12 moscas. Están escondidas por toda la web,
 // pequeñas y posadas encima de cosas (y una, disfrazada de carta en el álbum); al tocar una, Enrique asoma por una esquina, saca la lengua y se la zampa, y suena una campanada. Con
-// las 12, la cuenta atrás, «¡Feliz 2027!» y el premio: la pegatina «Mosca fiestera» y la carta «Año de la mosca».
+// las 12, la cuenta atrás, «¡Feliz 2027!» y el premio: la pegatina «Mosca fiestera». (La carta «Brindis», por brindar
+// 67 veces con Enrique en Inicio: reto «brindis», en AnoNuevo.astro.)
 // Se cuenta con retos.ts (reto «moscas»); los diálogos, en AnoNuevo.astro. Las moscas se ponen encima de la página,
 // sin tocar los componentes de cada sección.
 import { activo, completo, hechas, pendiente, pillar, RETOS } from './retos';
@@ -63,6 +64,28 @@ const reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Hoy hay moscas */
 export const hayMoscas = () => activo(RETO);
+
+// enriquIA en Año Nuevo: de fiesta hasta las 9 de la mañana del 1 de enero y de resaca desde entonces hasta el final. En local y en las previews,
+// `?enrique=fiesta` o `?enrique=resaca` lo eligen (se recuerda en la pestaña; si no, de fiesta).
+const RESACA_DESDE = Date.parse('2027-01-01T09:00:00+01:00');
+const PROBAR_ENRIQUE = 'trio-probar-enrique';
+try {
+	const q = new URLSearchParams(location.search).get('enrique');
+	if (q === 'fiesta' || q === 'resaca') sessionStorage.setItem(PROBAR_ENRIQUE, q);
+} catch {
+	// Nada
+}
+/** Cómo está enriquIA hoy: 'fiesta', 'resaca' o null (el resto del año) */
+export function modoEnrique(): 'fiesta' | 'resaca' | null {
+	if (!hayMoscas()) return null;
+	const ahora = Date.now();
+	if (ahora >= Date.parse(RETOS[RETO].desde) && ahora < Date.parse(RETOS[RETO].hasta)) return ahora < RESACA_DESDE ? 'fiesta' : 'resaca';
+	try {
+		return sessionStorage.getItem(PROBAR_ENRIQUE) === 'resaca' ? 'resaca' : 'fiesta';
+	} catch {
+		return 'fiesta';
+	}
+}
 
 /** Cuántas le quedan */
 const quedan = (lista = hechas(RETO)) => RETOS[RETO].piezas.filter((p) => !lista.includes(p)).length;

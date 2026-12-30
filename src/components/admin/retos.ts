@@ -73,11 +73,15 @@ export function montarRetoAdmin(raiz: HTMLElement, reto: RetoId) {
 		}
 		const empezados = todos.filter((p) => p.hechas.length > 0);
 		const completos = empezados.filter((p) => p.hechas.length >= piezas.length).length;
-		cabecera.textContent = `${empezados.length} han encontrado alguna · ${completos} todas`;
+		// Un reto de una sola pieza (los 67 brindis) es de sí o no: solo quién ha llegado
+		const unaPieza = piezas.length === 1;
+		cabecera.textContent = unaPieza ? `${completos} ${completos === 1 ? 'ha llegado' : 'han llegado'}` : `${empezados.length} han encontrado alguna · ${completos} todas`;
 		lista.replaceChildren(
-			...(empezados.length ? empezados.map(fila) : [el('li', 'py-3 text-center text-sm text-tinta-suave', 'Aún no ha encontrado ninguna nadie.')]),
+			...(empezados.length
+				? empezados.map(fila)
+				: [el('li', 'py-3 text-center text-sm text-tinta-suave', unaPieza ? 'Aún no ha llegado nadie.' : 'Aún no ha encontrado ninguna nadie.')]),
 		);
-		const nada = todos.filter((p) => p.hechas.length === 0);
+		const nada = unaPieza ? [] : todos.filter((p) => p.hechas.length === 0);
 		resto.hidden = nada.length === 0;
 		resto.textContent = nada.length
 			? `Sin ninguna (${nada.length}): ${nada.map((p) => (p.apodo && p.apodo !== p.nombre ? p.apodo : p.nombre)).join(', ')}.`
