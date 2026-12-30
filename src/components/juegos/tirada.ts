@@ -5,8 +5,10 @@
 // Los dados son cubos 3D de CSS vistos desde arriba sobre un tapete. Cada lanzamiento se calcula aquí
 // como una trayectoria (vuelo, tres botes y un último rodar) y se reproduce con la Web Animations API;
 // el giro está calculado para que el dado acabe enseñando arriba justo la cara que ha salido.
-import { MINIJUEGOS, tirarDados, type ResultadoTirada, type Tirada } from './liga';
+import { partidaEncontrada } from './encontrada';
+import { tirarDados, type MinijuegoId, type ResultadoTirada, type Tirada } from './liga';
 import { lanzar } from './partida';
+import { prepararSonidos } from './sonidos-encontrada';
 
 // Casillas (0-8 en una cuadrícula 3×3) que llevan punto en cada cara
 const PUNTOS: Record<number, number[]> = {
@@ -38,6 +40,7 @@ const BOTES = [
 	{ a: 0.56, b: 0.68, desde: 0, arco: 0.1 },
 ];
 const PAUSA_SIN_PRODUCCION = 1400;
+const PAUSA_FICHA = 1100;
 
 const reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esperar = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -225,6 +228,7 @@ export async function abrirTirada(opciones: { tiradaActual: number; tiradasMax: 
 	marco.addEventListener('click', async () => {
 		if (tirando) return;
 		tirando = true;
+		prepararSonidos(); // con este toque el móvil ya deja sonar la partida encontrada
 		let res: ResultadoTirada;
 		try {
 			res = await tirarDados();
@@ -350,7 +354,8 @@ export async function abrirTirada(opciones: { tiradaActual: number; tiradasMax: 
 		}
 		if (cerrado) return;
 		navigator.vibrate?.(res.tipo === 'diablo' ? [80, 40, 80] : 30);
-		res.tipo === 'diablo' ? mostrarDiablo(res.perdidos) : mostrarJuego(res.juego, tiradas[tiradas.length - 1].suma);
+		if (res.tipo === 'diablo') mostrarDiablo(res.perdidos);
+		else void mostrarJuego(res.juego, tiradas[tiradas.length - 1].suma);
 	}
 
 	function boton(texto: string, alPulsar: () => void, secundario = false) {
@@ -360,17 +365,12 @@ export async function abrirTirada(opciones: { tiradaActual: number; tiradasMax: 
 		return b;
 	}
 
-	function mostrarJuego(id: string, numero: number) {
-		const juego = MINIJUEGOS.find((m) => m.id === id)!;
-		escena.classList.add('premio');
-		mensaje.textContent = `¡Con el ${numero} te toca ${juego.titulo}!`;
-		acciones.replaceChildren(
-			boton('Jugar ahora', () => {
-				dialogo.close();
-				void lanzar(juego.id);
-			}),
-			boton('Jugar luego', () => dialogo.close(), true),
-		);
+	// Se deja ver un momento la ficha que ha salido y aparece «¡Partida encontrada!»
+	async function mostrarJuego(id: MinijuegoId, numero: number) {
+		mensaje.textContent = `¡Con el ${numero} te toca…!`;
+		await esperar(PAUSA_FICHA);
+		if (cerrado) return;
+		partidaEncontrada({ dialogo, area, juego: id, numero, alAceptar: () => void lanzar(id) });
 	}
 
 	function mostrarDiablo(perdidos: number) {
