@@ -9,6 +9,7 @@ import fiesta from '../../data/fiesta.json';
 import trio from '../../data/trio.json';
 import { EXIGIR_REGISTRO, invitadoActual } from '../registro/sesion';
 import { rpcConClave, usaBD } from '../../lib/rpc';
+import { ABREN } from './apertura';
 
 // ───────────────────────── Equipos ─────────────────────────
 
@@ -61,6 +62,8 @@ export const CONFIG = {
 	/** Tiradas de dados al día: el número que sale decide a qué juego toca jugar */
 	tiradasEntreSemana: 1,
 	tiradasFinDeSemana: 2,
+	/** El día que abre la liga, para que prueben tres juegos. Ese día no sale el diablillo */
+	tiradasEstreno: 3,
 	/** Puntos que quita el diablillo (el 7 de los dados; en la ruleta el 67 es la casilla de la banca) */
 	penalizacionDiablo: 10,
 	/** Casino (ruleta y blackjack): las fichas que se pueden apostar y lo máximo por apuesta inicial */
@@ -244,7 +247,13 @@ export function esFinDeSemana(): boolean {
 	return dia === 'Sat' || dia === 'Sun';
 }
 
-const tiradasDelDia = () => (esFinDeSemana() ? CONFIG.tiradasFinDeSemana : CONFIG.tiradasEntreSemana);
+/** El día que abre la liga (ABREN lleva la hora de Madrid) */
+const esEstreno = () => hoy() === ABREN.slice(0, 10);
+
+function tiradasDelDia(): number {
+	if (esEstreno()) return CONFIG.tiradasEstreno;
+	return esFinDeSemana() ? CONFIG.tiradasFinDeSemana : CONFIG.tiradasEntreSemana;
+}
 
 /** Puntos totales: nunca por debajo de 0, aunque el diablillo haya quitado de más. */
 const puntosPropios = (l: Local) =>
@@ -400,7 +409,7 @@ const dado6 = () => 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 6);
  * RPC `tirar_dados(clave)`. Tira el SERVIDOR (si lo hace el navegador se podría elegir el resultado)
  * y devuelve todas las tiradas hasta dar con algo: el 7 es el diablillo (quita CONFIG.penalizacionDiablo,
  * sin bajar de 0) y cualquier otro número que sea de un juego disponible no asignado ya hoy es el juego del día.
- * Si sale un número sin juego se vuelve a tirar sin gastar la tirada del día. En la primera tirada de cada uno el 7 no sale. Debe fallar con 'sin-equipo' y 'sin-tiradas'.
+ * Si sale un número sin juego se vuelve a tirar sin gastar la tirada del día. En la primera tirada de cada uno, y el día del estreno, el 7 no sale. Debe fallar con 'sin-equipo' y 'sin-tiradas'.
  */
 export async function tirarDados(): Promise<ResultadoTirada> {
 	if (usaBD()) return rpcConClave<ResultadoTirada>('tirar_dados');
@@ -409,13 +418,13 @@ export async function tirarDados(): Promise<ResultadoTirada> {
 	const dia = (l.dias[hoy()] ??= { tiradas: 0, asignados: [] });
 	if (dia.tiradas >= tiradasDelDia()) throw new Error('sin-tiradas');
 
-	const estreno = !Object.values(l.dias).some((d) => d.tiradas > 0);
+	const sinDiablillo = esEstreno() || !Object.values(l.dias).some((d) => d.tiradas > 0);
 	const tiradas: Tirada[] = [];
 	for (let i = 0; i < 200; i++) {
 		const a = dado6();
 		const b = dado6();
 		const suma = a + b;
-		if (estreno && suma === 7) continue;
+		if (sinDiablillo && suma === 7) continue;
 		tiradas.push({ a, b, suma });
 		if (suma === 7) {
 			const perdidos = Math.min(CONFIG.penalizacionDiablo, puntosPropios(l));
