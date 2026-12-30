@@ -108,3 +108,38 @@ $$;
 revoke all on function privado.reto(text) from public, anon, authenticated;
 revoke all on function public.pillar_reto(text, text, text), public.admin_retos(text, text) from public, anon, authenticated;
 grant execute on function public.pillar_reto(text, text, text), public.admin_retos(text, text) to anon, authenticated;
+
+-- Semana grande: del 1 al 7 de enero pasa algo cada día en la web. Quien entra los 7 días (hora de Madrid; cuentan
+-- las entradas de public.entradas, las que apunta apuntar_entrada al cargar cada página) se lleva la pegatina
+-- «Semana grande», ya vista (el navegador la enseña al momento). Contrato con el navegador: src/components/cromos/Marcador.astro.
+insert into public.pegatinas (id, orden, la_da) values ('semana-grande', 27, 'servidor');
+
+-- Los días de esa semana en los que ha entrado y si con esta llamada acaba de ganar la pegatina: {dias: [1, 2…], pegatina}.
+-- Error: 'sesion'.
+create function public.semana_grande(clave text) returns jsonb
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+	quien uuid := privado.invitado_de_clave(clave);
+	dias jsonb;
+	nueva boolean := false;
+begin
+	select coalesce(jsonb_agg(s.dia order by s.dia), '[]'::jsonb) into dias
+	from (
+		select distinct extract(day from (e.en at time zone 'Europe/Madrid'))::integer as dia
+		from public.entradas e
+		where e.invitado_id = quien
+			and (e.en at time zone 'Europe/Madrid')::date between date '2027-01-01' and date '2027-01-07'
+	) s;
+	if jsonb_array_length(dias) = 7 and privado.dar_pegatina(quien, 'semana-grande') then
+		nueva := true;
+		update public.invitado_pegatinas ip set vista_en = now()
+		where ip.invitado_id = quien and ip.pegatina = 'semana-grande' and ip.vista_en is null;
+	end if;
+	return jsonb_build_object('dias', dias, 'pegatina', nueva);
+end;
+$$;
+
+revoke all on function public.semana_grande(text) from public, anon, authenticated;
+grant execute on function public.semana_grande(text) to anon, authenticated;
