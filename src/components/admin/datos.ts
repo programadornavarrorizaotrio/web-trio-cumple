@@ -299,12 +299,14 @@ export const borrarIdea = (idea: number) => rpcConClave<void>('admin_borrar_idea
 // ── Regalos de Reyes (…_regalos_reyes.sql) ──
 export interface RegaloAdmin {
 	id: number;
-	de: { nombre: string; apodo: string | null };
-	para: { nombre: string; apodo: string | null };
+	de: { id: string; nombre: string; apodo: string | null };
+	para: { id: string; nombre: string; apodo: string | null };
 	envoltorio: number;
 	mensaje: string;
 	/** Lo ha mandado anónimo (el que lo recibe no sabe de quién es) */
 	anonimo: boolean;
+	/** Carbón en vez de regalo */
+	carbon: boolean;
 	creado: string;
 	abierto: string | null;
 }
@@ -312,16 +314,15 @@ export interface RegaloAdmin {
 export const regalos = () => rpcConClave<RegaloAdmin[]>('admin_regalos');
 /** Error: 'no-existe'. */
 export const borrarRegalo = (regalo: number) => rpcConClave<void>('admin_borrar_regalo', { regalo });
-
-// ── Roscón de Reyes (…_reyes.sql) ──
-export interface RosconAdmin {
+/** Quién tiene el carbón de Enrique (lo tiró del nenúfar) y si ya lo ha abierto (y tiene su pegatina) */
+export interface CarbonEnriqueAdmin {
+	id: string;
 	nombre: string;
 	apodo: string | null;
-	premio: 'figurita' | 'haba';
-	en: string;
+	dejado: string;
+	abierto: string | null;
 }
-/** A quién le ha salido qué en el roscón, los últimos arriba */
-export const roscon = () => rpcConClave<RosconAdmin[]>('admin_roscon');
+export const carbonEnrique = () => rpcConClave<CarbonEnriqueAdmin[]>('admin_carbon_enrique');
 
 // ── Inocentadas del día de los Inocentes (…_inocentadas.sql y …_ideas_e_inocentes.sql) ──
 export interface InocentadasAdmin {

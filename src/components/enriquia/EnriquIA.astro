@@ -4,6 +4,8 @@
 // palabra a palabra, se equivoca con gracia). Lo pone el Layout en todas las páginas salvo el registro y el admin.
 import { getImage } from 'astro:assets';
 import cara from '../../assets/enriquia/avatar.png';
+// El 6 de enero, de paje real (recortada de mascota/paje-reyes.png): cromos/reyes.ts y enriquia/reyes.ts
+import caraPaje from '../../assets/enriquia/avatar-paje.png';
 // La del modo six seven: la cara de la rana perjudicada (recortada de mascota/perjudicado.png)
 import cara67 from '../../assets/enriquia/avatar-perjudicado.png';
 // La rana entera y perjudicada: sale en el chat al entrar en el modo six seven
@@ -17,6 +19,7 @@ import './enriquia.css';
 import Sugerencias from '../common/Sugerencias.astro';
 
 const avatar = (await getImage({ src: cara, width: 128, height: 128, format: 'webp' })).src;
+const avatarPaje = (await getImage({ src: caraPaje, width: 128, height: 128, format: 'webp' })).src;
 const avatar67 = (await getImage({ src: cara67, width: 128, height: 128, format: 'webp' })).src;
 const perjudicado = (await getImage({ src: cuerpo67, width: 440, format: 'webp' })).src;
 const avatarNavidad = (await getImage({ src: caraNavidad, width: 128, height: 128, format: 'webp' })).src;
@@ -31,6 +34,7 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 	class="eq"
 	data-enriquia
 	data-avatar={avatar}
+	data-avatar-paje={avatarPaje}
 	data-avatar-malo={avatar67}
 	data-perjudicado={perjudicado}
 	data-avatar-navidad={avatarNavidad}
@@ -117,7 +121,7 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 		CONFESION,
 	} from './respuestas';
 	import { pendiente as inocentadaPendiente, pillada as inocentadaPillada } from '../cromos/inocentadas';
-	import { esReyes } from '../cromos/reyes';
+	import { diaPaje, esPaje } from '../cromos/reyes';
 	import { respuestaReyes } from './reyes';
 	import { enviarSugerencia, GANADA_BUZON } from '../common/sugerencias';
 	import { rachaGuardada, rachaPerdidaAvisada } from '../cromos/racha';
@@ -125,6 +129,16 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 	type Mensaje = { de: 'yo' | 'ia'; texto: string };
 
 	const raiz = document.querySelector<HTMLElement>('[data-enriquia]');
+	// Del 2 de enero (12:01) al día de Reyes: va de paje real (otra cara y otro estado; lo que dice, en enriquia/reyes.ts)
+	if (raiz && esPaje() && raiz.dataset.avatarPaje) {
+		const normal = raiz.dataset.avatar;
+		raiz.dataset.avatar = raiz.dataset.avatarPaje;
+		raiz.querySelectorAll('img').forEach((img) => {
+			if (img.getAttribute('src') === normal) img.src = raiz.dataset.avatarPaje!;
+		});
+		const estado = raiz.querySelector('.eq-estado');
+		if (estado) estado.innerHTML = `<span class="eq-luz" aria-hidden="true"></span> Paje real · ${diaPaje() === 'recuperado' ? 'recién recuperado' : 'enriquIA de Oriente'}`;
+	}
 	if (raiz) {
 		const $ = <T extends HTMLElement = HTMLElement>(sel: string) => raiz.querySelector<T>(sel)!;
 		// En Navidad va de Papá Noel, y en el modo six seven, de Papá Noel perjudicado
@@ -523,9 +537,10 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 				return;
 			}
 
-			// Día de Reyes: hace de paje real (y reparte carbón)
-			if (esReyes()) {
-				const r = respuestaReyes(texto);
+			// Del 2 de enero al día de Reyes: hace de paje real (y reparte carbón)
+			const paje = diaPaje();
+			if (paje) {
+				const r = respuestaReyes(texto, paje);
 				if (r) return responder(r, ['Me he portado mal', 'Me he portado bien']);
 			}
 

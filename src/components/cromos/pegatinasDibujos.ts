@@ -146,27 +146,20 @@ export const DIBUJOS: Record<PegatinaId, string> = {
 		<path d="M31 40l-3-20 11 9 11-14 11 14 11-9-3 20z" fill="#ffd23f"/></g>
 		<circle cx="28" cy="19" r="3" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2"/><circle cx="50" cy="14" r="3" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2"/><circle cx="72" cy="19" r="3" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2"/>
 		<circle cx="40" cy="34" r="2.5" fill="#e2293b"/><circle cx="50" cy="33" r="3" fill="#2f8f5b"/><circle cx="60" cy="34" r="2.5" fill="#1f8fff"/>`,
-	// Reyes: la figurita del roscón, un reyecito de cerámica con su corona, sobre un trozo de roscón
-	figurita: `${redonda('#f2a33a')}
-		<path d="M10 70q40-16 80 0v8q-40 14-80 0z" fill="#c9762c" stroke="${NEGRO}" stroke-width="2.5" stroke-linejoin="round"/>
-		<path d="M14 69q36-13 72 0" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="3 5" stroke-linecap="round"/>
-		<circle cx="22" cy="65" r="3.5" fill="#e2293b" stroke="${NEGRO}" stroke-width="1.5"/><circle cx="78" cy="65" r="3.5" fill="#2f8f5b" stroke="${NEGRO}" stroke-width="1.5"/>
+	// El carbón de Enrique: un pedrusco empapado sobre su nenúfar, con el gorro de paje
+	'carbon-enrique': `${redonda('#1f7fa8')}
+		<path d="M14 40c8-3 14 3 22 0s14-3 22 0 14 3 22 0" fill="none" stroke="#8fd6f5" stroke-width="2.5" stroke-linecap="round"/>
 		<g stroke="${NEGRO}" stroke-width="2.5" stroke-linejoin="round">
-		<path d="M36 72q0-20 6-28h16q6 8 6 28z" fill="#e2293b"/><path d="M45 44h10l2 28H43z" fill="#fffdf4"/>
-		<circle cx="50" cy="36" r="9" fill="#fde2c4"/>
-		<path d="M40 30l-1-12 6 6 5-9 5 9 6-6-1 12z" fill="#ffd23f"/></g>
-		<circle cx="46.5" cy="36" r="1.4" fill="${NEGRO}"/><circle cx="53.5" cy="36" r="1.4" fill="${NEGRO}"/><path d="M47 40q3 2 6 0" fill="none" stroke="${NEGRO}" stroke-width="1.6" stroke-linecap="round"/>
-		<path d="M20 30l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5zM80 24l1.2 3 3 1.2-3 1.2-1.2 3-1.2-3-3-1.2 3-1.2z" fill="#fff"/>`,
-	// Reyes: el haba del roscón, sudando, con la cuenta del roscón que le toca pagar
-	haba: `${redonda('#6a8f3c')}
-		<g stroke="${NEGRO}" stroke-width="3" stroke-linejoin="round">
-		<path d="M27 52c-4-17 10-28 24-22 7 3 9 9 16 9 12 0 17 14 9 24-8 11-25 14-37 9-7-3-11-10-12-20z" fill="#cfe39a"/>
-		<rect x="58" y="16" width="24" height="30" rx="2" fill="#fffdf4" transform="rotate(10 70 31)"/></g>
-		<g transform="rotate(10 70 31)" stroke="#9aa0a6" stroke-width="1.6" stroke-linecap="round"><path d="M62 24h16M62 29h12M62 34h14"/></g>
-		<text x="70" y="45" transform="rotate(10 70 31)" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="9" fill="#e2293b">-25€</text>
-		<path d="M34 46q8-6 20-2" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
-		<circle cx="42" cy="58" r="2" fill="${NEGRO}"/><circle cx="55" cy="58" r="2" fill="${NEGRO}"/><path d="M44 67q5-4 10 0" fill="none" stroke="${NEGRO}" stroke-width="2.2" stroke-linecap="round"/>
-		<path d="M30 40q-3 6 0 8q3-2 0-8z" fill="#8fd3ff" stroke="${NEGRO}" stroke-width="1.5"/>`,
+		<path d="M14 72c0-9 16-15 36-15s36 6 36 15-16 13-36 13-36-4-36-13z" fill="#5aa63c"/>
+		<path d="M50 72l14-13" fill="none"/>
+		<path d="M28 70l5-14 13-7 15 2 10 9 2 10-7 7H33z" fill="#2b2b30"/>
+		<path d="M33 48c-1-12 9-18 19-16s15 9 13 16z" fill="#6b2a8c"/>
+		<path d="M31 48h36" fill="none"/></g>
+		<path d="M60 30c6-6 14-4 16 1-5-1-9 0-12 3z" fill="#fff" stroke="${NEGRO}" stroke-width="2"/>
+		<path d="M45 52l3 10 11-6M48 62l-5 13" fill="none" stroke="#4a4a52" stroke-width="2"/>
+		<circle cx="43" cy="66" r="4.5" fill="#fff" stroke="${NEGRO}" stroke-width="2"/><circle cx="57" cy="66" r="4.5" fill="#fff" stroke="${NEGRO}" stroke-width="2"/>
+		<circle cx="44" cy="67" r="1.8" fill="${NEGRO}"/><circle cx="56" cy="67" r="1.8" fill="${NEGRO}"/>
+		<path d="M24 52c-3 4-3 7 0 8s4-4 0-8zM78 50c-3 4-3 7 0 8s4-4 0-8zM70 24c-2 3-2 5 0 6s3-3 0-6z" fill="#8fd6f5" stroke="${NEGRO}" stroke-width="1.5"/>`,
 };
 // ── La medalla del campeón de cada minijuego ──
 // Oro con corona; dentro, el juego. El lienzo es algo más alto (0 -14 100 114) para que quepa la corona.

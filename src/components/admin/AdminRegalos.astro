@@ -1,7 +1,10 @@
 ---
-// "Regalos de Reyes" del admin: todos los regalos que se dejan los invitados del 2 al 5 de enero (se abren el 6),
-// con quién los manda aunque vayan anónimos, para borrar alguno que se pase; y a quién le ha salido qué en el roscón. Cuelga de Inicio, como «Ideas». La
-// lógica, en regalos.ts.
+// "Regalos de Reyes" del admin, organizado como Skins: arriba, buscar a una persona y ver todo lo suyo (lo que le han
+// dejado y de quién, aunque sea anónimo; lo que ha dejado; y el carbón de Enrique). Debajo, bloques plegables: por
+// persona, el carbón de Enrique (quién lo tiene y si ya lo ha abierto, para dar pistas) y todos los regalos, para
+// borrar alguno que se pase. Cuelga de Inicio, como «Ideas». La lógica, en regalos.ts.
+const campo =
+	'mt-1 block w-full min-w-0 rounded border-2 border-granate/25 bg-white px-3 py-2.5 text-tinta placeholder:text-tinta-suave/50 focus:border-granate focus:outline-none';
 ---
 
 <section data-vista="regalos" hidden class="space-y-3">
@@ -9,17 +12,73 @@
 	<div>
 		<h3 class="text-lg text-granate">Regalos de Reyes <span data-cuenta-regalos class="text-sm text-tinta-suave"></span></h3>
 		<p class="mt-1 text-sm text-tinta-suave">
-			Los que se dejan los invitados del 2 al 5 de enero (hasta 3 cada uno) y se abren el 6. Aquí se ve quién manda
-			cada uno, aunque vaya anónimo. Si alguno se pasa, bórralo.
+			Se dejan del 2 de enero al 6 a las 8:00 (hasta 3 cada uno; los cumpleañeros, sin límite) y se abren a esa hora. Aquí
+			se ve quién manda cada uno, aunque vaya anónimo.
 		</p>
 	</div>
-	<ul data-lista-regalos class="space-y-2"></ul>
-	<div class="pt-3">
-		<h3 class="text-lg text-granate">Roscón de Reyes <span data-cuenta-roscon class="text-sm text-tinta-suave"></span></h3>
-		<p class="mt-1 text-sm text-tinta-suave">
-			El 6 de enero cada uno corta su porción una vez: figurita 👑 o haba 🫘 (una de cada cuatro). Con cualquiera, la carta
-			«Reyes».
-		</p>
+	<div data-resumen-regalos class="grid grid-cols-3 gap-2"></div>
+
+	<!-- Buscar a una persona: lo que le han dejado, lo que ha dejado y el carbón de Enrique -->
+	<div data-buscar-regalos class="rounded-xl bg-white p-4 shadow-chapa">
+		<label for="ad-buscar-regalos" class="block text-lg font-black leading-tight text-granate">Buscar a una persona</label>
+		<p class="mt-0.5 text-xs font-bold text-tinta-suave">Lo que le han dejado (y de quién), lo que ha dejado y el carbón de Enrique.</p>
+		<input
+			id="ad-buscar-regalos"
+			data-buscar
+			type="search"
+			placeholder="Nombre o apodo…"
+			autocomplete="off"
+			autocapitalize="off"
+			spellcheck="false"
+			class={campo}
+		/>
+		<ul data-sugerencias class="mt-1 divide-y-2 divide-crema-oscuro"></ul>
+		<div data-ficha hidden class="mt-3 space-y-4"></div>
 	</div>
-	<ul data-lista-roscon class="divide-y-2 divide-crema-oscuro rounded-lg bg-white px-3 shadow-chapa"></ul>
+
+	<details data-bloque-personas class="ad-plegable rounded-xl bg-white shadow-chapa">
+		<summary class="flex cursor-pointer list-none items-center gap-3 p-4">
+			<span class="min-w-0 flex-1">
+				<span class="block text-lg font-black leading-tight text-granate">Por persona</span>
+				<span data-cabecera class="mt-0.5 block text-xs font-bold text-tinta-suave">Cargando…</span>
+			</span>
+			<span class="ad-flecha text-xl text-tinta-suave" aria-hidden="true">›</span>
+		</summary>
+		<div class="border-t-2 border-crema-oscuro px-4 pb-4 pt-3">
+			<p class="text-xs text-tinta-suave">Cuántos ha recibido (🎁 regalos, 🪨 carbones) y cuántos ha enviado. Toca un nombre para ver todo lo suyo.</p>
+			<div data-filtro class="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1"></div>
+			<ul data-por-persona class="mt-2 divide-y-2 divide-crema-oscuro"></ul>
+		</div>
+	</details>
+
+	<details data-bloque-enrique class="ad-plegable rounded-xl bg-white shadow-chapa">
+		<summary class="flex cursor-pointer list-none items-center gap-3 p-4">
+			<span class="min-w-0 flex-1">
+				<span class="block text-lg font-black leading-tight text-granate">Carbón de Enrique 🐸🪨</span>
+				<span data-cabecera class="mt-0.5 block text-xs font-bold text-tinta-suave">Cargando…</span>
+			</span>
+			<span class="ad-flecha text-xl text-tinta-suave" aria-hidden="true">›</span>
+		</summary>
+		<div class="border-t-2 border-crema-oscuro px-4 pb-4 pt-3">
+			<p class="text-xs text-tinta-suave">
+				Quién ha tirado a Enrique del nenúfar 3 veces seguidas mientras iba de paje. Al abrir su carbón (desde el 6 a las
+				8:00) se lleva la pegatina «Carbón de Enrique». Si no lo consigue nadie, toca dar alguna pista.
+			</p>
+			<ul data-carbon-enrique class="mt-2 divide-y-2 divide-crema-oscuro"></ul>
+		</div>
+	</details>
+
+	<details data-bloque-todos class="ad-plegable rounded-xl bg-white shadow-chapa">
+		<summary class="flex cursor-pointer list-none items-center gap-3 p-4">
+			<span class="min-w-0 flex-1">
+				<span class="block text-lg font-black leading-tight text-granate">Todos los regalos</span>
+				<span data-cabecera class="mt-0.5 block text-xs font-bold text-tinta-suave">Cargando…</span>
+			</span>
+			<span class="ad-flecha text-xl text-tinta-suave" aria-hidden="true">›</span>
+		</summary>
+		<div class="border-t-2 border-crema-oscuro px-4 pb-4 pt-3">
+			<p class="text-xs text-tinta-suave">Los últimos, arriba. Lo que un cumpleañero dejó a varios a la vez va junto. Si alguno se pasa, bórralo.</p>
+			<ul data-lista-regalos class="mt-2 space-y-2"></ul>
+		</div>
+	</details>
 </section>

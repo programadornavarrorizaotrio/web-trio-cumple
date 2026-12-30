@@ -1,67 +1,54 @@
 ---
-// Día de Reyes (6 de enero de 2027; reyes.ts, …_reyes.sql). La primera vez que se entra ese día llegan los Reyes del
-// trío, uno a uno con su foto (Fran, Juan y Pencho), y al final llevan a abrir los regalos (Regalos.astro). En Inicio,
-// un roscón para cortar tu porción una vez: o la figurita o el haba (pegatina), y con las dos, la carta «Reyes». El
-// resto del año no hace nada.
+// Día de Reyes (desde el 6 de enero de 2027 a las 8:00, 24 horas; reyes.ts, …_reyes.sql). La primera vez que se entra
+// ese día llegan los Reyes del trío, presentados por Enrique de paje real, uno a uno con su foto (Penchor, Gasjuan y
+// Baltafran: Pencho, Juan y Fran). Luego, el resumen de la noche: cuántos regalos y carbones se han repartido (solo
+// los totales: nada de spoilers). Y Enrique se queda con tus regalos y los esconde por la web (pajeEscondido.ts): uno
+// asomado en cada página; al encontrarlos y abrirlos todos, la carta «Reyes». Al final le dejan la carta «Reyes» (si le han dejado algún regalo o carbón; si no,
+// se queda sin) y llevan a abrir los regalos
+// (Regalos.astro). El resto del año no hace nada.
 import { getImage } from 'astro:assets';
 import fran from '../../assets/reyes/fran.jpg';
 import juan from '../../assets/reyes/juan.jpg';
 import pencho from '../../assets/reyes/pencho.jpg';
+import pajeImg from '../../assets/mascota/paje-reyes.png';
 import '../cromos/acabados.css';
 
 const foto = async (img: ImageMetadata) => (await getImage({ src: img, width: 900, format: 'webp', quality: 78 })).src;
+// Enrique, de paje real, los presenta
+const paje = (await getImage({ src: pajeImg, width: 360, format: 'webp' })).src;
+// El que se asoma por la página con tus regalos
+const pajeMini = (await getImage({ src: pajeImg, width: 160, format: 'webp' })).src;
 
 const REYES = [
 	{
 		nombre: 'Penchor',
-		titulo: 'Rey Melchor · el Informático',
+		titulo: 'Rey Melchor · Ingeniero de Oriente',
 		color: '#8e1530',
 		foto: await foto(pencho),
 		alt: 'Pencho vestido de Rey Mago, de rojo, con el portátil junto a la estufa',
-		texto: 'En vez de oro, wifi. Los camellos estaban en mantenimiento, así que ha repartido todos los regalos desde el portátil. Ha leído vuestras cartas una a una. Y ha visto los 67 de Tuenti.',
+		texto: 'Los camellos se quedaron sin cobertura en el desierto, así que ha repartido los regalos en remoto. En vez de oro trae la contraseña del wifi, que nadie consigue copiar a la primera. Ha leído todas vuestras cartas… y ha mandado a spam las que no tenían ni un 67.',
 	},
 	{
 		nombre: 'Gasjuan',
-		titulo: 'Rey Gaspar · el de las Cartas',
+		titulo: 'Rey Gaspar · Maestro Pokémon de Oriente',
 		color: '#1d3f9a',
 		foto: await foto(juan),
 		alt: 'Juan vestido de Rey Mago, de azul, jugando a cartas Pokémon junto a la estufa',
-		texto: 'Ha cambiado el incienso por sobres de cartas. Te deja una de regalo, pero si te sale holográfica, se la queda él. Rey número 67, como no podía ser de otra forma.',
+		texto: 'Cambió el incienso por sobres de cartas Pokémon y llegó tarde porque paró a abrir uno «solo para ver qué salía». Te deja una carta de regalo. Si te sale holográfica, es un error de reparto: se la queda él.',
 	},
 	{
 		nombre: 'Baltafran',
-		titulo: 'Rey Baltasar · el Lector',
+		titulo: 'Rey Baltasar · el del Tomo 67',
 		color: '#4a1a6b',
 		foto: await foto(fran),
 		alt: 'Fran vestido de Rey Mago, de morado y verde, leyendo One Piece junto a la chimenea',
-		texto: 'Viene de Oriente con permiso carcelario. En vez de mirra trae el tomo 1 de One Piece: dice que el verdadero tesoro existe y que está en la fiesta.',
+		texto: 'Traía mirra, pero la usó de marcapáginas en el tomo 67 de One Piece y no la encuentra. Ha seguido la estrella porque jura que el One Piece está escondido en la fiesta del 27. Spoiler: lo que hay es tortilla.',
 	},
 ];
 
-// El roscón: un anillo cortado en 8 porciones, cada una con su azúcar y su fruta escarchada
-const C = 100;
-const R1 = 46;
-const R2 = 90;
-const PORCIONES = 8;
-const punto = (r: number, a: number) => `${(C + r * Math.cos(a)).toFixed(1)} ${(C + r * Math.sin(a)).toFixed(1)}`;
-const FRUTAS = ['#e2293b', '#2f8f5b', '#f39a1e', '#e2293b', '#2f8f5b', '#f39a1e', '#e2293b', '#2f8f5b'];
-const porciones = Array.from({ length: PORCIONES }, (_, i) => {
-	const a0 = (i / PORCIONES) * 2 * Math.PI - Math.PI / 2;
-	const a1 = ((i + 1) / PORCIONES) * 2 * Math.PI - Math.PI / 2;
-	const m = (a0 + a1) / 2;
-	return {
-		d: `M${punto(R2, a0)} A${R2} ${R2} 0 0 1 ${punto(R2, a1)} L${punto(R1, a1)} A${R1} ${R1} 0 0 0 ${punto(R1, a0)} Z`,
-		fruta: punto(68, m).split(' '),
-		giro: ((m * 180) / Math.PI).toFixed(0),
-		azucar: [-0.32, -0.12, 0.1, 0.3].map((f, j) => punto(j % 2 ? 58 : 79, m + f * (a1 - a0)).split(' ')),
-		almendra: punto(80, m + 0.18 * (a1 - a0)).split(' '),
-		dx: (Math.cos(m) * 22).toFixed(1),
-		dy: (Math.sin(m) * 22).toFixed(1),
-	};
-});
 ---
 
-<dialog data-reyes class="ry" aria-labelledby="ry-titulo">
+<dialog data-reyes data-paje-mini={pajeMini} class="ry" aria-labelledby="ry-titulo">
 	<div class="ry-cielo" aria-hidden="true"></div>
 	<div class="ry-contenido">
 		<button type="button" data-ry-saltar class="ry-saltar">Saltar</button>
@@ -70,12 +57,16 @@ const porciones = Array.from({ length: PORCIONES }, (_, i) => {
 		<section data-ry-paso="0" class="ry-paso">
 			<p class="ry-ante">6 de enero de 2027</p>
 			<h2 id="ry-titulo" class="ry-titulo">¡Han llegado los Reyes!</h2>
-			<p class="ry-estrella" aria-hidden="true">⭐</p>
+			<div class="ry-paje">
+				<span class="ry-estrella" aria-hidden="true">⭐</span>
+				<img src={paje} alt="Enrique, la rana, vestido de paje real, con la lista de los buenos y los malos y un saco de carbón" width="360" height="425" />
+			</div>
 			<p class="ry-texto">
-				Esta noche, siguiendo la estrella, han pasado por Trioland <b>los Reyes del trío</b>. Se han comido el turrón, se han
-				bebido la leche y han dejado cosas por la web.
+				Esta noche han pasado por Trioland <b>los Reyes del trío</b>. Se han comido el turrón, se han bebido la leche y al
+				paje no le han dejado ni una mosca. Enrique trae la lista de quién se ha portado bien… y un saco de carbón para los
+				que lo tiraron del nenúfar. Sabe quiénes sois.
 			</p>
-			<button type="button" data-ry-siguiente class="ry-boton">Que pasen Sus Majestades 👑</button>
+			<button type="button" data-ry-siguiente class="ry-boton">Que pasen, que hace frío 👑</button>
 		</section>
 
 		<!-- 1–3: cada Rey -->
@@ -90,74 +81,54 @@ const porciones = Array.from({ length: PORCIONES }, (_, i) => {
 					</figure>
 					<p class="ry-texto">{rey.texto}</p>
 					<button type="button" data-ry-siguiente class="ry-boton">
-						{i < REYES.length - 1 ? 'Siguiente Rey ›' : 'Ver qué me han traído ›'}
+						{i < REYES.length - 1 ? 'Siguiente Rey ›' : '¿Qué ha pasado esta noche? ›'}
 					</button>
 				</section>
 			))
 		}
 
-		<!-- 4: a por los regalos -->
+		<!-- 4: el resumen de la noche -->
 		<section data-ry-paso={REYES.length + 1} class="ry-paso" hidden>
+			<p class="ry-ante">La noche de Reyes</p>
+			<h2 class="ry-titulo">Esta noche se ha repartido…</h2>
+			<div class="ry-cifras">
+				<p><b data-ry-n-regalos>…</b><span>regalos 🎁</span></p>
+				<p><b data-ry-n-carbones>…</b><span>carbones 🪨</span></p>
+			</div>
+			<p class="ry-texto">Quién ha dejado qué, y a quién… eso Sus Majestades no lo cuentan. 🤫</p>
+			<button type="button" data-ry-siguiente class="ry-boton">¿Y a mí qué me han traído? ›</button>
+		</section>
+
+		<!-- 5: la carta y a por los regalos -->
+		<section data-ry-paso={REYES.length + 2} class="ry-paso" hidden>
 			<div class="ry-tres" aria-hidden="true">
 				{REYES.map((rey) => <img src={rey.foto} alt="" loading="lazy" decoding="async" />)}
 			</div>
 			<h2 class="ry-titulo">¿Qué te han traído?</h2>
-			<p data-ry-final class="ry-texto">
-				Mira tus regalos y luego pásate por Inicio: los Reyes han dejado un <b>roscón</b>. Corta tu porción… a ver si te sale
-				la figurita o el haba.
-			</p>
-			<button type="button" data-ry-regalos class="ry-boton">Abrir mis regalos 🎁</button>
-			<button type="button" data-ry-roscon class="ry-boton ry-boton-claro">Ir al roscón 👑</button>
+			<div data-ry-carta hidden class="ry-carta">
+				<span class="ry-carta-muestra cn-muestra cromo mini" data-acabado="reyes" aria-hidden="true"><span class="cn-cara muestra-foto">🐸</span></span>
+				<p class="ry-texto">
+					Te han dejado <b data-ry-cuantos>regalos</b>… pero Enrique se los ha quedado y los ha escondido por la web (es
+					paje, pero sigue siendo rana). <b>Encuéntralos y ábrelos todos</b>, y Sus Majestades te dejan la
+					carta <b>«Reyes»</b>: terciopelo, armiño y corona.
+				</p>
+			</div>
+			<p data-ry-hay class="ry-texto">¿Dónde? Ni idea. Por toda la web: mira bien en cada página. 🔍</p>
+			<div data-ry-nada hidden class="ry-carta">
+				<span class="ry-nada" aria-hidden="true">🫙</span>
+				<p class="ry-texto">
+					Nadie te ha dejado nada. Ni un regalo… <b>ni carbón</b>. Y sin regalos, Sus Majestades no dejan la
+					carta <b>«Reyes»</b>. El año que viene, a portarse (bien o mal, pero que se note).
+				</p>
+			</div>
+			<button type="button" data-ry-regalos class="ry-boton">¡A buscar! 🔍</button>
 		</section>
 
 		<ol class="ry-puntos" aria-hidden="true">
-			{Array.from({ length: REYES.length + 2 }, () => <li />)}
+			{Array.from({ length: REYES.length + 3 }, () => <li />)}
 		</ol>
 	</div>
 </dialog>
-
-<!-- El roscón de Inicio: se pone arriba de la página el día de Reyes -->
-<template data-ry-roscon-plantilla>
-	<section id="roscon" class="ry-roscon" aria-labelledby="ry-roscon-titulo">
-		<div class="ry-roscon-fila">
-			<div class="ry-roscon-textos">
-				<h2 id="ry-roscon-titulo" class="ry-roscon-titulo">Roscón de Reyes</h2>
-				<p data-ry-roscon-texto class="ry-roscon-texto">Corta tu porción. ¿Figurita o haba?</p>
-			</div>
-			<button type="button" data-ry-ver-reyes class="ry-ver-reyes" aria-label="Ver otra vez a los Reyes">
-				{REYES.map((rey) => <img src={rey.foto} alt="" loading="lazy" decoding="async" />)}
-			</button>
-		</div>
-		<div class="ry-plato">
-			<svg viewBox="0 0 200 200" class="ry-svg" aria-hidden="true">
-				<ellipse cx="100" cy="106" rx="96" ry="92" fill="rgb(0 0 0 / 0.25)"></ellipse>
-				{
-					porciones.map((p, i) => (
-						<g class="ry-porcion" data-ry-porcion={i} style={`--dx:${p.dx}px;--dy:${p.dy}px`}>
-							<path d={p.d} fill="#d98b3a" stroke="#8a4a14" stroke-width="1.5" />
-							<path d={p.d} fill="url(#ry-brillo)" />
-							{p.azucar.map(([x, y]) => (
-								<rect x={Number(x) - 3} y={Number(y) - 1.5} width="6" height="3" rx="1.5" fill="#fffdf4" transform={`rotate(${p.giro} ${x} ${y})`} />
-							))}
-							<ellipse cx={p.almendra[0]} cy={p.almendra[1]} rx="4" ry="2" fill="#f3e2c0" stroke="#b98a4a" stroke-width="0.8" transform={`rotate(${Number(p.giro) + 70} ${p.almendra[0]} ${p.almendra[1]})`} />
-							<ellipse cx={p.fruta[0]} cy={p.fruta[1]} rx="7" ry="4.5" fill={FRUTAS[i]} stroke="rgb(0 0 0 / 0.35)" stroke-width="1" transform={`rotate(${p.giro} ${p.fruta[0]} ${p.fruta[1]})`} />
-						</g>
-					))
-				}
-				<defs>
-					<radialGradient id="ry-brillo" cx="100" cy="100" r="90" gradientUnits="userSpaceOnUse">
-						<stop offset="0.5" stop-color="#fff" stop-opacity="0"></stop>
-						<stop offset="0.75" stop-color="#fff" stop-opacity="0.22"></stop>
-						<stop offset="1" stop-color="#5a2a00" stop-opacity="0.25"></stop>
-					</radialGradient>
-				</defs>
-			</svg>
-			<span data-ry-premio class="ry-premio" hidden></span>
-		</div>
-		<button type="button" data-ry-cortar class="ry-cortar">Cortar mi porción 🔪</button>
-		<p data-ry-error class="ry-roscon-error" role="alert" hidden></p>
-	</section>
-</template>
 
 <style is:global>
 	/* ── La llegada de los Reyes ── */
@@ -246,7 +217,25 @@ const porciones = Array.from({ length: PORCIONES }, (_, i) => {
 		font-weight: 800;
 		color: #f6d36b;
 	}
+	.ry-paje {
+		position: relative;
+		width: 9.5rem;
+		margin: 0 auto;
+	}
+	.ry-paje img {
+		display: block;
+		width: 100%;
+		height: auto;
+		filter: drop-shadow(0 10px 24px rgb(0 0 0 / 0.55));
+	}
+	.ry-paje .ry-estrella {
+		position: absolute;
+		top: -0.4rem;
+		right: -1.6rem;
+		font-size: 2.2rem;
+	}
 	.ry-estrella {
+		display: inline-block;
 		font-size: 4rem;
 		filter: drop-shadow(0 0 18px #f6d36b);
 		animation: ry-brilla 2.4s ease-in-out infinite;
@@ -343,150 +332,166 @@ const porciones = Array.from({ length: PORCIONES }, (_, i) => {
 		background: #f6d36b;
 	}
 
-	/* ── El roscón de Inicio ── */
-	.ry-roscon {
-		background:
-			radial-gradient(circle at 15% 20%, rgb(255 255 255 / 0.5) 0 1px, transparent 1.5px) 0 0 / 26px 22px,
-			linear-gradient(160deg, #3a1550, #13235a 60%, #5a1226);
-		padding: 1.1rem 1rem 1.25rem;
-		color: #fff;
-		border-bottom: 4px solid #f6d36b;
+	/* ── El resumen de la noche ── */
+	.ry-cifras {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.6rem;
+		margin: 0.4rem 0 0.9rem;
 	}
-	.ry-roscon-fila {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		max-width: 40rem;
-		margin: 0 auto;
+	.ry-cifras p {
+		border-radius: 0.9rem;
+		background: rgb(255 255 255 / 0.1);
+		padding: 0.7rem 0.4rem;
 	}
-	.ry-roscon-textos {
-		flex: 1;
-		min-width: 0;
-	}
-	.ry-roscon-titulo {
-		font-size: 1.1rem;
+	.ry-cifras b {
+		display: block;
+		font-size: 2.4rem;
 		font-weight: 900;
-		line-height: 1.15;
+		line-height: 1;
 		color: #f6d36b;
 	}
-	.ry-roscon-texto {
-		margin-top: 0.15rem;
+	.ry-cifras span {
 		font-size: 0.85rem;
-		line-height: 1.35;
-		color: rgb(255 255 255 / 0.9);
+		font-weight: 800;
 	}
-	.ry-ver-reyes {
-		display: flex;
+	.ry-nada {
 		flex-shrink: 0;
-		min-height: 2.75rem;
-		align-items: center;
-		padding: 0 0.25rem;
+		font-size: 3.2rem;
 	}
-	.ry-ver-reyes img {
-		width: 2.4rem;
-		height: 2.4rem;
-		border-radius: 50%;
-		object-fit: cover;
-		object-position: 68% 25%;
-		box-shadow: 0 0 0 2px #f6d36b;
+
+	/* ── Enrique escondido en la página, asomado por un borde ── */
+	.ry-escondido {
+		position: absolute;
+		z-index: 30;
+		width: 3.6rem;
+		height: 5.4rem;
+		overflow: hidden;
+		padding: 0;
+		background: none;
+		-webkit-tap-highlight-color: transparent;
 	}
-	.ry-ver-reyes img + img {
-		margin-left: -0.7rem;
+	.ry-escondido.izq {
+		left: 0;
 	}
-	.ry-plato {
-		position: relative;
-		width: min(15rem, 72vw);
-		margin: 0.6rem auto 0;
+	.ry-escondido.der {
+		right: 0;
 	}
-	.ry-svg {
-		display: block;
-		width: 100%;
-		overflow: visible;
+	.ry-escondido img {
+		position: absolute;
+		top: 0.4rem;
+		width: 4.6rem;
+		height: auto;
+		filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.35));
+		animation: ry-asoma 3.2s ease-in-out infinite;
 	}
-	.ry-porcion {
-		transition: transform 0.7s cubic-bezier(0.2, 1.4, 0.4, 1);
+	.ry-escondido.izq img {
+		left: -1.4rem;
+		rotate: 14deg;
 	}
-	.ry-porcion.fuera {
-		transform: translate(var(--dx), var(--dy));
+	.ry-escondido.der img {
+		right: -1.4rem;
+		rotate: -14deg;
+		scale: -1 1;
 	}
-	.ry-roscon.cortando .ry-svg {
-		animation: ry-corte 0.45s ease-in-out;
-	}
-	@keyframes ry-corte {
-		30% {
-			transform: rotate(-4deg) scale(0.97);
+	@keyframes ry-asoma {
+		0%,
+		55%,
+		100% {
+			translate: 0 0;
 		}
 		70% {
-			transform: rotate(3deg);
+			translate: var(--asoma, 0.9rem) 0;
 		}
 	}
-	.ry-premio {
-		position: absolute;
-		top: 50%;
-		left: 50%;
-		width: 42%;
-		transform: translate(-50%, -50%);
-		filter: drop-shadow(0 6px 12px rgb(0 0 0 / 0.5));
-		animation: ry-sale 0.8s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+	.ry-escondido.der img {
+		--asoma: -0.9rem;
 	}
-	.ry-premio svg {
-		display: block;
-		width: 100%;
-		height: auto;
+	.ry-escondido.pillado {
+		overflow: visible;
 	}
-	@keyframes ry-sale {
-		from {
-			transform: translate(-50%, -20%) scale(0.2) rotate(-30deg);
+	.ry-escondido.pillado img {
+		animation: ry-pillado 1.2s ease-in forwards;
+	}
+	@keyframes ry-pillado {
+		30% {
+			translate: 0 -1.5rem;
+		}
+		to {
+			translate: 0 -1rem;
 			opacity: 0;
 		}
 	}
-	.ry-cortar {
-		display: block;
-		width: 100%;
-		max-width: 40rem;
-		min-height: 2.75rem;
-		margin: 0.9rem auto 0;
+	.ry-escondido-dice {
+		position: absolute;
+		top: -1.6rem;
+		width: max-content;
 		border-radius: 0.6rem;
-		background: #f6d36b;
-		font-weight: 900;
-		color: #2a1c00;
-	}
-	.ry-cortar:active {
-		filter: brightness(0.9);
-	}
-	.ry-cortar:disabled {
-		opacity: 0.6;
-	}
-	.ry-roscon-error {
-		margin-top: 0.5rem;
-		text-align: center;
+		background: #fff8e1;
+		padding: 0.3rem 0.55rem;
+		box-shadow: 0 3px 10px rgb(0 0 0 / 0.25);
 		font-size: 0.85rem;
-		color: #ffb3b3;
+		font-weight: 900;
+		color: #1d1d1f;
+	}
+	.ry-escondido.izq .ry-escondido-dice {
+		left: 0.3rem;
+	}
+	.ry-escondido.der .ry-escondido-dice {
+		right: 0.3rem;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.ry-escondido img {
+			animation: none;
+		}
+	}
+
+	/* ── La carta del final ── */
+	.ry-carta {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		text-align: left;
+	}
+	.ry-carta[hidden] {
+		display: none;
+	}
+	.ry-carta-muestra {
+		flex-shrink: 0;
+		width: 5.5rem;
+	}
+	.ry-carta .ry-texto {
+		font-size: 0.9rem;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.ry-cielo,
 		.ry-paso,
 		.ry-estrella,
-		.ry-foto img,
-		.ry-premio,
-		.ry-roscon.cortando .ry-svg {
+		.ry-foto img {
 			animation: none;
-		}
-		.ry-porcion {
-			transition: none;
 		}
 	}
 </style>
 
 <script>
-	import { cortarRoscon, esReyes, miRoscon, type Premio } from './reyes';
+	import { esReyes, premioReyes, resumenReyes, type PremioReyes } from './reyes';
+	import { apuntarEncontrado, cuantosEnriques, encontrados, enriqueDe, esconder, paginaDe } from './pajeEscondido';
+	import { misRegalos, type Recibido } from './regalos';
+
+	// El día de Reyes, los regalos los tiene Enrique escondidos (antes de pintar nada: Regalos.astro lo pregunta)
+	if (esReyes()) {
+		esconder();
+		window.dispatchEvent(new Event('trio:regalos-repintar'));
+	}
+	let misDatos: Promise<Recibido[]> | null = null;
+	const recibidos = () => (misDatos ??= misRegalos().then((d) => d.recibidos ?? [], () => []));
 	import { leerSesion } from '../registro/sesion';
 
 	const dialogo = document.querySelector<HTMLDialogElement>('[data-reyes]')!;
 	const pasos = [...dialogo.querySelectorAll<HTMLElement>('[data-ry-paso]')];
 	const puntos = [...dialogo.querySelectorAll<HTMLElement>('.ry-puntos li')];
-	const ruta = location.pathname.replace(/\/$/, '') || '/';
-	const COLORES = ['#2b1a5c', '#8e1530', '#1d3f9a', '#4a1a6b', '#2b1a5c'];
+	const COLORES = ['#2b1a5c', '#8e1530', '#1d3f9a', '#4a1a6b', '#1b1b2e', '#2b1a5c'];
+	const RESUMEN = pasos.length - 2;
 
 	// ── La llegada ──
 	let actual = 0;
@@ -498,7 +503,113 @@ const porciones = Array.from({ length: PORCIONES }, (_, i) => {
 		dialogo.querySelector<HTMLElement>('[data-ry-saltar]')!.hidden = n === pasos.length - 1;
 		// La foto del siguiente, ya cargando
 		pasos[n + 1]?.querySelector('img')?.setAttribute('loading', 'eager');
+		if (n === RESUMEN) void resumen();
+		if (n === pasos.length - 1) void carta();
 	}
+
+	/** El resumen de la noche: solo los totales */
+	let resumido = false;
+	async function resumen() {
+		if (resumido) return;
+		resumido = true;
+		const datos = await resumenReyes().catch(() => null);
+		if (!datos) {
+			// Sin resumen (algo ha fallado): se pasa directamente a la carta
+			if (actual === RESUMEN) ir(RESUMEN + 1);
+			return;
+		}
+		cuenta(dialogo.querySelector<HTMLElement>('[data-ry-n-regalos]')!, datos.regalos);
+		cuenta(dialogo.querySelector<HTMLElement>('[data-ry-n-carbones]')!, datos.carbones);
+	}
+	/** Un número que sube de 0 a n */
+	function cuenta(el: HTMLElement, n: number) {
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches || !n) {
+			el.textContent = String(n);
+			return;
+		}
+		const inicio = performance.now();
+		const paso = (t: number) => {
+			const p = Math.min(1, (t - inicio) / 1200);
+			el.textContent = String(Math.round(n * (1 - (1 - p) ** 3)));
+			if (p < 1) requestAnimationFrame(paso);
+		};
+		requestAnimationFrame(paso);
+	}
+	/** La carta «Reyes»: con todos los regalos abiertos (la da la base, que lo vuelve a mirar) */
+	let dada: Promise<PremioReyes> | null = null;
+	const darCarta = () => (dada ??= premioReyes().catch(() => ({ carta: false, nueva: false })));
+	async function cartaNueva() {
+		const { nueva } = await darCarta();
+		if (!nueva) return;
+		const { mostrarCartaNueva } = await import('./cartaNueva');
+		mostrarCartaNueva('reyes');
+	}
+	/** Al final de la llegada: cuántos le han dejado (y que Enrique los ha escondido), o que nada */
+	async function carta() {
+		const n = (await recibidos()).length;
+		const hay = n > 0;
+		dialogo.querySelector<HTMLElement>('[data-ry-cuantos]')!.textContent = n === 1 ? 'un regalo' : `${n} regalos`;
+		dialogo.querySelector<HTMLElement>('[data-ry-carta]')!.hidden = !hay;
+		dialogo.querySelector<HTMLElement>('[data-ry-hay]')!.hidden = !hay;
+		dialogo.querySelector<HTMLElement>('[data-ry-nada]')!.hidden = hay;
+		dialogo.querySelector<HTMLElement>('[data-ry-regalos]')!.textContent = hay ? '¡A buscar! 🔍' : 'Vaya… 🫠';
+	}
+
+	// ── Enrique escondido en esta página ──
+	const ruta = location.pathname.replace(/\/$/, '') || '/';
+	/** Dónde se asoma en la página (fracción de la altura de <main>) y por qué lado */
+	const SITIOS = [0.38, 0.62, 0.8];
+	function asomar(k: number) {
+		const main = document.querySelector('main');
+		if (!main) return;
+		const b = document.createElement('button');
+		b.type = 'button';
+		b.className = `ry-escondido ${k % 2 ? 'der' : 'izq'}`;
+		b.setAttribute('aria-label', 'Enrique, de paje, escondido con tus regalos. Tócalo');
+		const img = Object.assign(document.createElement('img'), { src: dialogo.dataset.pajeMini!, alt: '', width: 80, height: 94 });
+		b.append(img);
+		const colocar = () => {
+			const r = main.getBoundingClientRect();
+			b.style.top = `${Math.round(r.top + scrollY + r.height * SITIOS[k % SITIOS.length])}px`;
+		};
+		colocar();
+		new ResizeObserver(colocar).observe(main);
+		b.addEventListener(
+			'click',
+			() => {
+				apuntarEncontrado(k);
+				b.classList.add('pillado');
+				const dice = document.createElement('span');
+				dice.className = 'ry-escondido-dice';
+				dice.textContent = '¡Me has pillado! Toma 🎁';
+				b.append(dice);
+				navigator.vibrate?.([30, 40, 30]);
+				window.dispatchEvent(new Event('trio:regalos-repintar'));
+				setTimeout(() => {
+					b.remove();
+					window.dispatchEvent(new Event('trio:abrir-regalos'));
+				}, 1300);
+			},
+			{ once: true },
+		);
+		document.body.append(b);
+	}
+	async function buscarEnPagina() {
+		const todos = await recibidos();
+		const n = todos.length;
+		if (!n) return;
+		if (todos.every((r) => r.abierto)) return void cartaNueva();
+		const ya = encontrados();
+		for (let k = 0; k < cuantosEnriques(n); k++) {
+			const lleva = todos.filter((_, i) => enriqueDe(i, n) === k);
+			if (paginaDe(k).ruta === ruta && !ya.includes(k) && lleva.some((r) => !r.abierto)) asomar(k);
+		}
+	}
+	// Con el último abierto, la carta (después de las animaciones y de la pegatina del carbón de Enrique, si toca)
+	window.addEventListener('trio:regalo-abierto', (ev) => {
+		if (!esReyes() || (ev as CustomEvent<{ quedan: number }>).detail.quedan > 0) return;
+		setTimeout(() => void cartaNueva(), 4000);
+	});
 	function llegada() {
 		ir(0);
 		pasos[1]?.querySelector('img')?.setAttribute('loading', 'eager');
@@ -510,86 +621,18 @@ const porciones = Array.from({ length: PORCIONES }, (_, i) => {
 		dialogo.close();
 		window.dispatchEvent(new Event('trio:abrir-regalos'));
 	});
-	dialogo.querySelector('[data-ry-roscon]')!.addEventListener('click', () => {
-		dialogo.close();
-		if (ruta === '/') document.getElementById('roscon')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-		else location.href = '/#roscon';
-	});
-
-	// ── El roscón ──
-	const NOMBRE: Record<Premio, string> = { figurita: 'la figurita', haba: 'el haba' };
-	const TEXTO: Record<Premio, string> = {
-		figurita: '¡Te ha tocado la figurita! 👑 Hoy eres el rey (o la reina) de Trioland.',
-		haba: '¡Te ha tocado el haba! 🫘 Ya sabes lo que toca: el roscón del año que viene lo pagas tú.',
-	};
-	async function montarRoscon() {
-		const main = document.querySelector('main');
-		const plantilla = document.querySelector<HTMLTemplateElement>('[data-ry-roscon-plantilla]');
-		if (!main || !plantilla) return;
-		const seccion = (plantilla.content.firstElementChild as HTMLElement).cloneNode(true) as HTMLElement;
-		// Debajo del aviso de los regalos, si está; si no, arriba del todo
-		const aviso = main.querySelector('.rg-aviso');
-		if (aviso) aviso.after(seccion);
-		else main.prepend(seccion);
-		new MutationObserver(() => {
-			const a = main.querySelector('.rg-aviso');
-			if (a && a.nextElementSibling !== seccion) a.after(seccion);
-		}).observe(main, { childList: true });
-
-		const texto = seccion.querySelector<HTMLElement>('[data-ry-roscon-texto]')!;
-		const cortar = seccion.querySelector<HTMLButtonElement>('[data-ry-cortar]')!;
-		const premio = seccion.querySelector<HTMLElement>('[data-ry-premio]')!;
-		const error = seccion.querySelector<HTMLElement>('[data-ry-error]')!;
-		const porcion = seccion.querySelector<SVGGElement>('[data-ry-porcion="1"]')!;
-		seccion.querySelector('[data-ry-ver-reyes]')!.addEventListener('click', llegada);
-
-		const { dibujoPegatina } = await import('./pegatinas');
-		function pintar(p: Premio) {
-			porcion.classList.add('fuera');
-			premio.replaceChildren(dibujoPegatina(p));
-			premio.hidden = false;
-			texto.textContent = TEXTO[p];
-			cortar.hidden = true;
-		}
-
-		const ya = await miRoscon().catch(() => null);
-		if (ya) return pintar(ya);
-		cortar.addEventListener('click', async () => {
-			cortar.disabled = true;
-			error.hidden = true;
-			seccion.classList.add('cortando');
-			navigator.vibrate?.(30);
-			try {
-				const [r] = await Promise.all([cortarRoscon(), new Promise((ok) => setTimeout(ok, 500))]);
-				seccion.classList.remove('cortando');
-				pintar(r.premio);
-				if (!r.nuevo) return;
-				await new Promise((ok) => setTimeout(ok, 1400));
-				const { mostrarPegatinaNueva, mostrarCartaNueva } = await import('./cartaNueva');
-				await mostrarPegatinaNueva(r.premio);
-				mostrarCartaNueva('reyes');
-			} catch (e) {
-				seccion.classList.remove('cortando');
-				cortar.disabled = false;
-				error.textContent =
-					e instanceof Error && e.message === 'fecha' ? 'El roscón solo se corta el día de Reyes.' : 'No se ha podido cortar. Prueba otra vez.';
-				error.hidden = false;
-			}
-		});
-		cortar.setAttribute('aria-label', `Cortar mi porción del roscón: ¿${NOMBRE.figurita} o ${NOMBRE.haba}?`);
-	}
-
 	if (esReyes() && leerSesion()) {
-		if (ruta === '/') void montarRoscon();
-		// La primera vez que entra ese día, llegan los Reyes
+		// La primera vez que entra ese día (en este móvil), llegan los Reyes. Y en cada página, el Enrique que esté ahí
+		// escondido con sus regalos (o, si ya los ha abierto todos, la carta, por si aún no la tenía).
 		const clave = `trio-reyes-llegada:${leerSesion()?.id ?? 'demo'}`;
+		let vista = true;
 		try {
-			if (!localStorage.getItem(clave)) {
-				localStorage.setItem(clave, '1');
-				llegada();
-			}
+			vista = !!localStorage.getItem(clave);
+			if (!vista) localStorage.setItem(clave, '1');
 		} catch {
 			// Sin almacenamiento: no se enseña sola
 		}
+		if (!vista) llegada();
+		void buscarEnPagina();
 	}
 </script>

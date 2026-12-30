@@ -24,7 +24,7 @@ export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	romantico: { titulo: 'Romántica', logro: 'Por tener dúo en el álbum. Que dure más que la fiesta.' },
 	n6767: { titulo: '6767', logro: 'Por poner algún 67 en Tuenti cuando entre todos llegasteis a 6.767. Esto ya es historia.' },
 	ex: { titulo: 'EX EX EX EX EX', logro: 'Por creerte que te había tocado la carta EX el día de los Inocentes. 🐟' },
-	reyes: { titulo: 'Reyes', logro: 'Por cortar tu porción del roscón el día de Reyes. Terciopelo, armiño y corona: los Reyes del trío te han nombrado de la corte. 👑' },
+	reyes: { titulo: 'Reyes', logro: 'Por encontrar a Enrique paje por toda la web y abrir todos tus regalos el día de Reyes (también el carbón). Terciopelo, armiño y corona: regalo de Penchor, Gasjuan y Baltafran. 👑' },
 };
 
 /** Una casilla de la colección: o se sabe cuál es, o es un easter egg sin descubrir */
