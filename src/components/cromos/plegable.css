@@ -1,0 +1,24 @@
+/* ── Plegar «Tu carta» y «Pegatinas» (plegable.ts) ── */
+.plegar {
+	display: grid;
+	flex-shrink: 0;
+	place-items: center;
+	width: 2.75rem;
+	height: 2.75rem;
+	margin: -0.6rem -0.6rem -0.6rem 0;
+	border-radius: 50%;
+	font-size: 1.3rem;
+	color: #1d1d1f;
+	transition: transform 0.25s;
+}
+.plegado .plegar {
+	transform: rotate(-90deg);
+}
+[data-plegable-cuerpo][hidden] {
+	display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+	.plegar {
+		transition: none;
+	}
+}
