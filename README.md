@@ -171,6 +171,7 @@ Para los tres cumpleañeros (`invitados.rol = 'admin'`). **No hay cuentas aparte
 - `admin_acabados`, `admin_guardar_palabra`: la palabra secreta del álbum y cuántos tienen cada acabado.
 - `admin_ficha`, `admin_guardar_ficha`: cada uno edita **su** ficha del trío (la de su cromo especial: Pencho 1, Juan 67, Fran 73). La web las lee con `fichas_trio`; la que no se ha cambiado sale de `trio.json`.
 - `admin_propuestas`, `admin_cancion_anadida`, `admin_juego_visible`: las canciones propuestas por quien no usa Spotify (marcar las que ya están en la lista) y los juegos para la fiesta (ocultar uno). Los invitados usan `mis_canciones` / `proponer_cancion` y `listar_juegos` / `proponer_juego`; el límite lo comprueba el servidor (`'limite'`) y ocultar no devuelve el hueco.
+- `admin_lanzamientos`, `admin_guardar_lanzamiento`, `admin_lanzamiento_lanzado`, `admin_borrar_lanzamiento`: el calendario de lo que se va a lanzar cada día (tabla `lanzamientos`). Solo planifica: no publica nada. Las fechas de la fiesta, el estanco y las fotos salen de `fiesta.json`.
 
 Pensado para crecer (aún sin hacer):
 - **Más cosas en el admin**: lo editable (minijuegos, rangos, premios, `ajustes`) ya vive en tablas; cada pantalla nueva es una RPC `admin_*` más.

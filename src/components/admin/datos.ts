@@ -296,6 +296,31 @@ export const ideaHecha = (idea: number, hecha: boolean) => rpcConClave<void>('ad
 /** Error: 'no-existe'. */
 export const borrarIdea = (idea: number) => rpcConClave<void>('admin_borrar_idea', { idea });
 
+// ── Calendario: qué se lanza cada día (…_calendario.sql) ──
+export interface LanzamientoAdmin {
+	id: number;
+	/** "2027-01-06" */
+	dia: string;
+	/** "18:30", o null si no se ha decidido */
+	hora: string | null;
+	titulo: string;
+	detalle: string | null;
+	/** Quién lo apuntó. Null si ya no está. */
+	autor: string | null;
+	/** Lo apuntó quien está mirando */
+	mio: boolean;
+	lanzado: boolean;
+}
+/** Por día y hora; los que no tienen hora, al final de su día */
+export const lanzamientos = () => rpcConClave<LanzamientoAdmin[]>('admin_lanzamientos');
+/** Con id null, uno nuevo. Errores: 'datos', 'no-existe'. */
+export const guardarLanzamiento = ({ id, ...l }: { id: number | null; dia: string; hora: string | null; titulo: string; detalle: string }) =>
+	rpcConClave<void>('admin_guardar_lanzamiento', { lanzamiento: id, ...l });
+/** Error: 'no-existe'. */
+export const lanzamientoLanzado = (lanzamiento: number, lanzado: boolean) => rpcConClave<void>('admin_lanzamiento_lanzado', { lanzamiento, lanzado });
+/** Error: 'no-existe'. */
+export const borrarLanzamiento = (lanzamiento: number) => rpcConClave<void>('admin_borrar_lanzamiento', { lanzamiento });
+
 // ── Regalos de Reyes (…_regalos_reyes.sql) ──
 export interface RegaloAdmin {
 	id: number;
