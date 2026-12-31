@@ -2,15 +2,18 @@
 // "Pegatinas": las que ha encontrado el invitado y en qué sitio de su carta van. Se elige un sitio y se toca una
 // pegatina. Lo rellena `montarPegatinas()` de pegatinasPanel.ts; sin cromo propio se queda escondido.
 import './pegatinas.css';
+import './plegable.css';
 
 const sitios = ['Arriba', 'Izquierda', 'Derecha'];
 ---
 
 <section data-pegatinas hidden class="pegs" aria-labelledby="pegatinas-titulo">
-	<div class="pegs-cabecera">
+	<div class="pegs-cabecera" data-plegar-zona>
 		<h3 id="pegatinas-titulo">Pegatinas</h3>
 		<p data-pg-cuenta class="pegs-cuenta"></p>
+		<button type="button" data-plegar class="plegar" aria-expanded="true" aria-controls="pegatinas-cuerpo" aria-label="Plegar o desplegar Pegatinas"><span aria-hidden="true">▾</span></button>
 	</div>
+	<div data-plegable-cuerpo id="pegatinas-cuerpo">
 	<div class="pegs-sitios" role="group" aria-label="Sitio de la carta">
 		{
 			sitios.map((s, i) => (
@@ -27,6 +30,7 @@ const sitios = ['Arriba', 'Izquierda', 'Derecha'];
 	</div>
 	<ul data-pg-lista class="pegs-lista" aria-label="Tus pegatinas"></ul>
 	<p data-pg-texto role="status" class="pegs-texto"></p>
+	</div>
 </section>
 
 <style is:global>
@@ -44,8 +48,12 @@ const sitios = ['Arriba', 'Izquierda', 'Derecha'];
 	}
 	.pegs-cabecera {
 		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
+		align-items: center;
+		gap: 0.5rem;
+		cursor: pointer;
+	}
+	.pegs-cabecera h3 {
+		flex: 1;
 	}
 	.pegs-cabecera h3 {
 		font-size: 1.2rem;
@@ -156,3 +164,10 @@ const sitios = ['Arriba', 'Izquierda', 'Derecha'];
 		color: #444;
 	}
 </style>
+
+<script>
+	import { plegable } from './plegable';
+
+	const seccion = document.querySelector<HTMLElement>('[data-pegatinas]');
+	if (seccion) plegable(seccion, 'pegatinas');
+</script>

@@ -23,7 +23,7 @@ export interface Contexto {
 	ranaSrc: string;
 	/** Imagen optimizada del diablillo (el ladrón) */
 	ladronSrc: string;
-	/** Imagen del crupier (ruleta y blackjack) */
+	/** Imagen del crupier (casino) */
 	crupierSrc: string;
 }
 
@@ -41,6 +41,7 @@ const modulos: Partial<Record<MinijuegoId, () => Promise<Minijuego>>> = {
 	'memory-cromos': () => import('./memory-cromos'),
 	'ruleta-casino': () => import('./ruleta-casino'),
 	blackjack: () => import('./blackjack'),
+	tragaperras: () => import('./tragaperras'),
 	'adivina-cromo': () => import('./adivina-cromo'),
 	'conga-catan': () => import('./conga-catan'),
 	'wordle-trio': () => import('./wordle-trio'),

@@ -12,7 +12,7 @@ import { MINIJUEGOS } from './liga';
 // Hub de /juegos: una isla de Catan de 19 hexágonos (3-4-5-4-3) rodeada de mar. Los 10 de zonas son
 // juegos o zonas; el resto son terreno de relleno, a la espera de que vayan pasando cosas.
 // Los hexágonos con ficha numerada son juegos: si la tirada de dados del día saca ese número, toca jugar a ese.
-// Los desiertos son el casino (ruleta y blackjack): sin ficha ni tirada, siempre abiertos, y se apuestan puntos propios.
+// Los desiertos son el casino (ruleta, blackjack y tragaperras): sin ficha ni tirada, siempre abiertos, y se apuestan puntos propios.
 // Arriba, una tarjeta con tu estado (equipo, rango, puntos).
 
 interface Terreno {
@@ -41,11 +41,13 @@ interface Zona {
 	titulo: string;
 	texto: string;
 	fichas?: number[];
+	/** Juego de casino: su casilla va con estilo propio */
+	casino?: boolean;
 }
 
 const juego = (id: string, terreno: string, icono: string, corto: string): Zona => {
 	const m = MINIJUEGOS.find((x) => x.id === id)!;
-	return { terreno, icono, corto, titulo: m.titulo, texto: m.libre ? `${m.descripcion} Sin tirada: juegas cuando quieras, con tus LP.` : `${m.descripcion} Una partida al día.`, fichas: m.numeros };
+	return { terreno, icono, corto, titulo: m.titulo, texto: m.libre ? `${m.descripcion} Sin tirada: juegas cuando quieras, con tus LP.` : `${m.descripcion} Una partida al día.`, fichas: m.numeros, casino: m.libre };
 };
 
 const zonas: Record<string, Zona> = {
@@ -53,6 +55,7 @@ const zonas: Record<string, Zona> = {
 	'golpea-rana': juego('golpea-rana', 'bosque', '🐸', 'Rana'),
 	'ruleta-casino': juego('ruleta-casino', 'desierto', '🎰', 'Ruleta'),
 	blackjack: juego('blackjack', 'desierto', '♠️', 'Blackjack'),
+	tragaperras: juego('tragaperras', 'desierto', '🍒', 'Premio'),
 	'adivina-cromo': juego('adivina-cromo', 'campos', '🕵️', 'Cromo'),
 	'conga-catan': juego('conga-catan', 'campos', '🐍', 'Conga'),
 	'wordle-trio': juego('wordle-trio', 'colinas', '🔤', 'Wordle'),
@@ -68,7 +71,7 @@ const mapa: Celda[][] = [
 	[{ r: 'colinas' }, { z: 'memory-cromos' }, { z: 'golpea-rana' }, { z: 'ruleta-casino' }],
 	[{ r: 'pasto' }, { z: 'rana-voladora' }, { z: 'ranking' }, { z: 'adivina-cromo' }, { r: 'bosque' }],
 	[{ r: 'desierto', ladron: true }, { z: 'wordle-trio' }, { z: 'conga-catan' }, { r: 'colinas' }],
-	[{ r: 'montana' }, { r: 'bosque' }, { z: 'blackjack' }],
+	[{ z: 'tragaperras' }, { r: 'bosque' }, { z: 'blackjack' }],
 ];
 // El ladrón de Catan es la rana en versión diablillo
 const { src: ladronUrl } = await getImage({ src: ladron, width: 180, format: 'webp' });
@@ -131,10 +134,11 @@ const estilo = (t: Terreno) => `--fondo:${t.fondo};--borde:${t.borde};--texto:${
 					<div class="fila">
 						{fila.map((c) =>
 							'z' in c ? (
-								<button type="button" class="hex hex-boton" data-hex={c.z} data-titulo={zonas[c.z].titulo} data-texto={zonas[c.z].texto} aria-label={zonas[c.z].titulo} style={estilo(T[zonas[c.z].terreno])}>
+								<button type="button" class:list={['hex', 'hex-boton', { 'hex-casino': zonas[c.z].casino }]} data-hex={c.z} data-titulo={zonas[c.z].titulo} data-texto={zonas[c.z].texto} aria-label={zonas[c.z].casino ? `${zonas[c.z].titulo} (casino)` : zonas[c.z].titulo} style={estilo(T[zonas[c.z].terreno])}>
 									<span class="hex-int">
 										<span class="hex-icono" aria-hidden="true">{zonas[c.z].icono}</span>
 										<span class="hex-nombre">{zonas[c.z].corto}</span>
+										{zonas[c.z].casino && <span class="sello-casino">Casino</span>}
 										{!!zonas[c.z].fichas?.length && (
 											<span data-ficha class="ficha" aria-label={`Ficha ${zonas[c.z].fichas!.join(' y ')}`}>
 												{zonas[c.z].fichas!.join(' · ')}
@@ -157,7 +161,7 @@ const estilo = (t: Terreno) => `--fondo:${t.fondo};--borde:${t.borde};--texto:${
 	</div>
 
 	<p class="mx-auto mt-4 max-w-sm px-4 text-center text-xs text-tinta-suave">
-		Tira los dados cada día: el número que salga es la ficha del hexágono que produce, y ese es tu juego de hoy. Si sale el 7, el diablillo te quita LP. Los desiertos son el casino: ruleta y blackjack, sin tirada, siempre abiertos y apostando tus LP. A Challenger solo se llega con suerte en el casino. El resto de la isla está por descubrir.
+		Tira los dados cada día: el número que salga es la ficha del hexágono que produce, y ese es tu juego de hoy. Si sale el 7, el diablillo te quita LP. Los desiertos son el casino: ruleta, blackjack y tragaperras, sin tirada, siempre abiertos y apostando tus LP. A Challenger solo se llega con suerte en el casino. El resto de la isla está por descubrir.
 	</p>
 </div>
 
@@ -285,6 +289,51 @@ const estilo = (t: Terreno) => `--fondo:${t.fondo};--borde:${t.borde};--texto:${
 		padding: 4px;
 		transform: scale(1.06);
 	}
+	/* Casino: se salen del mapa de Catan. Borde de ruleta que gira, tapete oscuro, letras doradas y un sello */
+	.hex.hex-casino {
+		padding: 4px;
+		background: repeating-conic-gradient(from var(--giro), #ffd23f 0 15deg, #c4122f 15deg 30deg);
+		animation: ruleta 6s linear infinite;
+	}
+	.hex-casino .hex-int {
+		background:
+			radial-gradient(circle at 50% 30%, rgb(255 210 63 / 0.28), transparent 60%),
+			linear-gradient(160deg, #4a0f22, #14060b 75%);
+		color: #ffd23f;
+		box-shadow: none;
+	}
+	.hex-casino .hex-icono {
+		filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px rgb(255 210 63 / 0.8));
+	}
+	.hex-casino .hex-nombre {
+		font-size: max(0.45rem, calc(var(--w) * 0.12));
+		letter-spacing: 0;
+	}
+	.hex.hex-casino:focus-visible {
+		background: #fff;
+	}
+	.sello-casino {
+		margin-top: 0.1rem;
+		padding: calc(var(--w) * 0.025) calc(var(--w) * 0.07);
+		border-radius: 999px;
+		background: #ffd23f;
+		color: #4a0f22;
+		font-size: max(0.45rem, calc(var(--w) * 0.11));
+		font-weight: 900;
+		letter-spacing: 0.08em;
+		line-height: 1.2;
+		text-transform: uppercase;
+	}
+	@property --giro {
+		syntax: '<angle>';
+		inherits: false;
+		initial-value: 0deg;
+	}
+	@keyframes ruleta {
+		to {
+			--giro: 360deg;
+		}
+	}
 	/* Ficha numerada de Catan */
 	.ficha {
 		display: grid;
@@ -334,6 +383,7 @@ const estilo = (t: Terreno) => `--fondo:${t.fondo};--borde:${t.borde};--texto:${
 	@media (prefers-reduced-motion: reduce) {
 		.tarjeta-yo.sin-equipo,
 		.hex[data-estado='hoy'],
+		.hex.hex-casino,
 		.barco {
 			animation: none;
 		}

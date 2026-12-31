@@ -14,6 +14,8 @@ import Regalos from '../components/cromos/Regalos.astro';
 import Reyes from '../components/cromos/Reyes.astro';
 import Navidad from '../components/cromos/Navidad.astro';
 import Inocentada from '../components/cromos/Inocentada.astro';
+import AnoNuevo from '../components/cromos/AnoNuevo.astro';
+import Marcador from '../components/cromos/Marcador.astro';
 import { CLAVE_SESION, EXIGIR_REGISTRO } from '../components/registro/sesion';
 import { getImage } from 'astro:assets';
 import { imagenTema, temaDeRuta, TEMAS, type Tema } from './temas';
@@ -152,6 +154,10 @@ const base = Astro.site ?? Astro.url;
 		{!publica && tema !== 'admin' && <Navidad />}
 		<!-- Día de los Inocentes: «te ha tocado la carta EX» el 28 de diciembre (y no) -->
 		{!publica && tema !== 'admin' && <Inocentada />}
+		<!-- Año Nuevo: el 1 de enero, Enrique (que no come uvas: es una rana) se come 12 moscas escondidas por la web -->
+		{!publica && tema !== 'admin' && <AnoNuevo />}
+		<!-- Semana grande: del 31 a las 22:00 al 7 de enero, la primera vez de cada día, qué pasa cada uno de los 7 primeros días -->
+		{!publica && tema !== 'admin' && <Marcador />}
 
 		<script>
 			import { leerSesion, borrarSesion, EXIGIR_REGISTRO } from '../components/registro/sesion';

@@ -5,6 +5,7 @@ import { getImage } from 'astro:assets';
 import Button from '../common/Button.astro';
 import { POSES } from '../rana/poses';
 import './acabados.css';
+import './plegable.css';
 import '../rana/rana.css';
 
 // La rana del acertijo: sus poses según lo cerca que esté lo que escriben
@@ -14,10 +15,12 @@ const poses = Object.fromEntries(
 ---
 
 <section data-acabados hidden class="acabados" aria-labelledby="acabados-titulo">
-	<div class="acabados-cabecera">
+	<div class="acabados-cabecera" data-plegar-zona>
 		<h3 id="acabados-titulo">Tu carta</h3>
 		<p data-ac-cuenta class="acabados-cuenta"></p>
+		<button type="button" data-plegar class="plegar" aria-expanded="true" aria-controls="acabados-cuerpo" aria-label="Plegar o desplegar Tu carta"><span aria-hidden="true">▾</span></button>
 	</div>
+	<div data-plegable-cuerpo id="acabados-cuerpo">
 	<ul data-ac-lista class="acabados-lista" aria-label="Versiones de tu carta"></ul>
 	<div class="acabados-detalle">
 		<p data-ac-texto class="acabados-texto"></p>
@@ -36,6 +39,7 @@ const poses = Object.fromEntries(
 			<button type="submit">Decir</button>
 		</div>
 	</form>
+	</div>
 </section>
 
 <style is:global>
@@ -53,8 +57,12 @@ const poses = Object.fromEntries(
 	}
 	.acabados-cabecera {
 		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
+		align-items: center;
+		gap: 0.5rem;
+		cursor: pointer;
+	}
+	.acabados-cabecera h3 {
+		flex: 1;
 	}
 	.acabados-cabecera h3 {
 		font-size: 1.2rem;
@@ -211,3 +219,10 @@ const poses = Object.fromEntries(
 		margin-top: 0.5rem;
 	}
 </style>
+
+<script>
+	import { plegable } from './plegable';
+
+	const seccion = document.querySelector<HTMLElement>('[data-acabados]');
+	if (seccion) plegable(seccion, 'tu-carta');
+</script>

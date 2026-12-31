@@ -338,6 +338,20 @@ export interface InocentadasAdmin {
 /** Todos los invitados (sin admins), los que más llevan arriba */
 export const inocentadas = () => rpcConClave<InocentadasAdmin[]>('admin_inocentadas');
 
+// ── Retos de los días especiales: las 12 moscas de Año Nuevo… (…_retos_ano_nuevo.sql) ──
+export interface RetoAdmin {
+	id: string;
+	nombre: string;
+	apodo: string | null;
+	/** Las piezas que ha encontrado, en orden */
+	hechas: string[];
+	ultima: string | null;
+	/** Ya tiene el premio del reto */
+	premio: boolean;
+}
+/** Todos los invitados (sin admins), los que más llevan arriba */
+export const retos = (reto: string) => rpcConClave<RetoAdmin[]>('admin_retos', { reto });
+
 // ── Entradas a la web (supabase/migrations/…_entradas.sql) ──
 export interface EntradaAdmin {
 	id: string;
