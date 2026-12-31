@@ -29,6 +29,14 @@ const fondos = await Promise.all(
 		encuadre: p.encuadreFondo ?? p.encuadre,
 	})),
 );
+
+// El día de Reyes (cromos/reyes.ts) los tres van de rey: modelos `-rey` (resources/avatar/avatar-reyes.mjs) y, en la
+// ficha, su foto de Reyes, encuadrada en la cara
+const fotosRey = import.meta.glob<{ default: ImageMetadata }>('../../assets/reyes/*.jpg', { eager: true });
+const caraRey: Record<string, string> = { pencho: '76% 20%', fran: '74% 20%', juan: '72% 20%' };
+const reyes = await Promise.all(
+	trio.map(async (p) => (await getImage({ src: fotosRey[`../../assets/reyes/${p.slug}.jpg`].default, width: 900, format: 'webp' })).src),
+);
 ---
 
 <section id="trio" class="fase selva" aria-labelledby="trio-titulo">
@@ -139,7 +147,7 @@ const fondos = await Promise.all(
 			<div class="mini">
 				<!-- La foto de verdad a la derecha del chibi: se descubre como una cortina al abrir la ficha -->
 				<div class="mini-foto" aria-hidden="true">
-					<img data-ficha-foto src={fondos[i].src} alt="" loading="lazy" decoding="async" style={`object-position: ${fondos[i].encuadre}`} />
+					<img data-ficha-foto data-rey={reyes[i]} data-rey-encuadre={caraRey[p.slug]} src={fondos[i].src} alt="" loading="lazy" decoding="async" style={`object-position: ${fondos[i].encuadre}`} />
 				</div>
 				<div class="mini-agua"></div>
 				<Nenufar class="mini-nenufar" />
@@ -1080,12 +1088,29 @@ const fondos = await Promise.all(
 <script>
 	import { obtenerFichas, type FichaTrio } from './fichas';
 	import { urlFoto } from '../cromos/datos';
+	import { esReyes } from '../cromos/reyes';
 	import { sonarBaile } from './musicaBaile';
 
 	const VISOR = 'https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js';
 	const fase = document.querySelector<HTMLElement>('#trio');
 
 	if (fase) {
+		// --- Día de Reyes: los tres chibis (y sus fichas), de rey ---
+		const deRey = esReyes();
+		if (deRey) {
+			document.querySelectorAll<HTMLButtonElement>('#trio [data-chibi], .ficha-charca').forEach((caja) => {
+				const slug = caja.dataset.chibi ?? caja.id.replace('ficha-', '');
+				const visor = caja.querySelector('model-viewer')!;
+				visor.setAttribute('src', `/modelos/${slug}-rey.glb`);
+				visor.querySelector('img')!.src = `/modelos/${slug}-rey-poster.png`;
+				const foto = caja.querySelector<HTMLImageElement>('[data-ficha-foto]');
+				if (foto) {
+					foto.src = foto.dataset.rey!;
+					foto.style.objectPosition = foto.dataset.reyEncuadre!;
+				}
+			});
+		}
+
 		// --- Entrada: la rana salta y caen los chibis (una vez) ---
 		const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		if (!quieto && 'IntersectionObserver' in window) {
@@ -1121,6 +1146,8 @@ const fondos = await Promise.all(
 				}),
 			);
 			const foto = hoja.querySelector<HTMLImageElement>('[data-ficha-foto]')!;
+			// El día de Reyes se queda la foto de rey
+			if (deRey) return;
 			const url = urlFoto(f.foto);
 			if (url) foto.src = url;
 			if (f.encuadre) foto.style.objectPosition = f.encuadre;
