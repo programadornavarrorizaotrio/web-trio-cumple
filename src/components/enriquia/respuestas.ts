@@ -176,8 +176,33 @@ export const TEMAS: Tema[] = [
 	{
 		id: 'pago',
 		claves: ['como pago', 'pagar con', 'bizum', 'tarjeta', 'efectivo', 'dinero', 'pago', 'pagar'],
-		respuesta: () => 'Nada de pagar online: lo del estanco se paga en la fiesta. Los precios son orientativos. Mi consejo: lleva suelto.',
+		respuesta: () => 'Nada de pagar online: lo del [mall](/mall) se paga en la fiesta. Los precios son orientativos. Mi consejo: lleva suelto.',
 		luego: ['¿Qué es el estanco?'],
+	},
+	{
+		id: 'mall',
+		claves: ['mall', 'centro comercial', 'tienda', 'tiendas', 'comprar', 'compras', 'carrito', 'ticket'],
+		respuesta: () =>
+			`En el [mall](/mall) hay tres tiendas: el [estanco](/estanco), la [librería](/libreria) y la [farmacia](/farmacia). Un solo carrito, máximo 2 de cada cosa, y se paga en la fiesta. Las reservas cierran el ${diaCorto(fiesta.estanco.cierreReservas)}.`,
+		luego: ['¿Cómo pago?', '¿Qué es el estanco?'],
+	},
+	{
+		id: 'libreria',
+		claves: ['libro', 'libros', 'libreria', 'feminismo', 'feminista', 'feministas', 'lectura', 'leer', 'novela', 'autora', 'autoras'],
+		respuesta: () => [
+			'En la segunda planta del mall está [Una charca propia](/libreria), la librería feminista. De Woolf a bell hooks. Yo voy por el tercero.',
+			'Te recomendaría uno, pero hay un libro sobre señores que explican cosas y me he dado por aludido. Mejor pásate por la [librería](/libreria).',
+		],
+		luego: ['¿Qué hay en el mall?'],
+	},
+	{
+		id: 'farmacia',
+		claves: ['farmacia', 'condon', 'condones', 'preservativo', 'preservativos', 'lubricante', 'durex', 'proteccion'],
+		respuesta: () => [
+			'En la [farmacia](/farmacia) del mall, primera planta. Los reservas ahí y te los damos en la fiesta sin decirlo en voz alta. Mejor que sobren.',
+			'Condones, en la [farmacia](/farmacia) del mall. Usarlos sí que es de tener inteligencia, y no la mía, que es artificial.',
+		],
+		luego: ['¿Qué hay en el mall?', '¿Cómo pago?'],
 	},
 	{
 		id: 'estanco',
@@ -254,7 +279,7 @@ export const TEMAS: Tema[] = [
 		id: 'web',
 		claves: ['que hago', 'ayuda', 'ayudame', 'que puedo hacer', 'secciones', 'web', 'pagina', 'como funciona', 'menu', 'opciones'],
 		respuesta: () =>
-			'Resumen ejecutivo: confirma tu asistencia en el [inicio](/#asistencia), colecciona [cromos](/participantes), reserva en el [estanco](/estanco), propón [canciones](/canciones), compite en [juegos](/juegos) y, el día de la fiesta, sube [fotos](/fotos).',
+			'Resumen ejecutivo: confirma tu asistencia en el [inicio](/#asistencia), colecciona [cromos](/participantes), reserva en el [mall](/mall), propón [canciones](/canciones), compite en [juegos](/juegos) y, el día de la fiesta, sube [fotos](/fotos).',
 		luego: ['¿Cuándo es la fiesta?', '¿Qué es el estanco?'],
 	},
 	{
@@ -320,7 +345,7 @@ export const TEMAS: Tema[] = [
 		respuesta: () => [
 			'¿Fuego? Yo solo tengo agua de charca. Pregunta al estanquero: es el único que no te va a pedir un cigarro a cambio.',
 			'Dejar de fumar es facilísimo. Yo lo he dejado 67 veces.',
-			'Vapear huele a gominola de fresa y a malas decisiones. Para tabaco de verdad, el [estanco](/estanco).',
+			'Vapear huele a gominola de fresa y a malas decisiones. Aun así, los hay en el [estanco](/estanco), que yo aquí solo informo.',
 			'Mis pulmones son branquias de segunda mano, así que no soy el mejor ejemplo. La advertencia de la cajetilla lo explica mejor que yo.',
 			'Pedir cigarros en la fiesta está feo. Resérvalos en el [estanco](/estanco) y así el que gorrea eres tú, pero con dignidad.',
 		],

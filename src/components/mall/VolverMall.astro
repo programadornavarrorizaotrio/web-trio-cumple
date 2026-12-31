@@ -1,0 +1,50 @@
+---
+// Arriba de cada tienda: el enlace para salir al pasillo y las otras dos, para ir de una a otra sin pasar por la entrada.
+import { TIENDAS, type Tienda } from './catalogo';
+
+interface Props {
+	aqui: Tienda;
+}
+const { aqui } = Astro.props;
+const cortos: Record<Tienda, string> = { estanco: 'Estanco', libreria: 'Librería', farmacia: 'Farmacia' };
+---
+
+<nav class="vm" aria-label="Tiendas del mall">
+	<a href="/mall" class="vm-mall">← Mall</a>
+	{
+		(Object.keys(TIENDAS) as Tienda[]).map((t) => (
+			<a href={TIENDAS[t].ruta} aria-current={t === aqui ? 'page' : undefined}>
+				<span aria-hidden="true">{TIENDAS[t].emoji}</span> {cortos[t]}
+			</a>
+		))
+	}
+</nav>
+
+<style>
+	.vm {
+		display: flex;
+		gap: 0.25rem;
+		margin-inline: auto;
+		max-width: 72rem;
+		padding: 0.6rem 1rem 0;
+	}
+	.vm a {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.2rem;
+		min-height: 2.75rem;
+		border-radius: 0.5rem;
+		padding-inline: 0.5rem;
+		font-size: 0.8rem;
+		font-weight: 700;
+		white-space: nowrap;
+	}
+	.vm .vm-mall {
+		margin-right: auto;
+		padding-left: 0;
+	}
+	.vm a[aria-current] {
+		background: color-mix(in srgb, currentColor 16%, transparent);
+	}
+</style>

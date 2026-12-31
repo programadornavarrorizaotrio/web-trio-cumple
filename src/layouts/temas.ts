@@ -1,7 +1,7 @@
 // Cada página tiene su estética. Los colores y tipografías de cada tema están en
 // src/styles/global.css (:root[data-tema='…']); aquí, qué tema va en cada ruta y sus textos.
 
-export type Tema = 'estanco' | 'cartas' | 'riverland' | 'charca' | 'catan' | 'tuenti' | 'sepe' | 'crear' | 'admin';
+export type Tema = 'estanco' | 'cartas' | 'riverland' | 'charca' | 'catan' | 'tuenti' | 'sepe' | 'crear' | 'mall' | 'libreria' | 'farmacia' | 'admin';
 
 export const TEMAS: Record<Tema, { colorNavegador: string; pie: string }> = {
 	estanco: { colorNavegador: '#742434', pie: 'Trio Feliz · 4ª edición · Se paga en la fiesta · Si te acuerdas' },
@@ -11,6 +11,9 @@ export const TEMAS: Record<Tema, { colorNavegador: string; pie: string }> = {
 	riverland: { colorNavegador: '#f53fc9', pie: 'Trio Feliz Fest · 4ª edición · El DJ acepta peticiones · No las escucha, pero las acepta' },
 	tuenti: { colorNavegador: '#3b6ea5', pie: 'triofeliz © 2008 · Te han etiquetado en 67 fotos · En ninguna sales bien' },
 	crear: { colorNavegador: '#17357f', pie: 'Crear un Trío · Planchando nenúfares… · Cargando personalidad: 67 %' },
+	mall: { colorNavegador: '#26323d', pie: 'Trioland Mall · Abierto todos los días menos los que no · Conserve su ticket' },
+	libreria: { colorNavegador: '#5b2a86', pie: 'Una charca propia · Librería feminista · Los libros se devuelven leídos' },
+	farmacia: { colorNavegador: '#0a6b3b', pie: 'Farmacia Trioland · De guardia · En caso de duda, consulte a alguien que no sea Enrique' },
 	// Admin: sin tema de fiesta, una app sobria y cómoda para los organizadores
 	admin: { colorNavegador: '#1f2a44', pie: 'Trio Feliz · Panel de organizadores' },
 	sepe: {
@@ -19,12 +22,15 @@ export const TEMAS: Record<Tema, { colorNavegador: string; pie: string }> = {
 	},
 };
 
-// Inicio: la charca (Trioland). Juegos: la isla de Catan. Fotos: Tuenti. Registro: la oficina del SEPE. Personalizar: un creador de personajes. Admin: una app sobria. Rutas sin tema propio (guía de estilo…) se quedan con el del estanco.
+// Inicio: la charca (Trioland). Juegos: la isla de Catan. Fotos: Tuenti. Registro: la oficina del SEPE. Personalizar: un creador de personajes. Mall: el centro comercial, y dentro cada tienda con la suya (el estanco, la librería y la farmacia). Admin: una app sobria. Rutas sin tema propio (guía de estilo…) se quedan con el del estanco.
 const PORRUTA: Record<string, Tema> = {
 	'/': 'charca',
 	'/participantes': 'cartas',
 	'/personalizar': 'crear',
+	'/mall': 'mall',
 	'/estanco': 'estanco',
+	'/libreria': 'libreria',
+	'/farmacia': 'farmacia',
 	'/canciones': 'riverland',
 	'/juegos': 'catan',
 	'/fotos': 'tuenti',

@@ -1,0 +1,427 @@
+---
+// La librería del mall: lectura feminista. Los libros salen de frente en sus baldas (portadas dibujadas, no las de verdad);
+// al tocar uno se abre su ficha y desde ahí se reserva. Atiende Enrique, que se los está leyendo.
+import { Image } from 'astro:assets';
+import libros from '../../data/libreria.json';
+import librero from '../../assets/mascota/sepe.png';
+import Carrito from './Carrito.astro';
+import { portada } from './dibujos';
+import { euros } from '../estanco/datos';
+
+const baldas = [
+	{ id: 'empezar', titulo: 'Para empezar' },
+	{ id: 'clasicas', titulo: 'Las de siempre' },
+	{ id: 'discutir', titulo: 'Para la sobremesa' },
+	{ id: 'brujas', titulo: 'Brujas y criadas' },
+].map((b) => ({ ...b, libros: libros.filter((l) => l.categoria === b.id) }));
+---
+
+<div data-libreria class="lb">
+	<header class="lb-cabecera">
+		<p class="lb-ante">Librería · Segunda planta</p>
+		<h1 class="lb-titulo">Una charca propia</h1>
+		<p class="lb-sub">Lectura feminista. Reservas, te lo llevamos a la fiesta y lo pagas allí.</p>
+	</header>
+
+	<div class="lb-mesa">
+		<Image src={librero} alt="Enrique, con gafas y un montón de papeles, atiende la librería" widths={[130, 260]} sizes="130px" class="lb-librero" />
+		<p data-mostrador aria-live="polite" class="est-bocadillo lb-dice">Shhh. ¿Qué buscas?</p>
+	</div>
+
+	<div class="lb-mueble">
+		{
+			baldas.map((b) => (
+				<section aria-label={b.titulo}>
+					<h2 class="lb-letrero">{b.titulo}</h2>
+					<div class="lb-balda">
+						{b.libros.map((l) => (
+							<button
+								type="button"
+								class="lb-libro"
+								data-prod={l.slug}
+								data-titulo={l.nombre}
+								data-autora={l.marca}
+								data-resena={l.resena}
+								data-precio={euros(l.precio)}
+								aria-haspopup="dialog"
+							>
+								<img src={portada(l)} alt={`${l.nombre}, de ${l.marca}`} width="120" height="180" />
+								<span class="lb-lleva" aria-hidden="true">
+									×<span data-n>0</span>
+								</span>
+								<span class="lb-precio">{euros(l.precio)}</span>
+							</button>
+						))}
+						{b.id === 'brujas' && (
+							<span class="lb-hueco">
+								¿Falta el tuyo?
+								<br />
+								Díselo a enriquIA
+							</span>
+						)}
+					</div>
+				</section>
+			))
+		}
+		<section aria-label="Hombres que explican el feminismo">
+			<h2 class="lb-letrero">Hombres que explican el feminismo</h2>
+			<div class="lb-balda lb-vacia">
+				<svg viewBox="0 0 60 60" aria-hidden="true">
+					<path d="M0 0v52M0 0h52M0 0l40 40M0 16q12 0 16-16M0 32q24 0 32-32M0 48q36-2 48-48" fill="none" stroke="#fff" stroke-opacity=".5"></path>
+					<path d="M40 0v24" stroke="#fff" stroke-opacity=".6"></path>
+					<circle cx="40" cy="27" r="3.5" fill="#120b1c"></circle>
+				</svg>
+				<p>Balda vacía. No nos hace falta reponer.</p>
+			</div>
+		</section>
+	</div>
+	<p class="lb-nota">Las portadas son dibujos nuestros. Precios aproximados.</p>
+
+	<dialog data-ficha class="lb-ficha" aria-labelledby="ficha-titulo">
+		<button type="button" data-f-cerrar class="lb-cerrar" aria-label="Cerrar">✕</button>
+		<div class="lb-ficha-cuerpo">
+			<img data-f-img alt="" width="120" height="180" />
+			<div>
+				<h2 id="ficha-titulo" data-f-titulo></h2>
+				<p data-f-autora class="lb-autora"></p>
+				<p data-f-precio class="lb-ficha-precio"></p>
+			</div>
+		</div>
+		<p data-f-resena class="lb-resena"></p>
+		<div class="lb-ficha-pie">
+			<button type="button" data-f-menos aria-label="Quitar uno">−</button>
+			<span data-f-n role="status"></span>
+			<button type="button" data-f-mas class="lb-reservar">Al carrito</button>
+		</div>
+	</dialog>
+
+	<Carrito cara={librero} />
+</div>
+
+<style>
+	.lb {
+		margin-inline: auto;
+		max-width: 48rem;
+		padding: 1rem 1rem 1.5rem;
+	}
+	.lb-cabecera {
+		text-align: center;
+	}
+	.lb-ante {
+		font-size: 0.85rem;
+		color: var(--color-tinta-suave);
+	}
+	.lb-titulo {
+		font-size: 2.4rem;
+		font-style: italic;
+		color: var(--color-granate);
+	}
+	.lb-sub {
+		margin: 0.4rem auto 0;
+		max-width: 22rem;
+		text-wrap: balance;
+		color: var(--color-tinta-suave);
+	}
+	.lb-mesa {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		margin-top: 0.75rem;
+		overflow: hidden;
+		height: 7.4rem;
+		padding-right: 2px;
+	}
+	:global(.lb-librero) {
+		align-self: flex-start;
+		width: 8rem;
+		flex: none;
+	}
+	.lb-dice {
+		flex: 1;
+		border-radius: 1rem;
+		background: #fff;
+		padding: 0.6rem 0.8rem;
+		font-size: 0.95rem;
+		font-weight: 600;
+		line-height: 1.3;
+		box-shadow: 0 0 0 1.5px var(--color-granate);
+	}
+	.lb-dice::before {
+		border-right-color: var(--color-granate);
+	}
+	/* El mueble: madera oscura con baldas; los libros, de frente y apoyados en su balda */
+	.lb-mueble {
+		border: 0.6rem solid #5a3622;
+		border-radius: 0.4rem;
+		background: #3a2115;
+		box-shadow:
+			inset 0 0 1.5rem rgb(0 0 0 / 0.6),
+			0 10px 24px rgb(58 33 21 / 0.35);
+	}
+	.lb-letrero {
+		position: relative;
+		z-index: 1;
+		width: fit-content;
+		max-width: calc(100% - 1.5rem);
+		margin: 0 auto -0.5rem;
+		border-radius: 0 0 0.35rem 0.35rem;
+		background: #f7ecd2;
+		padding: 0.3rem 0.9rem 0.35rem;
+		font-size: 0.95rem;
+		text-align: center;
+		color: #3a2115;
+	}
+	.lb-balda {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		align-items: end;
+		gap: 0.6rem;
+		border-bottom: 1.5rem solid #7a4c30;
+		padding: 1.3rem 0.6rem 0;
+		box-shadow: inset 0 -0.35rem 0.5rem rgb(0 0 0 / 0.45);
+	}
+	section:last-child .lb-balda {
+		border-bottom: 0;
+	}
+	.lb-libro {
+		position: relative;
+		display: block;
+		transform-origin: 50% 100%;
+		transition: transform 0.2s ease-out;
+	}
+	.lb-libro:active {
+		transform: translateY(-0.4rem) rotate(-2deg);
+	}
+	@media (hover: hover) {
+		.lb-libro:hover {
+			transform: translateY(-0.5rem) rotate(-1.5deg);
+		}
+	}
+	.lb-libro img {
+		width: 100%;
+		height: auto;
+		border-radius: 1px 3px 3px 1px;
+		box-shadow: 0.2rem 0 0.5rem rgb(0 0 0 / 0.5);
+	}
+	.lb-precio {
+		position: absolute;
+		/* La etiqueta va en el canto de la balda, debajo de su libro */
+		top: calc(100% + 0.2rem);
+		left: 50%;
+		transform: translateX(-50%);
+		border-radius: 0.15rem;
+		background: #f7ecd2;
+		padding: 0 0.4rem;
+		font-size: 0.78rem;
+		font-weight: 700;
+		line-height: 1.1rem;
+		white-space: nowrap;
+		color: #3a2115;
+	}
+	.lb-lleva {
+		position: absolute;
+		top: -0.45rem;
+		right: -0.35rem;
+		display: none;
+		min-width: 1.7rem;
+		border-radius: 99px;
+		background: var(--color-amarillo);
+		padding: 0.15rem 0.35rem;
+		font-size: 0.8rem;
+		font-weight: 800;
+		text-align: center;
+		color: var(--color-granate-oscuro);
+	}
+	.lb-libro[data-lleva] .lb-lleva {
+		display: block;
+	}
+	.lb-hueco {
+		align-self: center;
+		font-size: 0.8rem;
+		font-style: italic;
+		line-height: 1.35;
+		text-align: center;
+		color: #e2cfa8;
+	}
+	.lb-vacia {
+		position: relative;
+		display: block;
+		min-height: 7rem;
+		padding: 2.6rem 1rem 1.5rem;
+		text-align: center;
+		color: #e2cfa8;
+	}
+	.lb-vacia svg {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 4.5rem;
+	}
+	.lb-nota {
+		margin-top: 0.75rem;
+		font-size: 0.8rem;
+		text-align: center;
+		color: var(--color-tinta-suave);
+	}
+	.lb-ficha {
+		margin: auto auto 0;
+		width: 100%;
+		max-width: 30rem;
+		border-radius: 1.25rem 1.25rem 0 0;
+		background: var(--color-crema);
+		padding: 1.25rem 1.25rem max(1.25rem, env(safe-area-inset-bottom));
+		color: var(--color-tinta);
+	}
+	.lb-ficha::backdrop {
+		background: rgb(30 12 48 / 0.7);
+	}
+	.lb-ficha[open] {
+		animation: lb-sube 0.25s ease-out;
+	}
+	@keyframes lb-sube {
+		from {
+			transform: translateY(40%);
+			opacity: 0;
+		}
+	}
+	@media (min-width: 40rem) {
+		.lb-ficha {
+			margin: auto;
+			border-radius: 1.25rem;
+		}
+	}
+	.lb-cerrar {
+		position: absolute;
+		top: 0.5rem;
+		right: 0.5rem;
+		width: 2.75rem;
+		height: 2.75rem;
+		font-size: 1.1rem;
+		font-weight: 700;
+	}
+	.lb-ficha-cuerpo {
+		display: flex;
+		align-items: flex-end;
+		gap: 1rem;
+	}
+	.lb-ficha-cuerpo img {
+		width: 7rem;
+		height: auto;
+		flex: none;
+		box-shadow: 0.2rem 0.2rem 0.8rem rgb(0 0 0 / 0.35);
+	}
+	.lb-ficha h2 {
+		padding-right: 1.5rem;
+		font-size: 1.5rem;
+		text-wrap: balance;
+		color: var(--color-granate);
+	}
+	.lb-autora {
+		margin-top: 0.3rem;
+	}
+	.lb-ficha-precio {
+		margin-top: 0.4rem;
+		font-size: 1.2rem;
+		font-weight: 700;
+	}
+	.lb-resena {
+		margin: 1rem 0;
+		font-size: 1.05rem;
+		line-height: 1.5;
+	}
+	.lb-ficha-pie {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+	}
+	.lb-ficha-pie button {
+		height: 3rem;
+		min-width: 3rem;
+		border-radius: 0.6rem;
+		border: 2px solid var(--color-granate);
+		font-size: 1.1rem;
+		font-weight: 700;
+		color: var(--color-granate);
+	}
+	.lb-ficha-pie .lb-reservar {
+		flex: 1;
+		background: var(--color-granate);
+		color: #fff;
+	}
+	.lb-ficha-pie button:disabled {
+		opacity: 0.4;
+	}
+	.lb-ficha-pie span {
+		min-width: 1.5rem;
+		font-size: 1.2rem;
+		font-weight: 700;
+		text-align: center;
+	}
+</style>
+
+<script>
+	import { MAX_POR_PRODUCTO } from '../estanco/datos';
+	import { alguna, montarTienda } from './tienda';
+
+	const BIENVENIDA = ['Shhh. ¿Qué buscas?', 'Bienvenida la gente que lee. Y la que hace como que lee.', 'Yo voy por el tercero. No me cuentes el final.'];
+	const PROPIAS: Record<string, string[]> = {
+		'todos-feministas': ['Ese se lee en un rato. No tienes excusa.'],
+		'una-habitacion-propia': ['Yo pedí una habitación propia y me dieron un nenúfar.'],
+		'el-segundo-sexo': ['Ese pesa. Dobla las rodillas al cogerlo.'],
+		'hombres-explican-cosas': ['Te lo explicaría yo, pero sería justo el problema.', 'Iba a contarte de qué va. Mejor me callo.'],
+		'la-mujer-invisible': ['Con ese te enfadas con los bolsillos de los pantalones.'],
+		'teoria-king-kong': ['Agárrate, que ese va fuerte.'],
+		'caliban-y-la-bruja': ['Aquí las brujas tienen razón.'],
+		'cuento-de-la-criada': ['Ese no es para la playa. Avisado quedas.'],
+	};
+	const ANADIR = ['Buena elección. Yo lo tengo subrayado.', 'Apuntado. Se devuelve leído.', 'Marchando un libro.', 'Ese te lo voy a preguntar en la fiesta.'];
+	const SEGUNDO = ['¿Dos? Uno para ti y otro para el cuñado.', 'Dos. Regalar libros es de ser buena gente.'];
+	const MAXIMO = ['Dos por persona. Compartid, que para eso son.'];
+	const QUITAR = ['Vuelve a la balda. Te estará esperando.', 'Vale. Pero lo hojeas, ¿eh?'];
+
+	const raiz = document.querySelector<HTMLElement>('[data-libreria]')!;
+	const ficha = raiz.querySelector<HTMLDialogElement>('[data-ficha]')!;
+	const $ = <T extends HTMLElement = HTMLElement>(s: string) => ficha.querySelector<T>(s)!;
+	let abierto = '';
+
+	const carrito = await montarTienda(
+		raiz,
+		{
+			bienvenida: () => alguna(BIENVENIDA),
+			anadir: (p, n) => (n >= 2 ? alguna(SEGUNDO) : p.tienda === 'libreria' ? alguna(PROPIAS[p.slug] ?? ANADIR) : 'Eso no es de aquí, pero bueno.'),
+			maximo: () => alguna(MAXIMO),
+			quitar: () => alguna(QUITAR),
+			vacio: () => 'Sin nada en el carrito. Mirar también es leer un poco.',
+			confirmar: () => 'Apuntado. En la fiesta te lo doy, y en marzo te pregunto.',
+			anular: () => 'Reserva anulada. Me voy a leer.',
+			cerrado: () => 'Ya hemos hecho el pedido. Hasta la próxima edición.',
+		},
+		(c) => pintarFicha(c),
+	);
+
+	function pintarFicha(c: { cerrado: boolean; cantidad(s: string): number }) {
+		if (!abierto) return;
+		const n = c.cantidad(abierto);
+		$('[data-f-n]').textContent = String(n);
+		$<HTMLButtonElement>('[data-f-menos]').disabled = c.cerrado || n === 0;
+		const mas = $<HTMLButtonElement>('[data-f-mas]');
+		mas.disabled = c.cerrado || n >= MAX_POR_PRODUCTO;
+		mas.textContent = c.cerrado ? 'Reservas cerradas' : n >= MAX_POR_PRODUCTO ? 'Máximo dos' : n ? 'Otro al carrito' : 'Al carrito';
+	}
+	for (const libro of raiz.querySelectorAll<HTMLButtonElement>('.lb-libro'))
+		libro.addEventListener('click', () => {
+			abierto = libro.dataset.prod!;
+			$<HTMLImageElement>('[data-f-img]').src = libro.querySelector('img')!.src;
+			$('[data-f-titulo]').textContent = libro.dataset.titulo!;
+			$('[data-f-autora]').textContent = libro.dataset.autora!;
+			$('[data-f-precio]').textContent = libro.dataset.precio!;
+			$('[data-f-resena]').textContent = libro.dataset.resena!;
+			pintarFicha(carrito);
+			ficha.showModal();
+		});
+	$('[data-f-mas]').addEventListener('click', () => carrito.cambiar(abierto, 1));
+	$('[data-f-menos]').addEventListener('click', () => carrito.cambiar(abierto, -1));
+	$('[data-f-cerrar]').addEventListener('click', () => ficha.close());
+	ficha.addEventListener('click', (ev) => ev.target === ficha && ficha.close());
+</script>

@@ -1,0 +1,428 @@
+---
+// La farmacia del mall: condones (se reservan, como todo) y el armario de sustancias, que son inventadas (sustancias.ts).
+import { Image } from 'astro:assets';
+import productos from '../../data/farmacia.json';
+import farmaceutico from '../../assets/mascota/rsvp.png';
+import Carrito from './Carrito.astro';
+import { caja, sustancia } from './dibujos';
+import { SUSTANCIAS } from './sustancias';
+import { euros } from '../estanco/datos';
+---
+
+<div data-farmacia class="fm">
+	<header class="fm-cabecera">
+		<div class="fm-cruz" aria-hidden="true">
+			<svg viewBox="0 0 100 100">
+				<path class="fm-c1" d="M34 4h32v30h30v32H66v30H34V66H4V34h30z"></path>
+				<path class="fm-c2" d="M40 14h20v26h26v20H60v26H40V60H14V40h26z"></path>
+			</svg>
+			<span data-cruz>67º</span>
+		</div>
+		<div>
+			<p class="fm-ante">Primera planta · De guardia</p>
+			<h1 class="fm-titulo">Farmacia Trioland</h1>
+		</div>
+	</header>
+
+	<div class="fm-mesa">
+		<Image src={farmaceutico} alt="Enrique, con su carpeta, atiende la farmacia" widths={[110, 220]} sizes="110px" class="fm-boticario" />
+		<p data-mostrador aria-live="polite" class="est-bocadillo fm-dice">¿Lo de siempre?</p>
+	</div>
+
+	<section aria-labelledby="fm-condones">
+		<h2 id="fm-condones" class="fm-h2">Condones</h2>
+		<p class="fm-intro">Mejor que sobren. Los reservas aquí y los pagas en la fiesta, sin pasar vergüenza en una farmacia de verdad.</p>
+		<ul class="fm-lista">
+			{
+				productos.map((p) => (
+					<li class="fm-prod" data-prod={p.slug}>
+						<img src={caja(p)} alt="" width="120" height="100" />
+						<div class="fm-datos">
+							<h3>
+								{p.marca} {p.nombre.split(' · ')[0]}
+							</h3>
+							<p class="fm-uds">{p.nombre.split(' · ')[1]}</p>
+							<p class="fm-nota">{p.nota}</p>
+						</div>
+						<div class="fm-pie">
+							<span class="fm-precio">{euros(p.precio)}</span>
+							<span class="fm-botones">
+								<button type="button" data-menos aria-label={`Quitar ${p.marca} ${p.nombre}`}>
+									−
+								</button>
+								<span data-n>0</span>
+								<button type="button" data-mas aria-label={`Añadir ${p.marca} ${p.nombre}`}>
+									+
+								</button>
+							</span>
+						</div>
+					</li>
+				))
+			}
+		</ul>
+		<p class="fm-consejo">Mira la caducidad, uno cada vez y nunca en la cartera. Esto no es broma.</p>
+	</section>
+
+	<section aria-labelledby="fm-sustancias" class="fm-armario">
+		<h2 id="fm-sustancias" class="fm-h2">Armario de sustancias</h2>
+		<p class="fm-intro">Solo con receta. Y la receta no existe, como todo lo de este armario.</p>
+		<ul class="fm-vitrina">
+			{
+				SUSTANCIAS.map((s) => (
+					<li>
+						<button type="button" data-sustancia={s.id} aria-haspopup="dialog">
+							<img src={sustancia(s)} alt="" width="100" height="100" />
+							<span>{s.nombre}</span>
+						</button>
+					</li>
+				))
+			}
+		</ul>
+	</section>
+
+	<dialog data-prospecto class="fm-prospecto" aria-labelledby="pr-nombre">
+		<img data-pr-img alt="" width="100" height="100" />
+		<p class="fm-pr-ante">Prospecto. Léalo entero, que luego pasa lo que pasa.</p>
+		<h2 id="pr-nombre" data-pr-nombre></h2>
+		<dl>
+			<dt>Para qué sirve</dt>
+			<dd data-pr-para></dd>
+			<dt>Cómo se toma</dt>
+			<dd data-pr-toma></dd>
+			<dt>Efectos secundarios</dt>
+			<dd data-pr-efectos></dd>
+		</dl>
+		<p data-pr-no role="status" class="fm-pr-no"></p>
+		<div class="fm-pr-pie">
+			<button type="button" data-pr-pedir>Pedir una caja</button>
+			<button type="button" data-pr-cerrar>Cerrar</button>
+		</div>
+	</dialog>
+
+	<Carrito cara={farmaceutico} />
+</div>
+
+<style>
+	.fm {
+		margin-inline: auto;
+		max-width: 60rem;
+		padding: 1rem 1rem 1.5rem;
+	}
+	.fm-cabecera {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+	}
+	/* La cruz de la puerta, encendiéndose por anillos y con la temperatura */
+	.fm-cruz {
+		position: relative;
+		width: 5.6rem;
+		flex: none;
+		border-radius: 0.5rem;
+		background: #06140d;
+		padding: 0.4rem;
+	}
+	.fm-cruz path {
+		fill: none;
+		stroke: #19f07c;
+		stroke-width: 3.5;
+		filter: drop-shadow(0 0 3px #19f07c);
+		animation: fm-luz 1.8s steps(2, jump-none) infinite;
+	}
+	.fm-cruz .fm-c2 {
+		animation-delay: -0.9s;
+	}
+	@keyframes fm-luz {
+		from {
+			opacity: 1;
+		}
+		to {
+			opacity: 0.25;
+		}
+	}
+	.fm-cruz span {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		font-family: 'Silkscreen', monospace;
+		font-size: 0.85rem;
+		color: #b8ffd9;
+	}
+	.fm-ante {
+		font-size: 0.85rem;
+		font-weight: 600;
+		color: var(--color-tinta-suave);
+	}
+	.fm-titulo {
+		font-size: 2rem;
+		color: var(--color-granate);
+	}
+	.fm-mesa {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		margin-top: 1rem;
+		overflow: hidden;
+		height: 6.6rem;
+		border-bottom: 0.5rem solid #cfe3d8;
+	}
+	:global(.fm-boticario) {
+		align-self: flex-start;
+		width: 6.6rem;
+		flex: none;
+	}
+	.fm-dice {
+		flex: 1;
+		border-radius: 1rem;
+		background: var(--color-granate);
+		padding: 0.6rem 0.8rem;
+		font-size: 0.95rem;
+		font-weight: 600;
+		line-height: 1.3;
+		color: #fff;
+	}
+	.fm-dice::before {
+		border-right-color: var(--color-granate);
+	}
+	.fm-h2 {
+		margin-top: 1.5rem;
+		font-size: 1.5rem;
+		color: var(--color-granate);
+	}
+	.fm-intro {
+		margin: 0.3rem 0 1rem;
+		max-width: 36rem;
+		color: var(--color-tinta-suave);
+	}
+	.fm-lista {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+		border-top: 1px solid #cfe3d8;
+		column-gap: 2rem;
+	}
+	.fm-prod {
+		display: grid;
+		grid-template-columns: 6rem 1fr;
+		gap: 0 0.9rem;
+		border-bottom: 1px solid #cfe3d8;
+		padding-block: 0.9rem;
+	}
+	.fm-prod img {
+		grid-row: span 2;
+		align-self: center;
+		width: 100%;
+		height: auto;
+	}
+	.fm-datos h3 {
+		font-size: 1.05rem;
+	}
+	.fm-uds {
+		font-size: 0.85rem;
+		font-weight: 600;
+	}
+	.fm-nota {
+		margin-top: 0.15rem;
+		font-size: 0.88rem;
+		line-height: 1.35;
+		color: var(--color-tinta-suave);
+	}
+	.fm-pie {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 0.35rem;
+	}
+	.fm-precio {
+		font-size: 1.1rem;
+		font-weight: 800;
+	}
+	.fm-botones {
+		display: flex;
+		align-items: center;
+		gap: 0.2rem;
+	}
+	.fm-botones button {
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 0.6rem;
+		background: #dff1e7;
+		font-size: 1.25rem;
+		font-weight: 800;
+		color: var(--color-granate);
+	}
+	.fm-botones [data-mas] {
+		background: var(--color-granate);
+		color: #fff;
+	}
+	.fm-botones button:disabled {
+		opacity: 0.35;
+	}
+	.fm-botones span {
+		min-width: 1.75rem;
+		font-weight: 800;
+		text-align: center;
+	}
+	.fm-consejo {
+		margin-top: 0.9rem;
+		font-weight: 700;
+	}
+	/* Vitrina de cristal con su cerradura */
+	.fm-vitrina {
+		position: relative;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
+		gap: 0.9rem 0.4rem;
+		border: 0.45rem solid #aebfb6;
+		border-radius: 0.4rem;
+		background:
+			linear-gradient(115deg, transparent 32%, rgb(255 255 255 / 0.75) 38% 44%, transparent 50% 62%, rgb(255 255 255 / 0.5) 66% 69%, transparent 73%),
+			#e4f2ec;
+		padding: 1rem 0.6rem;
+	}
+	.fm-vitrina button {
+		width: 100%;
+		border-radius: 0.5rem;
+	}
+	.fm-vitrina button:active {
+		background: #c9e6d7;
+	}
+	.fm-vitrina img {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+	.fm-vitrina span {
+		display: block;
+		padding: 0.2rem 0 0.3rem;
+		font-size: 0.75rem;
+		font-weight: 700;
+		line-height: 1.15;
+	}
+	.fm-prospecto {
+		margin: auto;
+		width: min(24rem, calc(100% - 2rem));
+		max-height: 90dvh;
+		overflow-y: auto;
+		background:
+			linear-gradient(90deg, transparent calc(50% - 1px), rgb(0 0 0 / 0.06) 50%, transparent calc(50% + 1px)),
+			linear-gradient(transparent calc(50% - 1px), rgb(0 0 0 / 0.06) 50%, transparent calc(50% + 1px)),
+			#fdfefc;
+		padding: 1.25rem;
+		color: #17231d;
+	}
+	.fm-prospecto::backdrop {
+		background: rgb(4 32 19 / 0.7);
+	}
+	.fm-prospecto img {
+		float: right;
+		width: 6rem;
+		height: auto;
+	}
+	.fm-pr-ante {
+		font-size: 0.8rem;
+		color: #4c6156;
+	}
+	.fm-prospecto h2 {
+		margin-top: 0.4rem;
+		font-size: 1.5rem;
+	}
+	.fm-prospecto dl {
+		clear: both;
+		padding-top: 0.5rem;
+	}
+	.fm-prospecto dt {
+		margin-top: 0.6rem;
+		font-weight: 800;
+	}
+	.fm-prospecto dd {
+		line-height: 1.4;
+	}
+	.fm-pr-no {
+		min-height: 3rem;
+		padding-top: 0.9rem;
+		font-weight: 800;
+		color: #b3202a;
+	}
+	.fm-pr-pie {
+		display: flex;
+		gap: 0.6rem;
+	}
+	.fm-pr-pie button {
+		flex: 1;
+		min-height: 3rem;
+		border-radius: 0.6rem;
+		border: 2px solid var(--color-granate);
+		font-weight: 800;
+		color: var(--color-granate);
+	}
+	.fm-pr-pie [data-pr-pedir] {
+		background: var(--color-granate);
+		color: #fff;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.fm-cruz path {
+			animation: none;
+		}
+	}
+</style>
+
+<script>
+	import { sonidos, vibrar } from '../estanco/efectos';
+	import { SUSTANCIAS } from './sustancias';
+	import { alguna, montarTienda } from './tienda';
+
+	const BIENVENIDA = ['¿Lo de siempre?', 'Pasa sin miedo, que aquí no se juzga. Se apunta, pero no se juzga.', '¿Vienes por ti o «por un amigo»?'];
+	const ANADIR = ['Marchando. En bolsa opaca.', 'Mejor que sobren.', 'Así me gusta, con cabeza.', 'Apuntado. No he visto nada.'];
+	const SEGUNDO = ['¿Dos cajas? Admiro el optimismo.', 'Dos. La fiesta acaba a las 4:00, te aviso.'];
+	const QUITAR = ['Vale, vuelve a la estantería. ¿Seguro?', 'Menos optimismo. Lo entiendo.'];
+	const SIN_RECETA = [
+		'Sin receta, no.',
+		'¿Receta? Eso es una servilleta firmada por Fran.',
+		'Se lo tengo que consultar al colegio de farmacéuticos de la charca. Ha dicho que no.',
+		'No. Y no me pongas esa cara, que la inventé yo.',
+		'No me queda. Bueno, no existe. Que viene a ser lo mismo.',
+	];
+
+	const raiz = document.querySelector<HTMLElement>('[data-farmacia]')!;
+	await montarTienda(raiz, {
+		bienvenida: () => alguna(BIENVENIDA),
+		anadir: (p, n) => (n >= 2 ? alguna(SEGUNDO) : p.categoria === 'lubricante' ? 'Buena idea. De verdad.' : p.tienda === 'farmacia' ? alguna(ANADIR) : 'Eso no lo llevo yo, pero te lo apunto.'),
+		maximo: () => 'Dos por persona. Que es una fiesta, no un búnker.',
+		quitar: () => alguna(QUITAR),
+		vacio: () => 'Carrito vacío. Hoy, manzanilla.',
+		confirmar: () => 'Apuntado. En la fiesta te lo doy sin decirlo en voz alta.',
+		anular: () => 'Reserva anulada. Cuídate igual.',
+		cerrado: () => 'Ya hemos hecho el pedido. Queda la farmacia de guardia de tu barrio.',
+	});
+
+	// La cruz: la temperatura y la hora, por turnos
+	const cruz = raiz.querySelector<HTMLElement>('[data-cruz]')!;
+	let hora = false;
+	setInterval(() => {
+		hora = !hora;
+		cruz.textContent = hora ? new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '67º';
+	}, 2500);
+
+	// ── El armario ──
+	const hoja = raiz.querySelector<HTMLDialogElement>('[data-prospecto]')!;
+	const $ = <T extends HTMLElement = HTMLElement>(s: string) => hoja.querySelector<T>(s)!;
+	for (const boton of raiz.querySelectorAll<HTMLButtonElement>('[data-sustancia]'))
+		boton.addEventListener('click', () => {
+			const s = SUSTANCIAS.find((x) => x.id === boton.dataset.sustancia)!;
+			$<HTMLImageElement>('[data-pr-img]').src = boton.querySelector('img')!.src;
+			$('[data-pr-nombre]').textContent = s.nombre;
+			$('[data-pr-para]').textContent = s.para;
+			$('[data-pr-toma]').textContent = s.toma;
+			$('[data-pr-efectos]').textContent = s.efectos;
+			$('[data-pr-no]').textContent = '';
+			hoja.showModal();
+		});
+	$('[data-pr-pedir]').addEventListener('click', () => {
+		$('[data-pr-no]').textContent = alguna(SIN_RECETA);
+		sonidos.no();
+		vibrar([20, 40, 20]);
+	});
+	$('[data-pr-cerrar]').addEventListener('click', () => hoja.close());
+	hoja.addEventListener('click', (ev) => ev.target === hoja && hoja.close());
+</script>
