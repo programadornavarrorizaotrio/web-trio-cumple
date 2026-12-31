@@ -10,6 +10,8 @@ export type Cosa =
 	| 'scratch'
 	/** Hacer bailar al trío */
 	| 'baile'
+	/** Brindar con Enrique en Año Nuevo. Marca: los que lleva en total en ese móvil (`veces` aquí no dice nada) */
+	| 'brindis'
 	/** Insultar a enriquIA (deteccion.ts) */
 	| 'insulto'
 	/** Hablarle en inglés */

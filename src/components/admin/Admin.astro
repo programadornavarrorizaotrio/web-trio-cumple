@@ -333,19 +333,19 @@ const campo =
 				</div>
 			</details>
 
-			<!-- Año Nuevo: quién ha brindado 67 veces con Enrique (retos.ts) -->
-			<details data-reto-admin="brindis" class="ad-plegable rounded-xl bg-white shadow-chapa">
+			<!-- Año Nuevo: cuántos brindis lleva cada uno con Enrique (brindis.ts) -->
+			<details data-brindis-admin class="ad-plegable rounded-xl bg-white shadow-chapa">
 				<summary class="flex cursor-pointer list-none items-center gap-3 p-4">
 					<span class="min-w-0 flex-1">
-						<span class="block text-lg font-black leading-tight text-granate">67 brindis con Enrique 🥂</span>
+						<span class="block text-lg font-black leading-tight text-granate">Brindis con Enrique 🥂</span>
 						<span data-cabecera class="mt-0.5 block text-xs font-bold text-tinta-suave">Cargando…</span>
 					</span>
 					<span class="ad-flecha text-xl text-tinta-suave" aria-hidden="true">›</span>
 				</summary>
 				<div class="border-t-2 border-crema-oscuro px-4 pb-4 pt-3">
-					<p class="text-xs text-tinta-suave">Quién ha llegado a 67 brindis con Enrique en Inicio (sin los admins): se lleva la carta «Brindis 20267» 🏅. Los brindis se cuentan en el móvil; aquí solo sale quien llega. Valen del 31 de diciembre a las 22:00 al 2 de enero a las 12:00.</p>
-					<ul data-reto-lista class="mt-2 divide-y-2 divide-crema-oscuro"></ul>
-					<p data-reto-resto hidden class="mt-3 text-xs text-tinta-suave"></p>
+					<p class="text-xs text-tinta-suave">Cuántas veces ha brindado cada uno con Enrique en Inicio. Con 67 se lleva la carta «Brindis 20267» 🏅. Lo que lleve de antes sale cuando vuelve a abrir Inicio. Valen del 31 de diciembre a las 22:00 al 2 de enero a las 12:00.</p>
+					<ul data-brindis-lista class="mt-2 divide-y-2 divide-crema-oscuro"></ul>
+					<p data-brindis-resto hidden class="mt-3 text-xs text-tinta-suave"></p>
 				</div>
 			</details>
 
@@ -487,6 +487,7 @@ const campo =
 	import { montarCalendario } from './calendario';
 	import { montarInocentadasAdmin } from './inocentadas';
 	import { montarRetoAdmin } from './retos';
+	import { montarBrindisAdmin } from './brindis';
 	import { montarSubidaAdmin } from './subida';
 	import { montarEntradas } from './entradas';
 	import { montarContadores } from './contadores';
@@ -540,7 +541,7 @@ const campo =
 	const calendario = montarCalendario(raiz, { accion });
 	const inocentadas = montarInocentadasAdmin(raiz);
 	const moscas = montarRetoAdmin(raiz, 'moscas');
-	const brindis = montarRetoAdmin(raiz, 'brindis');
+	const brindis = montarBrindisAdmin(raiz);
 	const subida = montarSubidaAdmin(raiz);
 	const entradas = montarEntradas(raiz);
 	const contadores = montarContadores(raiz);
