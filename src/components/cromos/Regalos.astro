@@ -1,6 +1,6 @@
 ---
 // Regalos de Reyes (regalos.ts, …_regalos_reyes.sql). Del 2 de enero (12:01) al 6 a las 8:00, arriba de Inicio, un aviso
-// para dejar hasta 3 regalos a otros invitados: a quién, regalo o carbón, el envoltorio (el carbón va envuelto igual:
+// para dejar hasta 2 regalos al día a otros invitados: a quién, regalo o carbón, el envoltorio (el carbón va envuelto igual:
 // sorpresa), un mensaje y si va firmado o anónimo («De: un paje-ro»). Los cumpleañeros, sin límite y a varios o a
 // todos a la vez. El 6 a las 8:00 los Reyes han pasado: el aviso lleva a tus regalos, que se abren uno a uno (la tapa
 // sale volando y sale el mensaje). Si tiraste a Enrique del nenúfar mientras iba de paje, entre ellos está su carbón
@@ -22,7 +22,7 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 		<!-- Del 2 al 6 (8:00): dejar regalos -->
 		<div data-rg-enviar hidden>
 			<p data-rg-intro class="rg-texto">
-				Deja hasta <b>3 regalos</b> a otros invitados: un mensaje bien envuelto… o <b>carbón</b>, si se lo ha ganado. Se
+				Deja hasta <b>2 regalos al día</b> a otros invitados: un mensaje bien envuelto… o <b>carbón</b>, si se lo ha ganado. Se
 				abren el <b>6 de enero a las 8 de la mañana</b>, cuando llegan los Reyes. Puedes firmarlo o dejarlo anónimo, de parte de «un paje-ro» 🤫.
 			</p>
 			<p data-rg-intro-cumple hidden class="rg-texto">
@@ -90,7 +90,7 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 				<p data-rg-error hidden class="rg-error" role="alert"></p>
 				<button type="submit" data-rg-dejar class="rg-boton">Dejar el regalo 🎁</button>
 			</form>
-			<p data-rg-lleno hidden class="rg-texto rg-lleno">Ya has dejado tus 3 regalos. Si quieres cambiar uno, quítalo y deja otro.</p>
+			<p data-rg-lleno hidden class="rg-texto rg-lleno"></p>
 		</div>
 
 		<!-- Desde el 6: abrirlos -->
@@ -801,7 +801,7 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 </style>
 
 <script>
-	import { abrirRegalo, dondeEsta, ENVOLTORIOS, fase, MAX_LETRAS, MAXIMO, mensajeError, misRegalos, quitarRegalo, regalar, seVe, type Enviado, type MisRegalos, type Persona } from './regalos';
+	import { abrirRegalo, dondeEsta, ENVOLTORIOS, fase, hayManana, MAX_LETRAS, MAXIMO, mensajeError, misRegalos, quitarRegalo, regalar, seVe, type Enviado, type MisRegalos, type Persona } from './regalos';
 	import { leerSesion } from '../registro/sesion';
 
 	const dialogo = document.querySelector<HTMLDialogElement>('[data-regalos]')!;
@@ -879,8 +879,8 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 			? datos.sin_limite
 				? `Deja todos los regalos (o carbón) que quieras: a una persona, a varias o a todos a la vez. Se abren el 6 de enero a las 8 de la mañana.${datos.cuantos_recibidos ? ` Y a ti ya te ${datos.cuantos_recibidos === 1 ? 'han dejado 1' : `han dejado ${datos.cuantos_recibidos}`} 👀` : ''}`
 				: datos.quedan
-				? `Deja ${datos.quedan === MAXIMO ? 'hasta 3 regalos' : `${datos.quedan} ${datos.quedan === 1 ? 'regalo más' : 'regalos más'}`} a otros invitados. Se abren el 6 de enero a las 8 de la mañana.${datos.cuantos_recibidos ? ` Y a ti ya te ${datos.cuantos_recibidos === 1 ? 'han dejado 1' : `han dejado ${datos.cuantos_recibidos}`} 👀` : ''}`
-				: `Ya has dejado tus 3 regalos.${datos.cuantos_recibidos ? ` Y a ti te ${datos.cuantos_recibidos === 1 ? 'espera 1' : `esperan ${datos.cuantos_recibidos}`} el día 6 a las 8 👀` : ' A ver qué te traen a ti el día 6.'}`
+				? `Deja ${datos.quedan === MAXIMO ? `hasta ${MAXIMO} regalos al día` : `${datos.quedan} ${datos.quedan === 1 ? 'regalo más' : 'regalos más'} hoy`} a otros invitados. Se abren el 6 de enero a las 8 de la mañana.${datos.cuantos_recibidos ? ` Y a ti ya te ${datos.cuantos_recibidos === 1 ? 'han dejado 1' : `han dejado ${datos.cuantos_recibidos}`} 👀` : ''}`
+				: `Ya has dejado tus ${MAXIMO} regalos de hoy.${hayManana() ? ` Mañana, otros ${MAXIMO}.` : ''}${datos.cuantos_recibidos ? ` Y a ti te ${datos.cuantos_recibidos === 1 ? 'espera 1' : `esperan ${datos.cuantos_recibidos}`} el día 6 a las 8 👀` : ' A ver qué te traen a ti el día 6.'}`
 			: recibidos
 				? escondidos
 					? `Te han dejado ${recibidos === 1 ? 'un regalo' : `${recibidos} regalos`}, y Enrique, de paje, los ha escondido por la web. Te ${escondidos === 1 ? 'queda 1' : `quedan ${escondidos}`} por encontrar: encuéntralos todos y los Reyes te dejan su carta. 🔍`
@@ -981,7 +981,7 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 			? n > 1
 				? `Dejar ${que} a ${gente && n === gente.length ? 'todos' : n}`
 				: `Dejar ${que}`
-			: `Dejar ${que} (te ${datos.quedan === 1 ? 'queda 1' : `quedan ${datos.quedan}`})`;
+			: `Dejar ${que} (te ${datos.quedan === 1 ? 'queda 1' : `quedan ${datos.quedan}`} hoy)`;
 		$('[data-rg-aviso-carbon]').hidden = !esCarbon();
 	}
 	form.addEventListener('change', (ev) => {
@@ -1051,6 +1051,7 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 		const lleno = !datos.sin_limite && (datos.quedan ?? 0) <= 0;
 		form.hidden = lleno;
 		$('[data-rg-lleno]').hidden = !lleno;
+		$('[data-rg-lleno]').textContent = `Ya has dejado tus ${MAXIMO} regalos de hoy.${hayManana() ? ` Mañana puedes dejar otros ${MAXIMO}.` : ''} Si quieres cambiar uno de hoy, quítalo y deja otro.`;
 		$('[data-rg-intro]').hidden = datos.sin_limite;
 		$('[data-rg-intro-cumple]').hidden = !datos.sin_limite;
 		pintarBoton();
