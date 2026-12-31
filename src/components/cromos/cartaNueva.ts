@@ -3,6 +3,7 @@
 // ganan haciendo algo fuera del álbum (subir una foto, jugar a todo…) y las pegatinas.
 import './acabados.css';
 import { ACABADOS, type AcabadoId } from './acabados';
+import { ABIERTO } from '../personalizar/secreto';
 import { PEGATINAS, dibujoPegatina, type PegatinaId } from './pegatinas';
 
 let dialogo: HTMLDialogElement | null = null;
@@ -20,11 +21,13 @@ function crear() {
 		<h2 id="carta-nueva-titulo" data-cn-titulo class="mt-4 text-3xl text-amarillo"></h2>
 		<p data-cn-logro class="mt-2 text-sm"></p>
 		<p class="mt-2 text-xs text-[#fff]/80">Ya está en tu colección: póntela en <b data-cn-donde></b>.</p>
+		<a data-cn-gradeo hidden href="/personalizar#gradear" class="mt-3 block rounded-lg bg-[#fff]/10 px-3 py-3 text-sm font-bold text-[#fff] underline"></a>
 		<div class="mt-5 flex gap-2">
 			<a data-cn-ir href="/personalizar" class="grid h-11 flex-1 place-items-center rounded-lg bg-amarillo font-bold text-granate-oscuro active:brightness-90">Ver mi carta</a>
 			<button type="button" data-cn-cerrar class="h-11 flex-1 rounded-lg border-2 border-[#fff]/60 font-bold text-[#fff] active:bg-[#fff]/10">Cerrar</button>
 		</div>`;
 	d.querySelector('[data-cn-cerrar]')!.addEventListener('click', () => d.close());
+	d.querySelector('[data-cn-gradeo]')!.addEventListener('click', () => d.close());
 	d.addEventListener('click', (ev) => ev.target === d && d.close());
 	document.body.append(d);
 	return d;
@@ -43,7 +46,23 @@ function mostrar(m: { ante: string; dibujo: HTMLElement; titulo: string; logro: 
 	d.querySelector<HTMLElement>('[data-cn-ir]')!.hidden = !!m.enAlbum;
 	if (!d.open) d.showModal();
 	navigator.vibrate?.([40, 60, 40, 60, 120]);
+	void avisarGradeo(d);
 	return d;
+}
+
+/** Si con lo nuevo le puede subir la nota de la funda (o nunca la ha mandado a gradear), se le dice */
+async function avisarGradeo(d: HTMLDialogElement) {
+	const aviso = d.querySelector<HTMLElement>('[data-cn-gradeo]')!;
+	aviso.hidden = true;
+	if (!ABIERTO.funda) return;
+	try {
+		const { miGradeo } = await import('./gradeo');
+		const { nota, puede } = await miGradeo();
+		aviso.textContent = nota === null ? '🔍 Tu carta está sin gradear. Enrique quiere verla.' : '🔍 Enrique quiere volver a ver tu carta.';
+		aviso.hidden = !puede;
+	} catch {
+		// Sin conexión: sin aviso
+	}
 }
 
 /** Enseña la pegatina nueva. Termina cuando se cierra. */

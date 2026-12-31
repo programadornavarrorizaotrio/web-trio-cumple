@@ -12,6 +12,8 @@ import ReversoClasico from '../cromos/ReversoClasico.astro';
 import Armario from './Armario.astro';
 import Reversos from './Reversos.astro';
 import Gema from './Gema.astro';
+import Gradeo from './Gradeo.astro';
+import Funda from '../cromos/Funda.astro';
 import { ABIERTO } from './secreto';
 import './crear.css';
 
@@ -47,16 +49,19 @@ const pestanas = [
 		<div class="pz-tapete cr-escena">
 			<i class="cr-foco" aria-hidden="true"></i>
 			<Gema />
+			<Funda>
 			<button type="button" data-pz-girar class="pz-carta" aria-label="Dar la vuelta a la carta">
 				<span class="pz-caras">
 					<span class="pz-frente"><Cromo /></span>
 					<span data-pz-dorso class="pz-dorso"><ReversoClasico /><img data-reverso alt="" hidden /></span>
 				</span>
 			</button>
+			</Funda>
 			<i class="cr-disco pz-disco" aria-hidden="true"></i>
 			<p class="pz-pista">Tócala para darle la vuelta · <a href="/participantes" class="pz-enlace">Verla en el álbum →</a></p>
 		</div>
 		<div class="min-w-0">
+			{ABIERTO.funda && <Gradeo />}
 			<p data-pz-sin hidden class="pz-sin">Cuando tu carta esté en el álbum, podrás cambiarla aquí.</p>
 			<div data-pz="carta"><Acabados /></div>
 			{ABIERTO.reverso && <div data-pz="reverso" hidden><Reversos /></div>}
@@ -200,6 +205,13 @@ const pestanas = [
 		perspective: 900px;
 		text-align: left;
 	}
+	/* Con la funda gradeada, la carta la llena */
+	.pz-tapete :global(.gradeada[data-nivel]) {
+		width: 11rem;
+	}
+	:global(.gradeada[data-nivel]) .pz-carta {
+		width: 100%;
+	}
 	.pz-caras {
 		position: relative;
 		display: block;
@@ -289,6 +301,9 @@ const pestanas = [
 		.pz-carta {
 			width: 15.5rem;
 		}
+		.pz-tapete :global(.gradeada[data-nivel]) {
+			width: 17.5rem;
+		}
 	}
 </style>
 
@@ -300,6 +315,7 @@ const pestanas = [
 	import { pintarPegatinas } from '../cromos/pegatinas';
 	import { montarReversos } from './reversosPanel';
 	import { pintarReverso } from './reversos';
+	import { montarGradeo } from './gradeoPanel';
 	import { invitadoActual } from '../registro/sesion';
 	import { precargar } from '../../lib/rpc';
 
@@ -338,6 +354,9 @@ const pestanas = [
 		raiz.querySelector<HTMLElement>('[data-reversos]')?.setAttribute('hidden', '');
 	} else {
 		pintarCromo(tarjeta, yo, total);
+		// La nota de la carta: ya, y otra vez al final, por si ha estrenado algo (así cuenta lo recién conseguido)
+		const mirarGradeo = montarGradeo(yo);
+		void mirarGradeo();
 		montarReversos((r) => {
 			pintarReverso(raiz.querySelector<HTMLElement>('[data-pz-dorso]')!, r);
 			if (!cartas.hidden && !raiz.querySelector<HTMLElement>('[data-pz="reverso"]')!.hidden) carta.classList.add('vuelta');
@@ -363,6 +382,7 @@ const pestanas = [
 		});
 		void Promise.all([pegatinasListas, acabadosListos])
 			.then(([refrescar]) => refrescar())
+			.then(mirarGradeo)
 			.catch(() => {});
 	}
 </script>

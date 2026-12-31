@@ -133,8 +133,11 @@ export async function cartaAPng(toSvg: ToSvg, copia: HTMLElement): Promise<Blob>
 		// 3. Lo que va encima de la foto (textos, velos de las especiales, gotas o vómito de los acabados): la misma
 		// carta sin fondos ni foto, pintada solo dentro del hueco. El brillo que se mezcla con lo de debajo
 		// (mix-blend-mode, como el holográfico) se quita: sobre un fondo transparente saldría mal.
-		copia.style.background = 'transparent';
-		copia.style.boxShadow = 'none';
+		// Con la funda gradeada (funda.ts) son varias capas: la caja de plástico, su hueco y la carta
+		for (const el of [copia, ...copia.querySelectorAll<HTMLElement>('.gr-caja, .gr-hueco, .cromo')]) {
+			el.style.background = 'transparent';
+			el.style.boxShadow = 'none';
+		}
 		cara.style.background = 'transparent';
 		for (const foto of fotos) {
 			const ilustracion = foto.parentElement!;

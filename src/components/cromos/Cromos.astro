@@ -10,6 +10,8 @@ import CartaDoble from './CartaDoble.astro';
 import Encuadre from './Encuadre.astro';
 import EditarCarta from './EditarCarta.astro';
 import ReversoClasico from './ReversoClasico.astro';
+import Funda from './Funda.astro';
+import { ABIERTO } from '../personalizar/secreto';
 import { imagenTema } from '../../layouts/temas';
 import { LISTA_TIPOS, TIPOS } from './tiposCarta';
 import './energias.css';
@@ -62,6 +64,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		<div data-foco class="tapete scroll-mt-20 lg:sticky lg:top-20">
 			<div data-inclinar class="inclinar">
 				<!-- Volteo: primero el reverso y luego gira hasta la carta -->
+				<Funda>
 				<div data-volteo class="volteo">
 					<div class="volteo-frente"><Cromo /></div>
 					<div class="volteo-dorso" aria-hidden="true">
@@ -70,9 +73,11 @@ const simbolo = imagenTema('cartas', 'simbolo');
 						<img data-reverso alt="" hidden class="dorso-propio" />
 					</div>
 				</div>
+				</Funda>
 				<span data-reflejo class="reflejo" aria-hidden="true"></span>
 			</div>
 			<p class="mt-3 text-center text-xs font-semibold text-tinta-suave">Toca la carta para verla en grande · Muévela con el dedo</p>
+			{ABIERTO.funda && <a data-y-la-tuya hidden href="/personalizar#gradear" class="y-la-tuya">¿Y la tuya? Mándala a gradear →</a>}
 			<!-- Si hace dúo con alguien: a su carta y, en la propia, quitarlo -->
 			<div data-duo hidden class="duo-barra">
 				<button type="button" data-duo-juntar class="duo-juntar"><span aria-hidden="true">♥</span> Juntar cartas</button>
@@ -116,7 +121,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 			<a data-acceso-personalizar hidden href="/personalizar" class="acceso-personalizar">
 				<span class="acceso-dibujos" aria-hidden="true"><i>🃏</i><i>🌟</i><i>❓</i></span>
 				<span class="min-w-0 flex-1">
-					<b>Personalizar</b>
+					<b>Personalizar {ABIERTO.funda && <i data-punto-gradeo hidden class="punto-gradeo" role="img" aria-label="Tu carta se puede gradear" />}</b>
 					<small>Tu carta, tus pegatinas y algo más</small>
 				</span>
 				<span class="acceso-flecha" aria-hidden="true">›</span>
@@ -476,6 +481,10 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	.zoom-carta {
 		width: min(92vw, calc(88dvh * 63 / 88));
 	}
+	/* Con la funda gradeada es más alta (100×158, más o menos) */
+	.zoom-carta.con-funda {
+		width: min(92vw, calc(88dvh * 100 / 160));
+	}
 	.zoom-carta :global(.cromo) {
 		max-width: none;
 	}
@@ -528,6 +537,29 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		display: block;
 		font-size: 1.1rem;
 		line-height: 1.15;
+	}
+	.punto-gradeo {
+		display: inline-block;
+		width: 0.7rem;
+		height: 0.7rem;
+		border-radius: 50%;
+		background: #e3350d;
+		vertical-align: middle;
+	}
+	.punto-gradeo[hidden] {
+		display: none;
+	}
+	.y-la-tuya {
+		display: block;
+		width: fit-content;
+		margin-inline: auto;
+		padding: 0.7rem 1rem;
+		font-size: 0.9rem;
+		font-weight: 700;
+		text-decoration: underline;
+	}
+	.y-la-tuya[hidden] {
+		display: none;
 	}
 	.acceso-personalizar small {
 		color: #5c5c5c;
@@ -1270,6 +1302,9 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	import { encuadrar } from './encuadre';
 	import { precargar, usaBD } from '../../lib/rpc';
 	import { cartaAPng } from './descargar';
+	import { chapa, copiarConFunda, pintarFunda } from './funda';
+	import { miGradeo } from './gradeo';
+	import { ABIERTO } from '../personalizar/secreto';
 	import { EVENTO_RACHA, miRacha, type Racha } from './racha';
 
 	const album = document.querySelector<HTMLElement>('[data-album]')!;
@@ -1319,6 +1354,15 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	// Muestra el reverso y gira hasta la carta (se reinicia en cada carta nueva)
 	const volteo = foco.querySelector<HTMLElement>('[data-volteo]')!;
 	const dorso = volteo.querySelector<HTMLElement>('.volteo-dorso')!;
+	// La funda gradeada (apagada en secreto.ts, no está en la página)
+	const funda = foco.querySelector<HTMLElement>('[data-funda]');
+	const yLaTuya = foco.querySelector<HTMLElement>('[data-y-la-tuya]');
+	// Nunca la ha mandado (quien se ha quitado la funda ya tiene nota). Se sabe un poco después, sin parar el álbum
+	let sinGradear = false;
+	if (ABIERTO.funda && yo)
+		void miGradeo()
+			.then((g) => (sinGradear = g.nota === null))
+			.catch(() => {});
 	function voltear() {
 		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 		volteo.classList.remove('girando');
@@ -1659,6 +1703,9 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		actual = c;
 		pintarCromo(tarjeta, c, total);
 		pintarReverso(dorso, c === yo ? reversoPuesto() : REVERSOS[0]);
+		pintarFunda(funda, c.nota, c);
+		// Viendo la funda de otro, el que no tiene la suya
+		if (yLaTuya) yLaTuya.hidden = !sinGradear || c === yo || (c.nota ?? null) === null;
 		cambiarFoto.hidden = !dejaCambiarFoto || c !== yo;
 		pintarDuo(c);
 		brillarDuo(c);
@@ -1744,6 +1791,10 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		li.querySelector('[data-c-tipo]')!.replaceChildren(energia(carta.tipo));
 		pintarFoto(li.querySelector('img')!, li.querySelector<HTMLElement>('[data-c-inicial]')!, c);
 		pintarPegatinas(boton, c);
+		if (c.nota !== undefined && c.nota !== null) {
+			li.append(chapa(c.nota));
+			boton.setAttribute('aria-label', `${boton.getAttribute('aria-label')}, ${c.nota === 'juez' ? 'fuera de concurso' : `PSA ${c.nota}`}`);
+		}
 		boton.addEventListener('click', () => {
 			seleccionar(c.id, true);
 			void fisgar(c.id);
@@ -2003,8 +2054,10 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	const zoom = document.querySelector<HTMLDialogElement>('[data-zoom]')!;
 	const zoomCarta = zoom.querySelector<HTMLElement>('[data-zoom-carta]')!;
 	inclinar.addEventListener('click', () => {
-		const copia = tarjeta.cloneNode(true) as HTMLElement;
+		const copia = copiarConFunda(funda, tarjeta);
 		copia.classList.remove('entra');
+		copia.querySelector('.entra')?.classList.remove('entra');
+		zoomCarta.classList.toggle('con-funda', copia.matches('[data-funda]'));
 		zoomCarta.replaceChildren(copia);
 		zoom.showModal();
 	});
@@ -2032,11 +2085,13 @@ const simbolo = imagenTema('cartas', 'simbolo');
 				.replace(/^-|-$/g, '');
 			// Una copia sin animaciones, fuera de la inclinación 3D (capturar.ts). En el iPhone la foto puede no
 			// salir dentro del SVG de la librería: cartaAPng la pinta aparte (descargar.ts)
-			await descargarElemento(tarjeta, {
+			await descargarElemento(copiarConFunda(funda, tarjeta), {
 				archivo: `carta-${nombre || actual.numero}.png`,
 				ancho: '27rem',
 				ajustar: (copia) => {
 					copia.classList.remove('entra');
+					copia.querySelector('.entra')?.classList.remove('entra');
+					copia.classList.toggle('gr-recta', copia.matches('[data-funda]'));
 					// Sin foto, la librería intentaría incrustar una imagen vacía y fallaría la descarga entera
 					copia.querySelector('[data-c-foto][hidden]')?.remove();
 				},

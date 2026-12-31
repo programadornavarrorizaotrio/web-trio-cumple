@@ -3,6 +3,7 @@
 import type { AcabadoId } from './acabados';
 import type { Huecos } from './pegatinas';
 import type { CartaElegida } from './tiposCarta';
+import type { Nota } from './funda';
 
 // Un cromo activado: invitado ya registrado.
 export interface Cromo {
@@ -24,6 +25,8 @@ export interface Cromo {
 	campeon?: string[];
 	/** Con quién hace dúo (duos.ts), si también está en el álbum. No viene con el cromo: lo añade el álbum (datos.ts) */
 	duo?: { id: string; apodo: string } | null;
+	/** La nota de su funda gradeada (gradeo.ts), si la lleva puesta. No viene con el cromo: lo añade el álbum (datos.ts) */
+	nota?: Nota | null;
 	/** Lo que ha cambiado él mismo de su carta (tipo, PS, ataque…). Null: todo al azar */
 	carta?: CartaElegida | null;
 }

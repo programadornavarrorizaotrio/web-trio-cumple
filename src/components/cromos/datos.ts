@@ -3,6 +3,7 @@ import type { Album, Cromo } from './tipos';
 import type { CartaElegida } from './tiposCarta';
 import { campeonesMinijuegos } from './pegatinas';
 import { conDuos, obtenerDuos } from './duos';
+import { notasDelAlbum } from './gradeo';
 import { demoAlbum, demoGuardarCarta, fotosDemo } from './demo';
 import { rpcConClave, usaBD } from '../../lib/rpc';
 
@@ -21,14 +22,14 @@ export function conFoto(c: Cromo): Cromo {
 	return { ...c, foto: (slug && fotosDemo()[slug]) || null };
 }
 
-// RPC `listar_cromos(clave)`, más las medallas de los campeones de los minijuegos y los dúos. Sin registro en la base de datos, el álbum de ejemplo.
+// RPC `listar_cromos(clave)`, más las medallas de los campeones de los minijuegos, los dúos y las notas de las fundas. Sin registro en la base de datos, el álbum de ejemplo.
 export async function obtenerAlbum(): Promise<Album> {
 	if (!usaBD()) {
-		const [album, duos] = await Promise.all([demoAlbum(), obtenerDuos()]);
-		return { ...album, cromos: conDuos(album.cromos, duos) };
+		const [album, duos, notas] = await Promise.all([demoAlbum(), obtenerDuos(), notasDelAlbum()]);
+		return { ...album, cromos: conDuos(album.cromos.map((c) => ({ ...c, nota: notas[c.id] })), duos) };
 	}
-	const [album, campeones, duos] = await Promise.all([rpcConClave<Album>('listar_cromos'), campeonesMinijuegos(), obtenerDuos()]);
-	return { ...album, cromos: conDuos(album.cromos.map((c) => ({ ...conFoto(c), campeon: campeones[c.id] })), duos) };
+	const [album, campeones, duos, notas] = await Promise.all([rpcConClave<Album>('listar_cromos'), campeonesMinijuegos(), obtenerDuos(), notasDelAlbum()]);
+	return { ...album, cromos: conDuos(album.cromos.map((c) => ({ ...conFoto(c), campeon: campeones[c.id], nota: notas[c.id] })), duos) };
 }
 
 /** RPC `guardar_carta(clave, carta)`: lo que ha cambiado de su carta (null: todo al azar). Devuelve su cromo. Error: 'carta'. */

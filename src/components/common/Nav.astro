@@ -1,6 +1,7 @@
 ---
 import Marca from './Marca.astro';
 import type { Tema } from '../../layouts/temas';
+import { ABIERTO } from '../personalizar/secreto';
 
 // Navegación: en escritorio, enlaces arriba; en móvil y tablet, botón de hamburguesa que
 // despliega el menú bajo la cabecera.
@@ -37,6 +38,7 @@ const actual = (href: string) => ruta === href;
 							class="decoration-2 underline-offset-8 hover:text-amarillo hover:underline aria-[current=page]:text-amarillo aria-[current=page]:underline"
 						>
 							{e.texto}
+							{ABIERTO.funda && e.href === '/personalizar' && <i data-punto-gradeo hidden class="punto" role="img" aria-label="(tu carta se puede gradear)" />}
 						</a>
 					</li>
 				))
@@ -59,13 +61,14 @@ const actual = (href: string) => ruta === href;
 			aria-expanded="false"
 			aria-controls="menu-movil"
 			aria-label="Menú"
-			class="group -mr-2 flex size-11 items-center justify-center rounded-full text-crema active:bg-granate-oscuro lg:hidden"
+			class="group relative -mr-2 flex size-11 items-center justify-center rounded-full text-crema active:bg-granate-oscuro lg:hidden"
 		>
 			<svg viewBox="0 0 24 24" class="size-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
 				<path class="origin-center transition-transform duration-200 group-aria-expanded:translate-y-[5px] group-aria-expanded:rotate-45" d="M4 7h16" />
 				<path class="transition-opacity duration-150 group-aria-expanded:opacity-0" d="M4 12h16" />
 				<path class="origin-center transition-transform duration-200 group-aria-expanded:-translate-y-[5px] group-aria-expanded:-rotate-45" d="M4 17h16" />
 			</svg>
+			{ABIERTO.funda && <i data-punto-gradeo hidden class="punto absolute right-1 top-1" aria-hidden="true" />}
 		</button>
 	</nav>
 
@@ -84,7 +87,10 @@ const actual = (href: string) => ruta === href;
 							aria-current={actual(e.href) ? 'page' : undefined}
 							class="flex flex-col rounded-lg px-4 py-3 text-crema active:bg-granate aria-[current=page]:bg-granate aria-[current=page]:text-amarillo"
 						>
-							<span class="rotulo text-lg">{e.texto}</span>
+							<span class="rotulo text-lg">
+								{e.texto}
+								{ABIERTO.funda && e.href === '/personalizar' && <i data-punto-gradeo hidden class="punto" role="img" aria-label="(tu carta se puede gradear)" />}
+							</span>
 							<span class="text-sm text-crema/70">{e.detalle}</span>
 						</a>
 					</li>
@@ -111,6 +117,18 @@ const actual = (href: string) => ruta === href;
 </header>
 
 <style>
+	/* Tiene algo pendiente: su carta se puede gradear (gradeo.ts) */
+	.punto {
+		display: inline-block;
+		width: 0.65rem;
+		height: 0.65rem;
+		border: 2px solid #fff;
+		border-radius: 50%;
+		background: #e3350d;
+	}
+	.punto[hidden] {
+		display: none;
+	}
 	.menu:not([hidden]) {
 		animation: baja 0.2s ease-out;
 	}
@@ -124,6 +142,8 @@ const actual = (href: string) => ruta === href;
 
 <script>
 	import { claveBD, rpcConClave } from '../../lib/rpc';
+	import { ABIERTO } from '../personalizar/secreto';
+	import { EXIGIR_REGISTRO, leerSesion } from '../registro/sesion';
 
 	// Enlace "Admin" solo para los organizadores. El rol lo dice la base de datos (`get_invitado`); se recuerda
 	// en el navegador para no preguntarlo en cada página. Es solo para enseñar el enlace: las RPC `admin_*`
@@ -152,6 +172,13 @@ const actual = (href: string) => ruta === href;
 		if (rol === 'admin') document.querySelectorAll<HTMLElement>('[data-solo-admin]').forEach((e) => (e.hidden = false));
 	}
 	void mostrarAdmin();
+
+	// Un punto si su carta se puede gradear: aquí y en el acceso a Personalizar del álbum (Cromos.astro)
+	const puntos = (si: boolean) => document.querySelectorAll<HTMLElement>('[data-punto-gradeo]').forEach((p) => (p.hidden = !si));
+	if (ABIERTO.funda && (leerSesion() || !EXIGIR_REGISTRO)) {
+		window.addEventListener('trio-gradeo', (ev) => puntos((ev as CustomEvent<boolean>).detail));
+		void import('../cromos/gradeo').then((m) => m.tieneQueMandar()).then(puntos);
+	}
 
 	const cabecera = document.querySelector<HTMLElement>('[data-nav]');
 	const boton = cabecera?.querySelector<HTMLButtonElement>('[data-menu-boton]');
