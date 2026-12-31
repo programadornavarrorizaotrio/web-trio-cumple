@@ -28,7 +28,7 @@ create function privado.reto(reto text) returns table (desde timestamptz, hasta 
 language sql stable
 set search_path = ''
 as $$
-	select * from (values
+	select r.desde, r.hasta, r.piezas, r.pegatina, r.acabado from (values
 		('moscas', timestamptz '2026-12-31 22:00 Europe/Madrid', timestamptz '2027-01-02 12:00 Europe/Madrid',
 			array['inicio-1', 'inicio-2', 'inicio-3', 'participantes-1', 'participantes-2', 'estanco-1', 'estanco-2',
 				'canciones-1', 'canciones-2', 'juegos-1', 'fotos-1', 'fotos-2'],
