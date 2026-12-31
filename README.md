@@ -123,7 +123,7 @@ contrasenas           invitado_id PK, hash (bcrypt), actualizada_en   ← 1:1 co
 contrasena_fallos     id, invitado_id, en   ← límite de intentos
 fotos_subidas         ruta PK, invitado_id, caduca_en, usada_en   ← reservas para subir la foto del cromo (bucket `cromos`)
 
-wordle_palabras       id, palabra (MAYÚSCULAS, 4–8 letras), dia (cuando sale), orden
+wordle_palabras       id, palabra (MAYÚSCULAS, 4–10 letras), dia (cuando sale), orden
 wordle_partidas       (invitado_id, dia) PK, intentos text[], terminada   ← el Wordle lo corrige el servidor
 rana_mensajes         id, texto, pose, destino (todos | sin-responder | vienen | equipo | invitado), equipo, invitado_id, autor_id, caduca_en, callado_en
 rana_vistos           (mensaje_id, invitado_id) PK, visto_en   ← quién ha cerrado cada mensaje
