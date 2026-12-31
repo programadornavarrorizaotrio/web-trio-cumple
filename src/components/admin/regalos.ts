@@ -59,7 +59,7 @@ export function montarRegalosAdmin(raiz: HTMLElement, { accion }: Ayudas) {
 	const cajaBuscar = vista.querySelector<HTMLElement>('[data-buscar-regalos]')!;
 	const buscador = cajaBuscar.querySelector<HTMLInputElement>('[data-buscar]')!;
 	const sugerencias = cajaBuscar.querySelector<HTMLElement>('[data-sugerencias]')!;
-	const fichaCaja = cajaBuscar.querySelector<HTMLElement>('[data-ficha]')!;
+	const fichaCaja = cajaBuscar.querySelector<HTMLElement>('[data-regalos-ficha]')!;
 	const bloquePersonas = vista.querySelector<HTMLElement>('[data-bloque-personas]')!;
 	const bloqueEnrique = vista.querySelector<HTMLElement>('[data-bloque-enrique]')!;
 	const bloqueTodos = vista.querySelector<HTMLElement>('[data-bloque-todos]')!;

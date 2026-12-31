@@ -127,14 +127,14 @@ export function montarPersonalizables(raiz: HTMLElement) {
 		const deLaPersona = (id: string) => cosas.filter((c) => c.quienes.some((q) => q.invitado === id && q.cumple)).length;
 		if (!cosas.length) {
 			$('[data-cabecera]').textContent = 'Falta cargarlas en la base de datos';
-			$('[data-aviso]').textContent = 'Hay que ejecutar personalizar.sql en Supabase.';
+			$('[data-pz-aviso]').textContent = 'Hay que ejecutar personalizar.sql en Supabase.';
 			$('label').hidden = true;
 			return;
 		}
 		$('label').hidden = false;
 		const dadas = cosas.reduce((n, c) => n + c.quienes.filter((q) => q.cumple).length, 0);
 		$('[data-cabecera]').textContent = `${cosas.length} ${que} · ${datos.abierto ? `${dadas} conseguidas` : `aún no las tiene nadie · ya habría ${dadas} ganadas`}`;
-		$('[data-aviso]').textContent = datos.abierto
+		$('[data-pz-aviso]').textContent = datos.abierto
 			? 'Sin contar a los admins, que lo tienen todo. Toca una para ver quién la tiene y cuánto le falta a los demás.'
 			: 'Los invitados siguen viendo «???». En gris, quién la tendría ya si se abrieran hoy. Sin contar a los admins. Toca una para ver quién la tendría y cuánto le falta a los demás.';
 
