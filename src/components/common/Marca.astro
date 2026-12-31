@@ -22,6 +22,7 @@ const color: Record<Tema, string> = {
 	catan: 'text-amarillo',
 	tuenti: 'text-crema',
 	sepe: 'text-crema',
+	crear: 'text-crema',
 	admin: 'text-white',
 };
 ---
@@ -60,6 +61,16 @@ const color: Record<Tema, string> = {
 						<circle cx="16" cy="16" r="6.2" fill="var(--color-crema)" />
 						<circle cx="16" cy="16" r="6.2" fill="none" stroke="var(--color-granate)" stroke-width="1.2" />
 						<path d="M13 13.2h6M16 13.2v6.2" stroke="var(--color-granate)" stroke-width="1.8" stroke-linecap="round" />
+					</g>
+				)}
+				{tema === 'crear' && (
+					<g>
+						<!-- Rombo verde, el que flota encima del personaje -->
+						<path d="M16 1 25 14 16 31 7 14z" fill="#5fd016" />
+						<path d="M16 1 7 14l5.500 2.500z" fill="#b9f78a" />
+						<path d="M16 1l-3.500 15.500 7-.500z" fill="#8eec48" />
+						<path d="M16 31l-3.500-14.500L7 14z" fill="#4db30d" />
+						<path d="M16 31l3.500-15L25 14z" fill="#2c7a06" />
 					</g>
 				)}
 				{tema === 'admin' && (

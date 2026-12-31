@@ -48,6 +48,38 @@ const RANA = {
 	fallo: ['Se me ha ido la conexión a la charca. Prueba otra vez.'],
 };
 
+/** Los acabados sin estrenar, en un sobre. Devuelve el último, o null si no había */
+async function abrirNuevos(yo: Cromo, casillas: CasillaAcabado[]): Promise<AcabadoId | null> {
+	const nuevos = casillas.flatMap((c) => (!c.oculto && c.nuevo ? [c.id] : []));
+	if (!nuevos.length) return null;
+	await abrirSobre(
+		nuevos.map((acabado) => ({ ...yo, acabado })),
+		{
+			variante: 'cartas',
+			final: {
+				titulo: nuevos.length === 1 ? ACABADOS[nuevos[0]].titulo : 'Versiones nuevas',
+				unidad: nuevos.length === 1 ? 'versión nueva' : 'versiones nuevas',
+				texto: `Ya ${nuevos.length === 1 ? 'la' : 'las'} tienes en Personalizar → «Tu carta». Elige con cuál quieres salir en el álbum.`,
+			},
+		},
+	);
+	await acabadosVistos().catch(() => {});
+	return nuevos[nuevos.length - 1];
+}
+
+/** El sobre desde donde no está el panel (el álbum): si no llevaba ninguno, se pone el último */
+export async function estrenarAcabados({ yo, puesto }: Pick<Opciones, 'yo' | 'puesto'>) {
+	try {
+		const { casillas } = await misAcabados();
+		const ultimo = await abrirNuevos(yo, casillas);
+		if (!ultimo || casillas.some((c) => !c.oculto && c.puesto)) return;
+		await ponerAcabado(ultimo);
+		puesto(ultimo);
+	} catch {
+		// Sin conexión: saldrá la próxima vez
+	}
+}
+
 export async function montarAcabados({ yo, probar, puesto }: Opciones) {
 	const raiz = document.querySelector<HTMLElement>('[data-acabados]');
 	if (!raiz) return;
@@ -164,22 +196,10 @@ export async function montarAcabados({ yo, probar, puesto }: Opciones) {
 
 	/** Si hay acabados sin estrenar, salen en un sobre. El último se lo lleva puesto si no llevaba ninguno. */
 	async function estrenar() {
-		const nuevos = casillas.flatMap((c) => (!c.oculto && c.nuevo ? [c.id] : []));
-		if (!nuevos.length) return;
-		await abrirSobre(
-			nuevos.map((acabado) => ({ ...yo, acabado })),
-			{
-				variante: 'cartas',
-				final: {
-					titulo: nuevos.length === 1 ? ACABADOS[nuevos[0]].titulo : 'Versiones nuevas',
-					unidad: nuevos.length === 1 ? 'versión nueva' : 'versiones nuevas',
-					texto: `Ya ${nuevos.length === 1 ? 'la' : 'las'} tienes en «Tu carta». Elige con cuál quieres salir en el álbum.`,
-				},
-			},
-		);
-		await acabadosVistos().catch(() => {});
+		const ultimo = await abrirNuevos(yo, casillas);
+		if (!ultimo) return;
 		casillas = casillas.map((c) => (c.oculto ? c : { ...c, nuevo: false }));
-		if (llevado === null) await llevarla(nuevos[nuevos.length - 1]).catch(() => {});
+		if (llevado === null) await llevarla(ultimo).catch(() => {});
 	}
 
 	llevar.addEventListener('click', async () => {

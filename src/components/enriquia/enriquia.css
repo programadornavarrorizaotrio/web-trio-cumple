@@ -10,7 +10,7 @@
 	color: var(--eq-verde);
 }
 /* Una sola rana a la vez: si está hablando la de los mensajes (abajo a la izquierda), esta se aparta */
-body:has(.rana-habla:not([hidden])) .eq:not(.abierto) {
+body:has(.rana-habla:not([hidden], .acabados-rana)) .eq:not(.abierto) {
 	display: none;
 }
 

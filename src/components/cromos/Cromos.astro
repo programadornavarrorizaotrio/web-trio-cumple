@@ -2,8 +2,6 @@
 import { Image } from 'astro:assets';
 import Cromo from './Cromo.astro';
 import FotosDemo from './FotosDemo.astro';
-import Acabados from './Acabados.astro';
-import Pegatinas from './Pegatinas.astro';
 import Sobre from './Sobre.astro';
 import PedirDuo from './PedirDuo.astro';
 import JuntarCartas from './JuntarCartas.astro';
@@ -11,6 +9,7 @@ import EditarDuo from './EditarDuo.astro';
 import CartaDoble from './CartaDoble.astro';
 import Encuadre from './Encuadre.astro';
 import EditarCarta from './EditarCarta.astro';
+import ReversoClasico from './ReversoClasico.astro';
 import { imagenTema } from '../../layouts/temas';
 import { LISTA_TIPOS, TIPOS } from './tiposCarta';
 import './energias.css';
@@ -19,8 +18,6 @@ import './energias.css';
 // con el dedo y se amplía al tocarla), filtros y rejilla de cartas. Las conseguidas salen en color y las
 // que faltan en gris. Los datos llegan en el navegador (datos.ts), así que la rejilla se pinta desde el script.
 
-// Reverso oficial si está en src/assets/temas/cartas/reverso.*
-const reverso = imagenTema('cartas', 'reverso');
 // Símbolo de la expansión si está en src/assets/temas/cartas/simbolo.*
 const simbolo = imagenTema('cartas', 'simbolo');
 ---
@@ -55,7 +52,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 			<p class="leyenda">
 				<span><b>●</b> Invitado</span>
 				<span><b>★★</b> Cumpleañero ex</span>
-				<span><b class="text-[#b9b9b9]">▮</b> Falta por registrarse</span>
+				<span><b aria-hidden="true">🂠</b> Boca abajo: sin registrar</span>
 			</p>
 		</div>
 	</header>
@@ -68,26 +65,9 @@ const simbolo = imagenTema('cartas', 'simbolo');
 				<div data-volteo class="volteo">
 					<div class="volteo-frente"><Cromo /></div>
 					<div class="volteo-dorso" aria-hidden="true">
-						{
-							reverso ? (
-								<Image src={reverso} alt="" width={700} class="size-full object-cover" />
-							) : (
-								<svg viewBox="0 0 63 88" class="size-full">
-									<defs>
-										<radialGradient id="remolino-grande" cx="50%" cy="50%" r="60%">
-											<stop offset="0" stop-color="#6fa3ff" />
-											<stop offset="0.45" stop-color="#2d5fae" />
-											<stop offset="1" stop-color="#0d2a66" />
-										</radialGradient>
-									</defs>
-									<rect width="63" height="88" fill="#1b2f6b" />
-									<rect x="2.5" y="2.5" width="58" height="83" rx="2" fill="url(#remolino-grande)" />
-									<path d="M8 20 Q31 4 55 20 M8 68 Q31 84 55 68" stroke="#9cc0f2" stroke-width="1.2" fill="none" opacity="0.6" />
-									<circle cx="31.5" cy="44" r="15" fill="#0c1736" stroke="#f8d030" stroke-width="2.4" />
-									<path d="M31.5 33.5l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6-4.4-4.2 6-.8z" fill="#f8d030" />
-								</svg>
-							)
-						}
+						<ReversoClasico />
+						<!-- El que ha elegido cada uno para la suya (personalizar/reversos.ts) -->
+						<img data-reverso alt="" hidden class="dorso-propio" />
 					</div>
 				</div>
 				<span data-reflejo class="reflejo" aria-hidden="true"></span>
@@ -132,9 +112,15 @@ const simbolo = imagenTema('cartas', 'simbolo');
 
 		<!-- min-w-0: que nada de dentro (la fila de versiones, que crece con cada acabado) ensanche la columna -->
 		<div class="mt-8 min-w-0 lg:mt-0">
-			<!-- Versiones de la carta propia -->
-			<Acabados />
-			<Pegatinas />
+			<!-- La versión de su carta y las pegatinas (y lo que aún es secreto) se cambian en Personalizar -->
+			<a data-acceso-personalizar hidden href="/personalizar" class="acceso-personalizar">
+				<span class="acceso-dibujos" aria-hidden="true"><i>🃏</i><i>🌟</i><i>❓</i></span>
+				<span class="min-w-0 flex-1">
+					<b>Personalizar</b>
+					<small>Tu carta, tus pegatinas y algo más</small>
+				</span>
+				<span class="acceso-flecha" aria-hidden="true">›</span>
+			</a>
 
 			<!-- Para quien hace dúo (o tiene la pegatina «Pareja de diseño»), el álbum secreto de cartas dúo -->
 			<div data-vistas-album hidden class="segmentos segmentos-dos vistas-album" role="group" aria-label="Qué álbum ver">
@@ -255,8 +241,10 @@ const simbolo = imagenTema('cartas', 'simbolo');
 <!-- Carta que falta: invitado aún sin registrar (en gris) -->
 <template data-plantilla-hueco>
 	<li class="funda">
+		<!-- Boca abajo, con el reverso que ha elegido quien mira -->
 		<span class="falta">
-			<span class="falta-signo" aria-hidden="true">?</span>
+			<ReversoClasico />
+			<img data-reverso alt="" hidden class="dorso-propio" />
 			<span data-c-numero class="falta-numero"></span>
 		</span>
 	</li>
@@ -422,6 +410,15 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		transform: rotateY(180deg);
 		box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
 	}
+	.dorso-propio {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+	.dorso-propio[hidden] {
+		display: none;
+	}
 	.volteo.girando {
 		animation: girar-carta 1.1s cubic-bezier(0.45, 0, 0.2, 1) both;
 	}
@@ -508,6 +505,48 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	.filtros {
 		display: grid;
 		gap: 0.6rem;
+	}
+	.acceso-personalizar {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin-bottom: 1.5rem;
+		border-radius: 1rem;
+		background: #fff;
+		padding: 0.75rem 1rem;
+		box-shadow:
+			0 0 0 3px #1d1d1f,
+			0 6px 18px rgb(0 0 0 / 0.12);
+	}
+	.acceso-personalizar[hidden] {
+		display: none;
+	}
+	.acceso-personalizar:active {
+		background: #f6f6f6;
+	}
+	.acceso-personalizar b {
+		display: block;
+		font-size: 1.1rem;
+		line-height: 1.15;
+	}
+	.acceso-personalizar small {
+		color: #5c5c5c;
+	}
+	.acceso-dibujos {
+		display: flex;
+		font-size: 1.5rem;
+		line-height: 1;
+	}
+	.acceso-dibujos i {
+		font-style: normal;
+	}
+	.acceso-dibujos i + i {
+		margin-left: -0.45rem;
+	}
+	.acceso-flecha {
+		font-size: 1.6rem;
+		font-weight: 700;
+		color: #e3350d;
 	}
 	.segmentos {
 		display: grid;
@@ -914,29 +953,38 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		display: none;
 	}
 
-	/* Carta que falta: hueco gris con su número */
+	/* Quien aún no se ha registrado: su carta boca abajo, con su número */
 	.carpeta :global(.falta) {
 		container-type: inline-size;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: 4%;
+		position: relative;
+		display: block;
+		overflow: hidden;
 		height: 100%;
 		border-radius: 0.45rem;
-		background: repeating-linear-gradient(135deg, #f1f1f1 0 8px, #eaeaea 8px 16px);
-		box-shadow: inset 0 0 0 2px #dcdcdc;
-		color: #b9b9b9;
+		background: #1d1d1f;
 	}
-	.carpeta :global(.falta-signo) {
-		font-size: 34cqw;
-		font-weight: 700;
-		line-height: 1;
+	.carpeta :global(.falta > img),
+	.carpeta :global(.falta > svg:first-child) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+	.carpeta :global(.falta > img[hidden]) {
+		display: none;
 	}
 	.carpeta :global(.falta-numero) {
+		position: absolute;
+		bottom: 5cqw;
+		left: 50%;
+		transform: translateX(-50%);
+		border-radius: 9999px;
+		background: rgb(29 29 31 / 0.85);
+		padding: 0.5cqw 5cqw;
 		font-size: 9cqw;
 		font-weight: 700;
 		font-style: italic;
+		color: #fff;
 	}
 
 	.duo-barra {
@@ -1192,8 +1240,8 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	import { conFoto, obtenerAlbum } from './datos';
 	import { ajustarTexto, energia, pintarCromo, pintarFoto } from './pintar';
 	import { datosCarta } from './tiposCarta';
-	import { montarAcabados } from './acabadosPanel';
-	import { montarPegatinas } from './pegatinasPanel';
+	import { estrenarAcabados } from './acabadosPanel';
+	import { estrenarPegatinas } from './pegatinasPanel';
 	import { mostrarPegatinaNueva } from './cartaNueva';
 	import { contarVistos, darDemo, ganarPegatina, misPegatinas, pintarPegatinas } from './pegatinas';
 	import {
@@ -1216,6 +1264,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	import { datosDoble, encuadrarMitad } from './cartaDoble';
 	import { montarEditarCarta } from './editarCarta';
 	import { descargarElemento } from './capturar';
+	import { pintarReverso, REVERSOS, reversoPuesto } from '../personalizar/reversos';
 	import { invitadoActual } from '../registro/sesion';
 	import { puedeCambiarFoto, subirFoto } from '../registro/datos';
 	import { encuadrar } from './encuadre';
@@ -1269,6 +1318,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 
 	// Muestra el reverso y gira hasta la carta (se reinicia en cada carta nueva)
 	const volteo = foco.querySelector<HTMLElement>('[data-volteo]')!;
+	const dorso = volteo.querySelector<HTMLElement>('.volteo-dorso')!;
 	function voltear() {
 		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 		volteo.classList.remove('girando');
@@ -1433,7 +1483,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		// Puede traer la pegatina «Pareja de diseño»: el aviso de la nueva lo da el panel de pegatinas
 		if (r.respuesta === 'aceptada') {
 			if (r.pegatina) conPegatinaDuo = true;
-			await refrescarPegatinas();
+			await estrenarPegatinas();
 		}
 	}
 
@@ -1608,6 +1658,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		if (!c) return;
 		actual = c;
 		pintarCromo(tarjeta, c, total);
+		pintarReverso(dorso, c === yo ? reversoPuesto() : REVERSOS[0]);
 		cambiarFoto.hidden = !dejaCambiarFoto || c !== yo;
 		pintarDuo(c);
 		brillarDuo(c);
@@ -1622,12 +1673,11 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	// Secreto: abrir la carta de todos los demás da la pegatina «Fisgón» (con el álbum casi vacío no tiene gracia)
 	const ajenas = cromos.filter((c) => c !== yo).map((c) => c.id);
 	const abierta = contarVistos('trio-cartas-vistas', () => ajenas);
-	let refrescarPegatinas = async () => {};
 	async function fisgar(id: string) {
 		if (!abierta(id) || !yo || ajenas.length < 10) return;
 		if (!(await ganarPegatina('fisgon'))) return;
-		await mostrarPegatinaNueva('fisgon', { enAlbum: true });
-		await refrescarPegatinas();
+		await mostrarPegatinaNueva('fisgon');
+		await estrenarPegatinas();
 	}
 
 	verDuo.addEventListener('click', () => {
@@ -1666,6 +1716,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		}
 	});
 
+	const miReverso = reversoPuesto();
 	// Una carta por número del álbum
 	const minis = new Map<string, HTMLButtonElement>();
 	const fundas = Array.from({ length: total }, (_, i) => {
@@ -1674,7 +1725,8 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		const li = (c ? plantilla('cromo') : plantilla('hueco')).cloneNode(true) as HTMLLIElement;
 		li.querySelector('[data-c-numero]')!.textContent = `${tres(numero)}/${tres(total)}`;
 		if (!c) {
-			li.setAttribute('aria-label', `Carta ${numero}: sin descubrir`);
+			li.setAttribute('aria-label', `Carta ${numero}: boca abajo, aún no se ha registrado`);
+			pintarReverso(li, miReverso);
 			return li;
 		}
 		const carta = datosCarta(c);
@@ -2047,12 +2099,10 @@ const simbolo = imagenTema('cartas', 'simbolo');
 				pintarFoto(img, mini.querySelector<HTMLElement>('[data-c-inicial]')!, yo);
 			}
 			if (actual === yo) pintarCromo(tarjeta, yo, total);
-			// Las muestras de «Tu carta» (las que ya tenían foto)
-			document.querySelectorAll<HTMLImageElement>('[data-acabados] img.muestra-foto').forEach((img) => foto && (img.src = foto));
 			avisar('¡Foto cambiada!');
 			// Pegatina «Nuevo look»: la da la base al cambiarla con permiso; si es nueva, sale el sobre
 			if (!usaBD()) darDemo('nuevo-look');
-			void refrescarPegatinas();
+			void estrenarPegatinas();
 		} catch (e) {
 			const codigo = e instanceof Error ? e.message : '';
 			avisar(
@@ -2089,14 +2139,12 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		});
 	}
 
-	// "Tu carta": las versiones que ha conseguido y cuál luce
+	// Lo que ha ganado y aún no ha visto: primero el sobre de las versiones, luego las pegatinas y, lo último, el dúo nuevo
+	// o las peticiones. Se elige en Personalizar.
 	if (yo) {
-		const acabadosListos = montarAcabados({
+		album.querySelector<HTMLElement>('[data-acceso-personalizar]')!.hidden = false;
+		void estrenarAcabados({
 			yo,
-			probar: (acabado) => {
-				if (actual !== yo) seleccionar(yo.id, true);
-				pintarCromo(tarjeta, { ...yo, acabado }, total);
-			},
 			puesto: (acabado) => {
 				yo.acabado = acabado;
 				// Aunque su carta esté en una hoja que no se ve
@@ -2107,25 +2155,8 @@ const simbolo = imagenTema('cartas', 'simbolo');
 				}
 				if (actual === yo) pintarCromo(tarjeta, yo, total);
 			},
-		});
-		// "Pegatinas": las nuevas se enseñan después del sobre, para que no salgan las dos cosas a la vez
-		const pegatinasListas = montarPegatinas({
-			campeon: yo.campeon,
-			puestas: (huecos) => {
-				yo.pegatinas = huecos;
-				const mini = minis.get(yo.id);
-				if (mini) pintarPegatinas(mini, yo);
-				if (actual !== yo) seleccionar(yo.id);
-				else pintarPegatinas(tarjeta, yo);
-			},
-		});
-		void Promise.all([pegatinasListas, acabadosListos])
-			.then(([refrescar]) => {
-				refrescarPegatinas = refrescar;
-				return refrescar();
-			})
-			.catch(() => {})
-			// Y, lo último, el dúo nuevo o las peticiones
+		})
+			.then(estrenarPegatinas)
 			.then(saludarDuo);
 	}
 </script>

@@ -6,6 +6,22 @@ import { PEGATINAS, dibujoMedalla, dibujoPegatina, misPegatinas, pegatinasVistas
 
 type Sitio = 1 | 2 | 3;
 
+/** Las que aún no ha visto (las del casino y los dados se ganan en silencio), una detrás de otra */
+async function estrenar(casillas: CasillaPegatina[], enAlbum: boolean) {
+	const nuevas = casillas.flatMap((c) => (!c.oculta && c.nueva ? [c] : []));
+	if (!nuevas.length) return;
+	for (const c of nuevas) await mostrarPegatinaNueva(c.id, { enAlbum });
+	await pegatinasVistas().catch(() => {});
+}
+/** Lo mismo desde donde no está el panel (el álbum) */
+export async function estrenarPegatinas() {
+	try {
+		await estrenar(await misPegatinas(), false);
+	} catch {
+		// Sin conexión: saldrán la próxima vez
+	}
+}
+
 /** `campeon`: los minijuegos en los que va primero. `puestas`: han cambiado las que lleva la carta. Devuelve cómo volver a leer la colección (al ganar otra). */
 export async function montarPegatinas({ campeon = [], puestas }: { campeon?: string[]; puestas: (huecos: Huecos) => void }) {
 	const nada = async () => {};
@@ -107,14 +123,6 @@ export async function montarPegatinas({ campeon = [], puestas }: { campeon?: str
 		}
 	}
 
-	/** Las que aún no ha visto (las del casino y los dados se ganan en silencio), una detrás de otra */
-	async function estrenar() {
-		const nuevas = mias().filter((c) => c.nueva);
-		if (!nuevas.length) return;
-		for (const c of nuevas) await mostrarPegatinaNueva(c.id, { enAlbum: true });
-		await pegatinasVistas().catch(() => {});
-	}
-
 	sitios.forEach((b, i) =>
 		b.addEventListener('click', () => {
 			sitio = (i + 1) as Sitio;
@@ -138,6 +146,6 @@ export async function montarPegatinas({ campeon = [], puestas }: { campeon?: str
 		pintar();
 		// La primera que gana sin recargar la página
 		if (mias().length && texto.textContent === SIN_NINGUNA) texto.textContent = AYUDA;
-		await estrenar();
+		await estrenar(casillas, true);
 	};
 }

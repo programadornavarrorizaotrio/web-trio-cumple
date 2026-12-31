@@ -41,7 +41,7 @@ const SITIOS: Record<Pagina, Sitio[]> = {
 	],
 	participantes: [
 		{ pieza: 'participantes-1', sel: '.libro', x: 0.5, y: 0.97, carta: true, pista: 'Una se ha colado en el álbum haciéndose pasar por carta. Al final, de penúltima: ha echado a alguien de su sitio.' },
-		{ pieza: 'participantes-2', sel: 'section.pegs', x: 0.9, y: 0.62, pista: 'Una se ha quedado pegada entre las pegatinas. Normal, son pegatinas.' },
+		{ pieza: 'participantes-2', sel: '.acceso-personalizar', x: 0.24, y: 0.7, pista: 'En Participantes, una se ha quedado pegada entre los dibujos del botón de Personalizar.' },
 	],
 	estanco: [
 		{ pieza: 'estanco-1', sel: '.est-ranura img', n: 9, x: 0.72, y: 0.32, pista: 'Una está encima de un paquete de tabaco de la máquina. Fumar mata, pero a las moscas les da igual.' },

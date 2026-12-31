@@ -1075,9 +1075,10 @@ const inicio = await getImage({ src: santa, widths: [300, 460, 640], format: 'we
 	})());
 
 	if (esSubida()) {
-		// En Inicio, la rana que saluda va de Santa Eulalia
+		// En Inicio, la rana que saluda va de Santa Eulalia (si no le ha puesto él un traje en Personalizar)
+		const conTraje = Boolean(document.querySelector('.rana[data-traje]'));
 		const img = document.querySelector<HTMLImageElement>('.rana[data-navidad-src] img:not(.ninja)');
-		if (img) {
+		if (img && !conTraje) {
 			img.srcset = dialogo.dataset.inicioSrcset!;
 			img.src = dialogo.dataset.inicioSrc!;
 			img.alt = 'La rana de juguete vestida de Santa Eulalia: manto rojo y oro, resplandor dorado, rosas, cruz y libro';
@@ -1085,7 +1086,7 @@ const inicio = await getImage({ src: santa, widths: [300, 460, 640], format: 'we
 		// A la santa no se la tira al agua: el nenúfar de Inicio (Recorrido.astro) no responde hoy. Se para el toque antes
 		// de que llegue (fase de captura) y Enrique pide respeto en su bocadillo.
 		const nenufar = document.querySelector<HTMLElement>('.rec [data-huevo]');
-		if (nenufar) {
+		if (nenufar && !conTraje) {
 			nenufar.setAttribute('aria-label', 'Santa Eulalia en sus andas. Hoy no se toca');
 			const sitio = nenufar.closest<HTMLElement>('.sitio');
 			const bocadillo = sitio?.querySelector<HTMLElement>('[data-huevo-texto]');
@@ -1117,7 +1118,7 @@ const inicio = await getImage({ src: santa, widths: [300, 460, 640], format: 'we
 		}
 		// Y lo que dice en Inicio
 		const frase = document.querySelector<HTMLElement>('.rec [data-cta="antes"]');
-		if (frase) frase.textContent = FRASES_INICIO[Math.floor(Math.random() * FRASES_INICIO.length)];
+		if (frase && !conTraje) frase.textContent = FRASES_INICIO[Math.floor(Math.random() * FRASES_INICIO.length)];
 		pasos = pasosGuardados();
 		void (async () => {
 			estado = await estadoSubida().catch(() => estado);

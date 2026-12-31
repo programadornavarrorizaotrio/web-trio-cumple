@@ -289,6 +289,40 @@
 	box-shadow: none;
 }
 
+/* Personalizar: «Crear un Trío», como el creador de personajes de un videojuego de 2004. Azul noche, paneles con brillo
+ * y verde para lo elegido. Las piezas (paneles, casillas, pedestal), en components/personalizar/crear.css. */
+:root[data-tema='crear'] {
+	--color-granate: #1f479f;
+	--color-granate-oscuro: #0f2461;
+	--color-granate-claro: #2f61c6;
+	--color-amarillo: #a4f25c;
+	--color-amarillo-claro: #dcffbd;
+	--color-amarillo-oscuro: #62c714;
+	--color-crema: #eef4ff;
+	--color-crema-oscuro: #d3e1fa;
+	--color-tinta: #12224d;
+	--color-tinta-suave: #43568a;
+	--color-extra: #6fe01f;
+	--font-sans: ui-rounded, 'SF Pro Rounded', 'Archivo Variable', system-ui, sans-serif;
+	--font-rotulo: ui-rounded, 'SF Pro Rounded', 'Archivo Variable', system-ui, sans-serif;
+	--rotulo-ancho: 100%;
+	--rotulo-peso: 800;
+	--rotulo-mayusculas: none;
+	--rotulo-espaciado: -0.01em;
+	--rotulo-interlineado: 1.05;
+	--radius-lg: 1.1rem;
+	--radius-sm: 1.5rem;
+}
+:root[data-tema='crear'] body {
+	background: linear-gradient(#17357f, #3b6fd6 38rem, #17357f) #17357f;
+}
+:root[data-tema='crear'] header[data-barra] {
+	background: linear-gradient(#2f61c6, #1f479f 49%, #17357f 50%, #1f479f);
+	box-shadow:
+		0 2px 0 0 #a9c7fa,
+		0 4px 0 0 #0f2461;
+}
+
 /* Tuenti: cabecera plana con degradado suave y borde inferior oscuro */
 :root[data-tema='tuenti'] header[data-barra] {
 	background: linear-gradient(#4a7db4, #3b6ea5);
