@@ -30,7 +30,7 @@ export async function montarArmario(caja: HTMLElement, gema: Element, p: Persona
 		</div>
 		<div class="cr-panel">
 			<div class="cr-cab"><h2 id="ar-titulo">El armario de Enrique</h2></div>
-			<p class="ar-intro">Así te saluda en Inicio y así sale en la esquina de tu carta. Se queda puesto hasta que lo cambies.</p>
+			<p class="ar-intro">Así te saluda en Inicio, así sale en la esquina de tu carta y así te contesta enriquIA. Se queda puesto hasta que lo cambies.</p>
 			<ul class="ar-lista" aria-label="Trajes"></ul>
 		</div>
 	</section>`;

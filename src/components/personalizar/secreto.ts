@@ -5,8 +5,10 @@
 import { hayBD, rpcConClave, usaBD } from '../../lib/rpc';
 import type { Ropa } from '../../pages/personalizar/ropa.json';
 
-/** Dónde se guarda en el móvil el traje puesto (lo lee también el script pegado a la rana en Recorrido.astro) */
+/** Dónde se guarda en el móvil el traje puesto (lo leen también el script pegado a la rana en Recorrido.astro y enriquIA) */
 export const CLAVE_TRAJE = 'trio-enrique-traje';
+/** Avisa a la página de que ha cambiado lo guardado */
+export const CAMBIA_TRAJE = 'trio-traje';
 
 /** Cómo va el que mira con una skin o un reverso. Los admins las tienen todas. */
 export interface Cosa {
@@ -40,6 +42,7 @@ async function pedir(): Promise<Personalizar | null> {
 	if (p.ve) return p;
 	try {
 		localStorage.removeItem(CLAVE_TRAJE);
+		document.dispatchEvent(new Event(CAMBIA_TRAJE));
 	} catch {
 		// Sin almacenamiento: no hay nada que quitar
 	}
