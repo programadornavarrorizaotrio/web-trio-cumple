@@ -6,7 +6,8 @@
 // (N de 0, Nochevieja, a 7) la saca como si fuera ese día, como si hubiera entrado todos los días anteriores
 // (`&falta=3,5`: menos esos).
 //
-// Los días pasados llevan ✓ si entró y – si no (public.semana_grande, que mira las entradas de la web). Quien entra
+// Los días pasados llevan ✓ si entró y – si no (public.semana_grande, que mira las entradas de la web). El día 1 cuenta desde
+// Nochevieja a las 22:00. Quien entra
 // los 7 días se lleva la pegatina «Semana grande»: sale al tocar el 7 en la notificación de Inicio.
 ---
 
@@ -256,7 +257,7 @@
 	function pintar(hoy: number, entro: number[] | null) {
 		caja.querySelector('[data-mc-dia]')!.textContent = hoy === 0 ? '· esta noche' : `· día ${hoy} de 7`;
 		caja.querySelector('[data-mc-texto]')!.textContent =
-			hoy === 0 ? 'Del 1 al 7 de enero pasa algo cada día. No te lo pierdas.' : hoy === 7 ? 'Último día. Hoy también pasa algo. 🤫' : 'Hoy pasa algo. Mañana, otra cosa. 🤫';
+			hoy === 0 ? 'Del 1 al 7 de enero pasa algo cada día. Entrar esta noche ya cuenta como el día 1.' : hoy === 7 ? 'Último día. Hoy también pasa algo. 🤫' : 'Hoy pasa algo. Mañana, otra cosa. 🤫';
 		caja.querySelector('[data-mc-dias]')!.replaceChildren(
 			...Array.from({ length: 7 }, (_, i) => {
 				const n = i + 1;

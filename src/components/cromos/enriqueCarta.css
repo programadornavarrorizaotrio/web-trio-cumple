@@ -1,0 +1,45 @@
+/* El Enrique de cada uno en su carta (enriqueCarta.ts). En % de la carta, como las pegatinas. */
+.enrique-carta {
+	display: block;
+	position: absolute;
+	right: 4.4%;
+	bottom: 2.5%;
+	z-index: 4;
+	width: 11%;
+	aspect-ratio: 1;
+	border-radius: 50%;
+	background: #d9f0c4 center / cover no-repeat;
+	box-shadow:
+		0 0 0 0.45cqw #fff,
+		0 0 0 0.8cqw #9a9ea4,
+		0 0.6cqw 1.2cqw rgb(0 0 0 / 0.35);
+	pointer-events: none;
+}
+/* En Participantes se toca para verlo en grande (verEnrique.ts); por fuera se puede tocar un poco más de lo que se ve */
+[data-inclinar] .enrique-carta,
+[data-zoom] .enrique-carta {
+	pointer-events: auto;
+	cursor: zoom-in;
+}
+[data-inclinar] .enrique-carta::after,
+[data-zoom] .enrique-carta::after {
+	content: '';
+	position: absolute;
+	inset: -12%;
+}
+/* La frase (o la regla de los ex) le deja sitio */
+.cromo.con-enrique > .cara .pie {
+	right: 14cqw;
+}
+.mini > .enrique-carta {
+	right: 5%;
+	bottom: 4%;
+	width: 24%;
+	box-shadow:
+		0 0 0 1px #fff,
+		0 0 0 1.75px #9a9ea4;
+}
+/* y el corazón de los dúos se aparta */
+.mini.con-enrique .mini-duo {
+	margin-right: 24%;
+}

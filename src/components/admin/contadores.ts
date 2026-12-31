@@ -61,6 +61,7 @@ const GRUPOS: { titulo: string; lineas: Linea[] }[] = [
 	{
 		titulo: 'Casino',
 		lineas: [
+			{ id: 'ruina', titulo: 'Veces que se han arruinado', marca: (n) => `la mayor, ${n} LP de golpe` },
 			{ id: 'blackjack', titulo: 'Manos de blackjack' },
 			{ id: 'veintiuno', titulo: 'Manos de 21' },
 			{ id: 'ruleta', titulo: 'Giros de ruleta' },

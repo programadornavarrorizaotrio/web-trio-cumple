@@ -4,6 +4,7 @@ import Cromo from './Cromo.astro';
 import FotosDemo from './FotosDemo.astro';
 import Sobre from './Sobre.astro';
 import PedirDuo from './PedirDuo.astro';
+import VerEnrique from './VerEnrique.astro';
 import JuntarCartas from './JuntarCartas.astro';
 import EditarDuo from './EditarDuo.astro';
 import CartaDoble from './CartaDoble.astro';
@@ -73,6 +74,10 @@ const simbolo = imagenTema('cartas', 'simbolo');
 				<span data-reflejo class="reflejo" aria-hidden="true"></span>
 			</div>
 			<p class="mt-3 text-center text-xs font-semibold text-tinta-suave">Toca la carta para verla en grande · Muévela con el dedo</p>
+			<!-- Qué Enrique lleva (verEnrique.ts): lo mismo que tocar su cara en la carta -->
+			<div data-enrique-barra hidden class="duo-barra">
+				<button type="button" data-enrique-ver class="duo-ver"></button>
+			</div>
 			<!-- Si hace dúo con alguien: a su carta y, en la propia, quitarlo -->
 			<div data-duo hidden class="duo-barra">
 				<button type="button" data-duo-juntar class="duo-juntar"><span aria-hidden="true">♥</span> Juntar cartas</button>
@@ -183,6 +188,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 <!-- Las dos cartas de un dúo se juntan en una -->
 <JuntarCartas />
 <PedirDuo />
+<VerEnrique />
 <!-- Editar la carta dúo y revisar el cambio que propone el otro -->
 <EditarDuo />
 
@@ -1239,6 +1245,8 @@ const simbolo = imagenTema('cartas', 'simbolo');
 <script>
 	import { conFoto, obtenerAlbum } from './datos';
 	import { ajustarTexto, energia, pintarCromo, pintarFoto } from './pintar';
+	import { pintarEnrique } from './enriqueCarta';
+	import { montarVerEnrique } from './verEnrique';
 	import { datosCarta } from './tiposCarta';
 	import { estrenarAcabados } from './acabadosPanel';
 	import { estrenarPegatinas } from './pegatinasPanel';
@@ -1264,7 +1272,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	import { datosDoble, encuadrarMitad } from './cartaDoble';
 	import { montarEditarCarta } from './editarCarta';
 	import { descargarElemento } from './capturar';
-	import { pintarReverso, REVERSOS, reversoPuesto } from '../personalizar/reversos';
+	import { personalizar } from '../personalizar/secreto';
 	import { invitadoActual } from '../registro/sesion';
 	import { puedeCambiarFoto, subirFoto } from '../registro/datos';
 	import { encuadrar } from './encuadre';
@@ -1311,6 +1319,9 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	// La carta del propio invitado (si ya está en el álbum)
 	const sesion = invitadoActual();
 	const yo = cromos.find((c) => c.id === sesion?.id);
+	// El reverso que ha elegido, si ya lo puede ver (personalizar/secreto.ts); si no, se queda el clásico
+	const reversos = (await personalizar()) ? await import('../personalizar/reversos').catch(() => null) : null;
+	const miReverso = reversos?.reversoPuesto();
 	const cambiarFoto = foco.querySelector<HTMLElement>('[data-cambiar-foto]')!;
 	// Cambiar la foto después del registro: las cartas ex siempre; el resto, con el permiso de /admin (llega después)
 	let dejaCambiarFoto = Boolean(yo?.especial);
@@ -1653,13 +1664,25 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	}
 
 	let actual: (typeof cromos)[number] | undefined;
+
+	// La ropa que le ha puesto a Enrique, en grande
+	const verEnrique = montarVerEnrique();
+	const enriqueBarra = foco.querySelector<HTMLElement>('[data-enrique-barra]')!;
+	const enriqueBoton = foco.querySelector<HTMLButtonElement>('[data-enrique-ver]')!;
+	const abrirEnrique = () => actual && verEnrique(actual, actual === yo);
+	enriqueBoton.addEventListener('click', abrirEnrique);
+	/** ¿Ha tocado la cara de Enrique de la carta? */
+	const tocaEnrique = (ev: Event) => Boolean((ev.target as HTMLElement).closest('.enrique-carta'));
+
 	function seleccionar(id: string, desplazar = false) {
 		const c = cromos.find((x) => x.id === id);
 		if (!c) return;
 		actual = c;
 		pintarCromo(tarjeta, c, total);
-		pintarReverso(dorso, c === yo ? reversoPuesto() : REVERSOS[0]);
+		reversos?.pintarReverso(dorso, c === yo ? miReverso! : reversos.REVERSOS[0]);
 		cambiarFoto.hidden = !dejaCambiarFoto || c !== yo;
+		enriqueBarra.hidden = !c.enrique;
+		if (c.enrique) enriqueBoton.textContent = `Ver ${c === yo ? 'tu' : 'su'} Enrique: ${c.enrique.nombre}`;
 		pintarDuo(c);
 		brillarDuo(c);
 		avisoDuo.hidden = true;
@@ -1716,7 +1739,6 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		}
 	});
 
-	const miReverso = reversoPuesto();
 	// Una carta por número del álbum
 	const minis = new Map<string, HTMLButtonElement>();
 	const fundas = Array.from({ length: total }, (_, i) => {
@@ -1726,7 +1748,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		li.querySelector('[data-c-numero]')!.textContent = `${tres(numero)}/${tres(total)}`;
 		if (!c) {
 			li.setAttribute('aria-label', `Carta ${numero}: boca abajo, aún no se ha registrado`);
-			pintarReverso(li, miReverso);
+			reversos?.pintarReverso(li, miReverso!);
 			return li;
 		}
 		const carta = datosCarta(c);
@@ -1744,6 +1766,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		li.querySelector('[data-c-tipo]')!.replaceChildren(energia(carta.tipo));
 		pintarFoto(li.querySelector('img')!, li.querySelector<HTMLElement>('[data-c-inicial]')!, c);
 		pintarPegatinas(boton, c);
+		pintarEnrique(boton, c);
 		boton.addEventListener('click', () => {
 			seleccionar(c.id, true);
 			void fisgar(c.id);
@@ -2002,7 +2025,8 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	// Al tocar la carta destacada se abre en grande; se cierra tocando fuera, con ✕ o con Esc
 	const zoom = document.querySelector<HTMLDialogElement>('[data-zoom]')!;
 	const zoomCarta = zoom.querySelector<HTMLElement>('[data-zoom-carta]')!;
-	inclinar.addEventListener('click', () => {
+	inclinar.addEventListener('click', (ev) => {
+		if (tocaEnrique(ev)) return void abrirEnrique();
 		const copia = tarjeta.cloneNode(true) as HTMLElement;
 		copia.classList.remove('entra');
 		zoomCarta.replaceChildren(copia);
@@ -2011,6 +2035,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	// Se cierra tocando fuera de la carta o la propia carta (sin arrastrar), con ✕ o con Esc
 	zoom.addEventListener('click', (ev) => {
 		const t = ev.target as HTMLElement;
+		if (tocaEnrique(ev)) return void abrirEnrique();
 		if (t === zoom || t.matches('[data-zoom-lienzo]') || zoomCarta.contains(t)) zoom.close();
 	});
 
