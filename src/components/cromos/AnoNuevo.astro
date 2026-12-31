@@ -1,0 +1,909 @@
+---
+// Año Nuevo (del 31 de diciembre de 2026 a las 22:00 al 2 de enero de 2027 a las 12:00): Enrique no come uvas (es una rana): en Nochevieja se come 12 moscas escondidas por la web (anoNuevo.ts,
+// con retos.ts y …_retos_ano_nuevo.sql). Este diálogo tiene dos momentos: la bienvenida, la primera vez que entra
+// ese día (y el aviso de que hoy se abren los juegos), y la celebración al comerse la última: cuenta atrás con
+// campanadas, «¡Feliz 2027!», fuegos y el premio (la pegatina «Mosca fiestera»). En Inicio, el cartel del six seven
+// con Enrique de fiesta: brindar 67 veces con él da la carta «Brindis 20267» (reto «brindis»). El resto del año no
+// hace nada.
+import { getImage } from 'astro:assets';
+import '../cromos/acabados.css';
+import saluda from '../../assets/mascota/saluda.png';
+import fiestero from '../../assets/mascota/fiesta-2027.png';
+import resacoso from '../../assets/mascota/resaca-2027.png';
+
+const enrique = (await getImage({ src: saluda, width: 320, format: 'webp' })).src;
+// Enrique de Nochevieja: gorro, gafas «20267», matasuegras y copa de cava
+const fiesta = (await getImage({ src: fiestero, width: 360, format: 'webp' })).src;
+// Y desde las 9 del 1 de enero, de resaca (bolsa de hielo y la copa vacía): el del brindis también
+const resaca = (await getImage({ src: resacoso, width: 360, format: 'webp' })).src;
+---
+
+<dialog data-ano-nuevo data-enrique={enrique} data-fiesta={fiesta} data-resaca={resaca} class="an" aria-labelledby="an-titulo">
+	<div data-an-fuegos class="an-fuegos" aria-hidden="true"></div>
+	<div class="an-centro">
+		<!-- La bienvenida -->
+		<div data-an-hola class="an-bloque">
+			<div class="an-enrique">
+				<img src={fiesta} alt="Enrique, la rana, de fiesta: gorro, gafas de 20267, matasuegras y una copa de cava" width="180" height="240" class="an-enrique-img" />
+				<span class="an-enrique-mosca" aria-hidden="true">🪰</span>
+			</div>
+			<p class="an-ante">Año Nuevo</p>
+			<h2 id="an-titulo" data-an-titulo class="an-titulo">¡Feliz 2027!</h2>
+			<p class="an-texto">
+				Enrique no come uvas. Nunca. Es una rana. En Nochevieja se toma <strong class="an-oro">12 moscas</strong>, una
+				por campanada, y este año se le han escapado todas por la web: pequeñitas y posadas donde menos te lo
+				esperas. Tócalas y Enrique se las zampa.
+			</p>
+			<p class="an-texto an-pequeno">Con las 12, una pegatina que solo se consigue hoy.</p>
+			<p data-an-juegos class="an-juegos">🎮 Y hoy se abren los <b>juegos</b>: ya puedes jugar a la liga.</p>
+			<div class="an-botones">
+				<button type="button" data-an-cerrar class="an-boton">¡A por las moscas! 🪰</button>
+				<a href="/juegos" data-an-a-juegos class="an-boton an-boton-sec">Ir a los juegos</a>
+			</div>
+		</div>
+
+		<!-- La celebración: las 12 -->
+		<div data-an-fin hidden class="an-bloque">
+			<p class="an-ante">Las 12 campanadas</p>
+			<p data-an-cuenta class="an-cuenta" aria-live="assertive"></p>
+			<div data-an-premio hidden>
+				<h2 class="an-titulo an-feliz">¡Feliz 2027!</h2>
+				<div class="an-premios">
+					<span data-an-pegatina class="an-premio-pegatina"></span>
+				</div>
+				<p class="an-texto">
+					Enrique se ha comido las 12 y dice que le traerán suerte todo el año. Para ti, la pegatina{' '}
+					<strong class="an-oro">Mosca fiestera</strong>.
+				</p>
+				<p class="an-texto an-pequeno">Ya está en tu colección: póntela en Participantes.</p>
+				<div class="an-botones">
+					<a href="/participantes" data-an-ver class="an-boton">Ver mis pegatinas</a>
+					<button type="button" data-an-cerrar class="an-boton an-boton-sec">Cerrar</button>
+				</div>
+			</div>
+		</div>
+	</div>
+</dialog>
+
+<style>
+	.an {
+		max-width: none;
+		max-height: none;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		border: 0;
+		padding: 1rem;
+		background: transparent;
+		overflow: auto;
+		color: #fff;
+	}
+	.an[open] {
+		display: grid;
+		place-items: center;
+	}
+	.an::backdrop {
+		background: radial-gradient(ellipse at 50% 25%, #2a2350, #0a0914 75%);
+	}
+	.an-fuegos {
+		position: fixed;
+		inset: 0;
+		pointer-events: none;
+		overflow: hidden;
+	}
+	.an-fuegos :global(span) {
+		position: absolute;
+		top: -3rem;
+		animation: an-cae linear infinite;
+	}
+	.an-centro {
+		position: relative;
+		width: min(22rem, 100%);
+		text-align: center;
+	}
+	.an-enrique {
+		position: relative;
+		margin: 0 auto;
+		width: 9.5rem;
+	}
+	.an-enrique-img {
+		width: 100%;
+		height: auto;
+		filter: drop-shadow(0 8px 20px rgb(0 0 0 / 0.5));
+		animation: an-flota 3s ease-in-out infinite;
+	}
+	.an-enrique-mosca {
+		position: absolute;
+		top: 1rem;
+		right: -1.5rem;
+		font-size: 1.4rem;
+		animation: an-zumba 0.9s ease-in-out infinite;
+	}
+	.an-ante {
+		margin-top: 0.75rem;
+		font-size: 0.75rem;
+		font-weight: 900;
+		letter-spacing: 0.3em;
+		text-transform: uppercase;
+		color: #f6d36b;
+	}
+	.an-titulo {
+		margin-top: 0.2rem;
+		font-size: 2.2rem;
+		font-weight: 900;
+		line-height: 1.05;
+		color: #f6d36b;
+		text-shadow: 0 3px 0 #6b4a00;
+	}
+	.an-texto {
+		margin-top: 0.75rem;
+		font-size: 0.95rem;
+		line-height: 1.45;
+	}
+	.an-pequeno {
+		font-size: 0.82rem;
+		color: rgb(255 255 255 / 0.8);
+	}
+	.an-oro {
+		color: #f6d36b;
+	}
+	.an-juegos {
+		margin-top: 1rem;
+		border: 2px solid rgb(246 211 107 / 0.5);
+		border-radius: 0.75rem;
+		padding: 0.6rem 0.75rem;
+		font-size: 0.88rem;
+	}
+	.an-botones {
+		margin-top: 1.25rem;
+		display: grid;
+		gap: 0.5rem;
+	}
+	.an-boton {
+		display: grid;
+		place-items: center;
+		min-height: 2.9rem;
+		border-radius: 0.6rem;
+		background: #f6d36b;
+		font-weight: 900;
+		color: #2a1c00;
+	}
+	.an-boton:active {
+		filter: brightness(0.9);
+	}
+	.an-boton-sec {
+		border: 2px solid rgb(255 255 255 / 0.6);
+		background: transparent;
+		color: #fff;
+	}
+	.an-cuenta {
+		margin-top: 1rem;
+		min-height: 9rem;
+		font-size: 7rem;
+		font-weight: 900;
+		line-height: 1;
+		color: #fff;
+		text-shadow: 0 0 30px rgb(246 211 107 / 0.8);
+	}
+	.an-cuenta:empty {
+		display: none;
+	}
+	.an-cuenta :global(span) {
+		display: inline-block;
+		animation: an-golpe 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+	}
+	.an-feliz {
+		font-size: 2.8rem;
+		animation: an-golpe 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+	}
+	.an-premios {
+		margin-top: 1.25rem;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 1.25rem;
+	}
+	.an-premio-pegatina {
+		width: 7.5rem;
+		animation: an-golpe 0.8s 0.3s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+	}
+	.an-premio-pegatina :global(svg) {
+		width: 100%;
+		height: auto;
+		filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.4));
+	}
+	@keyframes an-cae {
+		to {
+			transform: translate(var(--viento), calc(100dvh + 6rem)) rotate(var(--giro));
+		}
+	}
+	@keyframes an-flota {
+		50% {
+			transform: translateY(-0.4rem);
+		}
+	}
+	@keyframes an-zumba {
+		25% {
+			transform: translate(3px, -4px) rotate(10deg);
+		}
+		75% {
+			transform: translate(-3px, 2px) rotate(-8deg);
+		}
+	}
+	@keyframes an-golpe {
+		from {
+			transform: scale(2.6);
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.an-enrique-img,
+		.an-enrique-mosca,
+		.an-cuenta :global(span),
+		.an-feliz,
+		.an-premio-pegatina {
+			animation: none;
+		}
+	}
+</style>
+
+<style is:global>
+	/* ── Inicio: de 2026 a 2027, el gran six seven ── */
+	.an-67 {
+		position: relative;
+		overflow: hidden;
+		background:
+			radial-gradient(circle at 20% 30%, rgb(255 225 140 / 0.7) 0 1px, transparent 1.6px) 0 0 / 23px 19px,
+			radial-gradient(ellipse at 50% 0%, #3a2d6b, #0c0b18 75%);
+		padding: 1.75rem 1rem 1.5rem;
+		text-align: center;
+		color: #fff;
+		border-bottom: 4px solid #f6d36b;
+	}
+	.an-67-ante {
+		font-size: 0.75rem;
+		font-weight: 900;
+		letter-spacing: 0.3em;
+		text-transform: uppercase;
+		color: #f6d36b;
+	}
+	.an-67-anos {
+		margin-top: 0.4rem;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
+		font-size: clamp(2.6rem, 14vw, 5.5rem);
+		font-weight: 900;
+		line-height: 1;
+		font-variant-numeric: tabular-nums;
+	}
+	.an-67-flecha {
+		font-size: 0.55em;
+		color: #f6d36b;
+	}
+	.an-67-anos b {
+		display: inline-block;
+		color: #ff5fa2;
+		text-shadow: 0 0 18px rgb(255 95 162 / 0.8);
+	}
+	.an-67-anos .an-67-siete {
+		color: #5fd3ff;
+		text-shadow: 0 0 18px rgb(95 211 255 / 0.8);
+	}
+	/* El 6 y el 7 suben y bajan por turnos, como las manos del six seven */
+	.an-67-seis {
+		animation: an-67-mano 0.9s ease-in-out infinite;
+	}
+	.an-67-siete {
+		animation: an-67-mano 0.9s ease-in-out -0.45s infinite;
+	}
+	.an-67-six {
+		margin-top: 0.6rem;
+		font-size: clamp(2rem, 11vw, 4rem);
+		font-weight: 900;
+		line-height: 1;
+		color: #f6d36b;
+		text-shadow:
+			0 3px 0 #6b4a00,
+			0 0 24px rgb(246 211 107 / 0.5);
+		animation: an-67-late 1.8s ease-in-out infinite;
+	}
+	.an-67-texto {
+		margin: 0.75rem auto 0;
+		max-width: 22rem;
+		font-size: 0.88rem;
+		line-height: 1.4;
+		color: rgb(255 255 255 / 0.85);
+	}
+	@keyframes an-67-mano {
+		50% {
+			transform: translateY(-0.18em);
+		}
+	}
+	@keyframes an-67-late {
+		50% {
+			transform: scale(1.06);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.an-67-seis,
+		.an-67-siete,
+		.an-67-six {
+			animation: none;
+		}
+	}
+
+	/* El brindis: Enrique de fiesta, que levanta la copa al tocarlo */
+	.an-brindis {
+		position: relative;
+		margin-top: 0.5rem;
+	}
+	.an-brindis-enrique {
+		display: block;
+		margin: 0 auto;
+		width: 9.5rem;
+		-webkit-tap-highlight-color: transparent;
+	}
+	.an-brindis-enrique img {
+		width: 100%;
+		height: auto;
+		filter: drop-shadow(0 8px 18px rgb(0 0 0 / 0.5));
+		transform-origin: 50% 100%;
+	}
+	.an-brindis-enrique.brinda img {
+		animation: an-brinda 0.7s cubic-bezier(0.3, 1.6, 0.5, 1);
+	}
+	/* De resaca levanta la copa más despacio */
+	.an-brindis-enrique.resaca.brinda img {
+		animation-duration: 1.3s;
+	}
+	.an-brindis-dice {
+		position: absolute;
+		z-index: 1;
+		top: 0.5rem;
+		right: 0;
+		max-width: 9rem;
+		border-radius: 1rem 1rem 0.2rem 1rem;
+		background: #fff;
+		padding: 0.45rem 0.65rem;
+		font-size: 0.8rem;
+		font-weight: 800;
+		line-height: 1.25;
+		color: #1d1d1f;
+		text-align: left;
+		box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
+		opacity: 0;
+		transform: scale(0.5);
+		transform-origin: 0 100%;
+	}
+	.an-brindis-dice.sale {
+		animation: an-dice 3.2s ease-out forwards;
+	}
+	.an-brindis-pista {
+		margin-top: 0.3rem;
+		font-size: 0.75rem;
+		font-weight: 800;
+		color: #f6d36b;
+	}
+	.an-confeti {
+		position: fixed;
+		z-index: 61;
+		width: 0.45rem;
+		height: 0.7rem;
+		border-radius: 1px;
+		pointer-events: none;
+		animation: an-confeti 1.1s cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
+	}
+	@keyframes an-brinda {
+		30% {
+			transform: rotate(-9deg) translateY(-0.4rem);
+		}
+		60% {
+			transform: rotate(4deg);
+		}
+	}
+	@keyframes an-dice {
+		0% {
+			opacity: 0;
+			transform: scale(0.5);
+		}
+		10%,
+		85% {
+			opacity: 1;
+			transform: none;
+		}
+		100% {
+			opacity: 0;
+			transform: none;
+		}
+	}
+	@keyframes an-confeti {
+		to {
+			transform: translate(var(--dx), calc(var(--dy) + 90px)) rotate(var(--giro));
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.an-brindis-enrique.brinda img {
+			animation: none;
+		}
+		.an-brindis-dice.sale {
+			animation: none;
+			opacity: 1;
+			transform: none;
+		}
+	}
+
+	/* ── Las moscas (anoNuevo.ts) ── */
+	/* Pequeñas y posadas: casi siempre quietas, de vez en cuando se frotan las patas o cambian de postura. El hueco
+	   para tocarlas es mayor que la mosca. */
+	.an-mosca {
+		position: absolute;
+		z-index: 30;
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		translate: -50% -50%;
+		/* Pequeñita: el hueco para el dedo es el botón entero (2.25rem) */
+		font-size: 0.8rem;
+		line-height: 1;
+		filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4));
+		-webkit-tap-highlight-color: transparent;
+	}
+	.an-mosca > span {
+		display: block;
+		rotate: -25deg;
+		animation: an-mosca 7s steps(1) infinite;
+	}
+	@keyframes an-mosca {
+		0%,
+		100% {
+			transform: none;
+		}
+		62% {
+			transform: rotate(20deg);
+		}
+		64% {
+			transform: rotate(-8deg) translate(1px, 0);
+		}
+		66% {
+			transform: rotate(20deg);
+		}
+		68% {
+			transform: none;
+		}
+		90% {
+			transform: translate(3px, -2px) rotate(60deg);
+		}
+	}
+	/* La carta «Mosca» del álbum: una carta más, en gris, con la mosca en la foto */
+	.an-carta-mosca {
+		width: 100%;
+		height: 100%;
+		filter: grayscale(0.4);
+	}
+	.an-carta-mosca .mini-ilustracion {
+		position: relative;
+		background: #e9e4d8;
+	}
+	.an-carta-bicho {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		translate: -50% -50%;
+		font-size: 1.1rem;
+		rotate: 30deg;
+	}
+	/* Enrique asoma por una esquina */
+	.an-rana {
+		position: fixed;
+		z-index: 62;
+		right: -0.5rem;
+		bottom: -1rem;
+		width: 7.5rem;
+		pointer-events: none;
+		transform: translateY(110%);
+		transition: transform 0.25s cubic-bezier(0.2, 1.3, 0.4, 1);
+	}
+	.an-rana.izq {
+		right: auto;
+		left: -0.5rem;
+	}
+	.an-rana.dentro {
+		transform: none;
+	}
+	.an-rana img {
+		width: 100%;
+		height: auto;
+		filter: drop-shadow(0 6px 16px rgb(0 0 0 / 0.45));
+	}
+	.an-rana:not(.izq) img {
+		scale: -1 1;
+	}
+	.an-gorro {
+		position: absolute;
+		top: 0.2rem;
+		right: -0.6rem;
+		font-size: 1.6rem;
+		rotate: 20deg;
+	}
+	.an-rana.izq .an-gorro {
+		right: auto;
+		left: -0.6rem;
+		rotate: -20deg;
+	}
+	.an-nam {
+		position: absolute;
+		top: -1.2rem;
+		left: -2.5rem;
+		border-radius: 1rem;
+		background: #fff;
+		padding: 0.2rem 0.6rem;
+		font-weight: 900;
+		color: #1d1d1f;
+		box-shadow: 0 3px 10px rgb(0 0 0 / 0.3);
+		opacity: 0;
+		transform: scale(0.4);
+		transition:
+			opacity 0.15s,
+			transform 0.3s cubic-bezier(0.2, 1.5, 0.4, 1);
+	}
+	.an-rana.izq .an-nam {
+		left: auto;
+		right: -2.5rem;
+	}
+	.an-rana.nam .an-nam {
+		opacity: 1;
+		transform: none;
+	}
+	.an-lengua {
+		position: fixed;
+		z-index: 63;
+		height: 0.45rem;
+		margin-top: -0.225rem;
+		border-radius: 0 999px 999px 0;
+		background: #ff6f91;
+		box-shadow: inset 0 -2px 0 #d94a6f;
+		transform-origin: 0 50%;
+		scale: 0 1;
+		pointer-events: none;
+	}
+	.an-lengua.con-mosca::after {
+		content: '🪰';
+		position: absolute;
+		right: -0.6rem;
+		top: 50%;
+		translate: 0 -50%;
+		font-size: 1.2rem;
+	}
+	/* El aviso de cuántas lleva, abajo */
+	.an-aviso {
+		position: fixed;
+		inset: auto 0.75rem max(0.75rem, env(safe-area-inset-bottom)) 0.75rem;
+		z-index: 60;
+		margin: 0 auto;
+		max-width: 22rem;
+		border: 3px solid #f6d36b;
+		border-radius: 1rem;
+		background: #17142e;
+		padding: 0.7rem 0.9rem;
+		color: #fff;
+		text-align: center;
+		box-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
+		cursor: pointer;
+		opacity: 0;
+		transform: translateY(120%);
+		transition:
+			transform 0.45s cubic-bezier(0.2, 1.4, 0.4, 1),
+			opacity 0.3s;
+	}
+	.an-aviso.dentro {
+		opacity: 1;
+		transform: none;
+	}
+	.an-aviso.fuera {
+		opacity: 0;
+		transform: translateY(120%);
+	}
+	.an-aviso-moscas {
+		font-size: 1rem;
+		letter-spacing: 0.12em;
+		color: #f6d36b;
+	}
+	.an-aviso-titulo {
+		margin-top: 0.15rem;
+		font-size: 1.1rem;
+		font-weight: 900;
+		color: #f6d36b;
+	}
+	.an-aviso-texto {
+		margin-top: 0.15rem;
+		font-size: 0.82rem;
+		line-height: 1.35;
+	}
+	.an-aviso-boton {
+		margin-top: 0.6rem;
+		width: 100%;
+		min-height: 2.75rem;
+		border-radius: 0.5rem;
+		background: #f6d36b;
+		font-weight: 800;
+		color: #2a1c00;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.an-mosca > span {
+			animation: none;
+		}
+		.an-rana,
+		.an-aviso {
+			transition: none;
+		}
+	}
+</style>
+
+<script>
+	import { campanada, hayMoscas, montarAnoNuevo, modoEnrique, moscasCompletas } from './anoNuevo';
+	import { activo, pillar } from './retos';
+	import { ABREN } from '../juegos/apertura';
+	import { dibujoPegatina } from './pegatinas';
+	import { leerSesion } from '../registro/sesion';
+
+	const dialogo = document.querySelector<HTMLDialogElement>('[data-ano-nuevo]')!;
+	const $ = <T extends HTMLElement = HTMLElement>(sel: string) => dialogo.querySelector<T>(sel)!;
+	const reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const esperar = (ms: number) => new Promise((r) => setTimeout(r, reducido() ? 0 : ms));
+
+	// Una vez por persona y móvil
+	const recordar = (que: string) => {
+		const clave = `trio-anonuevo-${que}:${leerSesion()?.id ?? 'demo'}`;
+		return {
+			visto: () => {
+				try {
+					return localStorage.getItem(clave) === '1';
+				} catch {
+					return false;
+				}
+			},
+			apuntar: () => {
+				try {
+					localStorage.setItem(clave, '1');
+				} catch {
+					// Nada
+				}
+			},
+		};
+	};
+	const hola = recordar('hola');
+	const fin = recordar('fin');
+
+	function fuegos(cosas: string[], cuantas: number) {
+		const capa = $('[data-an-fuegos]');
+		capa.replaceChildren();
+		if (reducido()) return;
+		for (let i = 0; i < cuantas; i++) {
+			const s = document.createElement('span');
+			s.textContent = cosas[i % cosas.length];
+			s.style.cssText = `left:${Math.random() * 100}%;font-size:${0.8 + Math.random() * 1.3}rem;opacity:${0.6 + Math.random() * 0.4};animation-duration:${4 + Math.random() * 5}s;animation-delay:${-Math.random() * 9}s;--viento:${Math.round(Math.random() * 80 - 40)}px;--giro:${Math.round(Math.random() * 720 - 360)}deg`;
+			capa.append(s);
+		}
+	}
+
+	/** Si hay otro diálogo abierto (otro premio, una hoja…), espera a que se cierre */
+	async function cuandoNoHayaOtro() {
+		while ([...document.querySelectorAll('dialog[open]')].some((d) => d !== dialogo)) await new Promise((r) => setTimeout(r, 500));
+	}
+
+	async function bienvenida() {
+		await cuandoNoHayaOtro();
+		if (dialogo.open) return;
+		hola.apuntar();
+		// En Juegos ya está: no hace falta el enlace
+		$('[data-an-a-juegos]').hidden = location.pathname.startsWith('/juegos');
+		// En Nochevieja (antes de las 12) aún no están abiertos
+		if (Date.now() < Date.parse(ABREN)) {
+			$('[data-an-juegos]').innerHTML = '🎮 Y a las <b>12 de la noche</b> se abren los <b>juegos</b>: la liga empieza con el año.';
+			$('[data-an-a-juegos]').hidden = true;
+		}
+		fuegos(['✨', '⭐', '🪰'], 24);
+		dialogo.showModal();
+	}
+
+	/** Las 12: tres campanadas de cuenta atrás, «¡Feliz 2027!» y el premio */
+	async function celebrar() {
+		await cuandoNoHayaOtro();
+		fin.apuntar();
+		hola.apuntar();
+		$('[data-an-hola]').hidden = true;
+		$('[data-an-fin]').hidden = false;
+		$('[data-an-pegatina]').replaceChildren(dibujoPegatina('doce-moscas'));
+		fuegos(['✨', '⭐'], 16);
+		if (!dialogo.open) dialogo.showModal();
+		const cuenta = $('[data-an-cuenta]');
+		for (const n of ['3', '2', '1']) {
+			cuenta.replaceChildren(Object.assign(document.createElement('span'), { textContent: n }));
+			campanada(0, true);
+			navigator.vibrate?.(60);
+			await esperar(1000);
+		}
+		cuenta.replaceChildren();
+		$('[data-an-premio]').hidden = false;
+		fuegos(['🎉', '🎊', '✨', '🥂', '⭐', '🪰'], 60);
+		campanada();
+		campanada(0.35);
+		navigator.vibrate?.([100, 60, 100, 60, 300]);
+	}
+
+	dialogo.querySelectorAll('[data-an-cerrar]').forEach((b) => b.addEventListener('click', () => dialogo.close()));
+	dialogo.addEventListener('close', () => $('[data-an-fuegos]').replaceChildren());
+	// En Participantes, «Ver mi carta» solo cierra
+	if (location.pathname.startsWith('/participantes')) {
+		$('[data-an-ver]').addEventListener('click', (ev) => {
+			ev.preventDefault();
+			dialogo.close();
+		});
+	}
+
+	/** En Inicio, arriba y en grande: de 2026 a 2027, el six seven más grande de todos */
+	function cartelSixSeven() {
+		const main = document.querySelector('main');
+		if (!main || (location.pathname.replace(/\/$/, '') || '/') !== '/') return;
+		// Desde las 9 del 1 de enero, Enrique de resaca (como enriquIA): brinda igual, pero con otra cara y otras frases
+		const conResaca = modoEnrique() === 'resaca';
+		const frases = conResaca ? BRINDIS_RESACA : BRINDIS;
+		const cartel = document.createElement('section');
+		cartel.className = 'an-67';
+		cartel.setAttribute('aria-label', 'De 2026 a 2027: six seven');
+		cartel.innerHTML = `
+			<p class="an-67-ante">¡Feliz Año Nuevo!</p>
+			<p class="an-67-anos" aria-hidden="true"><span>202<b class="an-67-seis">6</b></span><span class="an-67-flecha">→</span><span>202<b class="an-67-siete">7</b></span></p>
+			<p class="an-67-six">SIX SEVEN <span aria-hidden="true">🫴🫴</span></p>
+			<p class="an-67-texto">Del 2026 al 2027: el six seven más grande de la historia. Literal. Enrique lo celebra con 12 moscas, que uvas no come: es una rana.</p>
+			<div class="an-brindis">
+				<p data-an-brindis-dice class="an-brindis-dice" aria-live="polite"></p>
+				<button type="button" data-an-brindar class="an-brindis-enrique${conResaca ? ' resaca' : ''}" aria-label="Brindar con Enrique">
+					<img src="${conResaca ? dialogo.dataset.resaca : dialogo.dataset.fiesta}" alt="" width="180" height="240">
+				</button>
+				<p data-an-brindis-pista class="an-brindis-pista">${conResaca ? 'Toca a Enrique para brindar (flojito, que tiene resaca) 🥂' : 'Toca a Enrique para brindar 🥂'}</p>
+			</div>`;
+		main.prepend(cartel);
+		const boton = cartel.querySelector<HTMLButtonElement>('[data-an-brindar]')!;
+		const dice = cartel.querySelector<HTMLElement>('[data-an-brindis-dice]')!;
+		const pista = cartel.querySelector<HTMLElement>('[data-an-brindis-pista]')!;
+		// Los brindis se cuentan en el móvil; con 67, la carta «Brindis 20267» (reto «brindis»)
+		const claveBrindis = `trio-anonuevo-brindis:${leerSesion()?.id ?? 'demo'}`;
+		let brindis = 0;
+		try {
+			brindis = Number(localStorage.getItem(claveBrindis)) || 0;
+		} catch {
+			// Sin almacenamiento: empieza de cero
+		}
+		const contar = () => {
+			if (!brindis) return;
+			pista.textContent = `🥂 ${brindis}`;
+		};
+		contar();
+		let vez = 0;
+		boton.addEventListener('click', () => {
+			chinChin();
+			navigator.vibrate?.([20, 60, 20]);
+			if (activo('brindis')) {
+				brindis++;
+				try {
+					localStorage.setItem(claveBrindis, String(brindis));
+				} catch {
+					// Nada
+				}
+				contar();
+			}
+			dice.textContent = conResaca
+				? brindis === 6
+					? 'Six… (no grites)'
+					: brindis === 7
+						? '…seven 🫴🫴 (ay, mi cabeza)'
+						: brindis === 67
+							? '¡67 BRINDIS! Con resaca y todo. SIX SEVEN 🫴🫴🥂'
+							: frases[vez++ % frases.length]
+				: brindis === 6
+					? 'Six…'
+					: brindis === 7
+						? '…seven! 🫴🫴'
+						: brindis === 67
+							? '¡67 BRINDIS! SIX SEVEN 🫴🫴🥂'
+							: frases[vez++ % frases.length];
+			if (brindis === 67) void premioBrindis();
+			dice.classList.remove('sale');
+			boton.classList.remove('brinda');
+			void boton.offsetWidth;
+			dice.classList.add('sale');
+			boton.classList.add('brinda');
+			// El confeti sale de la copa (arriba a la izquierda de Enrique)
+			const r = boton.getBoundingClientRect();
+			confeti(r.left + r.width * 0.18, r.top + r.height * 0.12);
+		});
+	}
+
+	/** 67 brindis: fiesta y la carta «Brindis 20267» */
+	async function premioBrindis() {
+		campanada();
+		campanada(0.35);
+		navigator.vibrate?.([100, 60, 100, 60, 300]);
+		const { premio } = await pillar('brindis', '67');
+		if (!premio) return;
+		await new Promise((r) => setTimeout(r, 1200));
+		const { mostrarCartaNueva } = await import('./cartaNueva');
+		mostrarCartaNueva('ano-nuevo');
+	}
+
+	/** Lo que dice Enrique al brindar, por turnos */
+	const BRINDIS = [
+		'¡Chin-chin! Por un 20267 lleno de moscas. 🪰',
+		'¡Por la fiesta del 27 de febrero!',
+		'Yo brindo con cava. Las uvas, para vosotros: yo soy una rana.',
+		'¡Six seven! 🫴🫴',
+		'¡Por que este año no me tiréis al agua!',
+		'Hip… ¿Otra? Bueno, la última. 🥂',
+	];
+	/** Y desde las 9 de la mañana, de resaca: le duele todo, pero sigue brindando */
+	const BRINDIS_RESACA = [
+		'Ay, mi cabeza… Pero un brindis es un brindis. Chin-chin. 🥂',
+		'Más bajito el chin-chin, por favor… Pero sigo. 🤕',
+		'Resaca, sí. Rendirme, no. ¡Por el 2027!',
+		'No he dormido y aquí sigo, copa en mano. 🫴🫴',
+		'El cuerpo me pide agua. Yo le doy cava.',
+		'Una rana con resaca brinda igual. Más despacio, pero brinda.',
+		'Hip… ¿Esto es el desayuno? Pues por el desayuno. 🥂',
+		'Las 12 moscas de anoche no me sentaron bien. El cava sí. Otra.',
+	];
+
+	/** Dos copas que chocan: «chin, chin» (tonos agudos de cristal que se apagan rápido) */
+	function chinChin() {
+		let ac: AudioContext;
+		try {
+			ac = new AudioContext();
+		} catch {
+			return;
+		}
+		for (const cuando of [0, 0.14]) {
+			const t = ac.currentTime + 0.02 + cuando;
+			for (const [f, vol] of [
+				[2637, 0.12],
+				[3951, 0.06],
+				[5274, 0.04],
+			]) {
+				const osc = ac.createOscillator();
+				osc.frequency.value = f * (cuando ? 1.02 : 1);
+				const g = ac.createGain();
+				g.gain.setValueAtTime(vol, t);
+				g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+				osc.connect(g).connect(ac.destination);
+				osc.start(t);
+				osc.stop(t + 0.7);
+			}
+		}
+		setTimeout(() => void ac.close(), 1500);
+	}
+
+	/** Un puñado de confeti que sale disparado desde un punto de la pantalla */
+	function confeti(x: number, y: number) {
+		if (reducido()) return;
+		const colores = ['#f6d36b', '#ff5fa2', '#5fd3ff', '#9cff5f', '#fff'];
+		for (let i = 0; i < 26; i++) {
+			const c = document.createElement('span');
+			c.className = 'an-confeti';
+			const angulo = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
+			const lejos = 60 + Math.random() * 110;
+			c.style.cssText = `left:${x}px;top:${y}px;background:${colores[i % colores.length]};--dx:${Math.cos(angulo) * lejos}px;--dy:${Math.sin(angulo) * lejos}px;--giro:${Math.round(Math.random() * 720 - 360)}deg;animation-delay:${Math.random() * 0.08}s`;
+			c.addEventListener('animationend', () => c.remove());
+			document.body.append(c);
+		}
+	}
+
+	if (hayMoscas()) {
+		cartelSixSeven();
+		montarAnoNuevo({ enrique: dialogo.dataset.enrique!, celebrar: () => void celebrar() });
+		if (moscasCompletas() && !fin.visto()) void celebrar();
+		else if (!hola.visto() && !moscasCompletas()) setTimeout(() => void bienvenida(), 1500);
+	}
+</script>

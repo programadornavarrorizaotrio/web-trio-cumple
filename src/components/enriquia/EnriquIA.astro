@@ -12,6 +12,8 @@ import cuerpo67 from '../../assets/mascota/perjudicado.png';
 // misma todo el año)
 import caraNavidad from '../../assets/enriquia/avatar-navidad.png';
 import cara67Navidad from '../../assets/enriquia/avatar-perjudicado-navidad.png';
+import caraResaca from '../../assets/enriquia/avatar-resaca.png';
+import caraFiesta from '../../assets/enriquia/avatar-fiesta.png';
 import cuerpo67Navidad from '../../assets/mascota/perjudicado-navidad.png';
 import './enriquia.css';
 import Sugerencias from '../common/Sugerencias.astro';
@@ -22,6 +24,10 @@ const perjudicado = (await getImage({ src: cuerpo67, width: 440, format: 'webp' 
 const avatarNavidad = (await getImage({ src: caraNavidad, width: 128, height: 128, format: 'webp' })).src;
 const avatar67Navidad = (await getImage({ src: cara67Navidad, width: 128, height: 128, format: 'webp' })).src;
 const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, format: 'webp' })).src;
+// Año Nuevo (31 de diciembre a las 22:00 – 2 de enero a las 12:00): de fiesta hasta las 9 del 1 de enero (gafas «20267», gorro, matasuegras y cava) y luego de resaca (bolsa
+// de hielo y la copa vacía)
+const avatarFiesta = (await getImage({ src: caraFiesta, width: 128, height: 128, format: 'webp' })).src;
+const avatarResaca = (await getImage({ src: caraResaca, width: 128, height: 128, format: 'webp' })).src;
 ---
 
 <!-- El buzón de sugerencias: lo abre el botón que enriquIA ofrece al abrir el chat -->
@@ -36,6 +42,8 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 	data-avatar-navidad={avatarNavidad}
 	data-avatar-malo-navidad={avatar67Navidad}
 	data-perjudicado-navidad={perjudicadoNavidad}
+	data-avatar-fiesta={avatarFiesta}
+	data-avatar-resaca={avatarResaca}
 >
 	<p class="eq-gancho" data-eq-gancho hidden>
 		<span>¡Me he vuelto más inteligente! Pregúntame por Pencho, Fran y Juan ✨</span>
@@ -117,6 +125,8 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 		CONFESION,
 	} from './respuestas';
 	import { pendiente as inocentadaPendiente, pillada as inocentadaPillada } from '../cromos/inocentadas';
+	import { modoEnrique, pistaMoscas } from '../cromos/anoNuevo';
+	import { BIENVENIDA_FIESTA, BIENVENIDA_RESACA, conResaca, deFiesta, PENSANDO_FIESTA, PENSANDO_RESACA } from './resaca';
 	import { enviarSugerencia, GANADA_BUZON } from '../common/sugerencias';
 	import { rachaGuardada, rachaPerdidaAvisada } from '../cromos/racha';
 
@@ -127,7 +137,12 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 		const $ = <T extends HTMLElement = HTMLElement>(sel: string) => raiz.querySelector<T>(sel)!;
 		// En Navidad va de Papá Noel, y en el modo six seven, de Papá Noel perjudicado
 		const navidad = esNavidad();
-		const AVATAR = navidad ? raiz.dataset.avatarNavidad! : raiz.dataset.avatar!;
+		// En Año Nuevo, de fiesta hasta las 9 del 1 de enero (otra cara, grita y celebra) y luego de resaca (otra cara, piensa y escribe
+		// más despacio y bosteza): resaca.ts
+		const anoNuevo = modoEnrique();
+		const resaca = anoNuevo === 'resaca';
+		const fiesta = anoNuevo === 'fiesta';
+		const AVATAR = resaca ? raiz.dataset.avatarResaca! : fiesta ? raiz.dataset.avatarFiesta! : navidad ? raiz.dataset.avatarNavidad! : raiz.dataset.avatar!;
 		const AVATAR_67 = navidad ? raiz.dataset.avatarMaloNavidad! : raiz.dataset.avatarMalo!;
 		const PERJUDICADO = navidad ? raiz.dataset.perjudicadoNavidad! : raiz.dataset.perjudicado!;
 		let avatar = AVATAR;
@@ -301,7 +316,7 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 		) {
 			bloquear(true);
 			sugerencias.replaceChildren();
-			texto = personalizar(texto);
+			texto = personalizar(modo67 ? texto : resaca ? conResaca(texto) : fiesta ? deFiesta(texto) : texto);
 
 			const { li, p } = burbuja('ia');
 			li.classList.add('pensando');
@@ -309,7 +324,7 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 			frase.className = 'eq-pensando';
 			frase.innerHTML = '<i></i><i></i><i></i> ';
 			const rotulo = document.createElement('span');
-			const pensando = modo67 ? PENSANDO_MALO : PENSANDO;
+			const pensando = modo67 ? PENSANDO_MALO : resaca ? PENSANDO_RESACA : fiesta ? PENSANDO_FIESTA : PENSANDO;
 			rotulo.textContent = alAzar(pensando);
 			frase.append(rotulo);
 			p.append(frase);
@@ -318,7 +333,7 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 			// Cuanto más larga la respuesta, más "piensa" (con un tope)
 			const vueltas = 1 + Math.min(2, Math.floor(texto.length / 120));
 			for (let i = 0; i < vueltas; i++) {
-				await esperar(700 + Math.random() * 500);
+				await esperar((700 + Math.random() * 500) * (resaca ? 1.8 : 1));
 				rotulo.textContent = alAzar(pensando.filter((f) => f !== rotulo.textContent));
 			}
 
@@ -331,7 +346,7 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 				cursor.before(nodo);
 				if (nodo.nodeType === Node.ELEMENT_NODE || /\S/.test(nodo.textContent ?? '')) {
 					abajo();
-					await esperar(25 + Math.random() * 45);
+					await esperar((25 + Math.random() * 45) * (resaca ? 2.5 : 1));
 				}
 			}
 			cursor.remove();
@@ -350,6 +365,8 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 		// Six seven seguidos: se suman los de cada mensaje («67 67 67» ya son tres) hasta que llega otro mensaje
 		let racha = 0;
 		const estado = $('.eq-estado');
+		if (resaca) estado.innerHTML = '<span class="eq-luz" aria-hidden="true"></span> De resaca · enriquIA-20267 Lite';
+		if (fiesta) estado.innerHTML = '<span class="eq-luz" aria-hidden="true"></span> De fiesta · enriquIA-20267 Party';
 		const ESTADO_NORMAL = estado.innerHTML;
 		const ESTADO_MALO = '🫴 MODO SIX SEVEN · enriquIA-6.7 Colocado';
 
@@ -449,7 +466,7 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 			cambiarCara(AVATAR);
 		}
 		if (modo67) ponerModo67();
-		else if (navidad) cambiarCara(AVATAR);
+		else if (navidad || anoNuevo) cambiarCara(AVATAR);
 
 		let mentiras = 0;
 		const mentidas: string[] = [];
@@ -521,6 +538,12 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 				return;
 			}
 
+			// Año Nuevo: si pregunta por las moscas (o las uvas: no come uvas, es una rana), una pista de dónde quedan
+			if (/mosca|uva|campanada|a[ñn]o nuevo|pista/i.test(texto)) {
+				const pista = pistaMoscas(texto);
+				if (pista) return responder(pista, SUGERENCIAS);
+			}
+
 			const tema = buscarConContexto(texto, ultimoTema);
 			if (!tema) return responder(alAzar(NO_SE), SUGERENCIAS);
 			ultimoTema = tema;
@@ -571,7 +594,7 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 			// Si venía del modo six seven, vuelve a ser normal y se excusa como puede
 			const veniaDeMalo = modo67;
 			quitarModo67();
-			return responder(veniaDeMalo ? alAzar(EXCUSAS) : BIENVENIDA, SUGERENCIAS, { pulgares: false });
+			return responder(veniaDeMalo ? alAzar(EXCUSAS) : resaca ? BIENVENIDA_RESACA : fiesta ? BIENVENIDA_FIESTA : BIENVENIDA, SUGERENCIAS, { pulgares: false });
 		}
 
 		/**
