@@ -226,9 +226,9 @@ export const TEMAS: Tema[] = [
 	},
 	{
 		id: 'juegos',
-		claves: ['juego', 'juegos', 'jugar', 'liga', 'casino', 'ruleta', 'blackjack', 'dados', 'equipo', 'ranking', 'premio', 'premios'],
+		claves: ['juego', 'juegos', 'jugar', 'liga', 'casino', 'ruleta', 'blackjack', 'tragaperras', 'dados', 'equipo', 'ranking', 'premio', 'premios'],
 		respuesta: () =>
-			'En [juegos](/juegos) hay una liga por equipos: casino, ruleta, blackjack, dados y más. Los puntos cuentan hasta que empieza la fiesta. No me hago responsable de tus pérdidas.',
+			'En [juegos](/juegos) hay una liga por equipos: casino, ruleta, blackjack, tragaperras, dados y más. Los puntos cuentan hasta que empieza la fiesta. No me hago responsable de tus pérdidas.',
 		luego: ['¿Hay premios?', '¿Qué es el álbum de cromos?'],
 	},
 	{

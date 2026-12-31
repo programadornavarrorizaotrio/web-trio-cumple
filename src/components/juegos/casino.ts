@@ -1,4 +1,4 @@
-// Piezas comunes de los juegos de casino (ruleta y blackjack): el marcador de puntos y las fichas de apuesta.
+// Piezas comunes de los juegos de casino (ruleta, blackjack y tragaperras): el marcador de puntos y las fichas de apuesta.
 // Se apuestan puntos PROPIOS (ver el casino en liga.ts), así que lo máximo que se puede jugar es lo que se tiene.
 import { CONFIG, esVip } from './liga';
 
@@ -77,7 +77,8 @@ export interface Fichas {
 	bloquear(bloqueadas: boolean): void;
 }
 
-export function crearFichas(): Fichas {
+/** `propias`: un juego con sus propias fichas (la tragaperras), sin las de la mesa normal ni la VIP */
+export function crearFichas(propias?: number[]): Fichas {
 	const caja = el('div', 'casino-fichas');
 	caja.setAttribute('role', 'group');
 	caja.setAttribute('aria-label', 'LP a apostar');
@@ -85,8 +86,8 @@ export function crearFichas(): Fichas {
 	let banca = 0;
 	let bloqueadas = false;
 	let numero = false;
-	const botones = [CONFIG.apuestaMaximaNumero, ...CONFIG.fichasCasino, ...CONFIG.fichasVip].map((valor) => {
-		const vip = CONFIG.fichasVip.includes(valor);
+	const botones = (propias ?? [CONFIG.apuestaMaximaNumero, ...CONFIG.fichasCasino, ...CONFIG.fichasVip]).map((valor) => {
+		const vip = !propias && CONFIG.fichasVip.includes(valor);
 		const b = el('button', vip ? 'casino-ficha vip' : 'casino-ficha', String(valor));
 		b.type = 'button';
 		b.addEventListener('click', () => {
@@ -99,7 +100,7 @@ export function crearFichas(): Fichas {
 	caja.append(...botones.map((x) => x.b));
 
 	function pintar() {
-		const enMesa = (x: (typeof botones)[number]) => (numero ? x.valor <= CONFIG.apuestaMaximaNumero : x.valor !== CONFIG.apuestaMaximaNumero && (!x.vip || esVip(banca)));
+		const enMesa = (x: (typeof botones)[number]) => !!propias || (numero ? x.valor <= CONFIG.apuestaMaximaNumero : x.valor !== CONFIG.apuestaMaximaNumero && (!x.vip || esVip(banca)));
 		const pagables = botones.filter((x) => enMesa(x) && x.valor <= banca);
 		// Si la elegida ya no vale, la mayor que se pueda pagar. Las de la mesa VIP nunca se eligen solas
 		if (!pagables.some((x) => x.valor === elegida)) elegida = pagables.filter((x) => !x.vip).at(-1)?.valor ?? 0;

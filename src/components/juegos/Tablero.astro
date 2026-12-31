@@ -12,7 +12,7 @@ import { MINIJUEGOS } from './liga';
 // Hub de /juegos: una isla de Catan de 19 hexágonos (3-4-5-4-3) rodeada de mar. Los 10 de zonas son
 // juegos o zonas; el resto son terreno de relleno, a la espera de que vayan pasando cosas.
 // Los hexágonos con ficha numerada son juegos: si la tirada de dados del día saca ese número, toca jugar a ese.
-// Los desiertos son el casino (ruleta y blackjack): sin ficha ni tirada, siempre abiertos, y se apuestan puntos propios.
+// Los desiertos son el casino (ruleta, blackjack y tragaperras): sin ficha ni tirada, siempre abiertos, y se apuestan puntos propios.
 // Arriba, una tarjeta con tu estado (equipo, rango, puntos).
 
 interface Terreno {
@@ -53,6 +53,7 @@ const zonas: Record<string, Zona> = {
 	'golpea-rana': juego('golpea-rana', 'bosque', '🐸', 'Rana'),
 	'ruleta-casino': juego('ruleta-casino', 'desierto', '🎰', 'Ruleta'),
 	blackjack: juego('blackjack', 'desierto', '♠️', 'Blackjack'),
+	tragaperras: juego('tragaperras', 'desierto', '🍒', 'Premio'),
 	'adivina-cromo': juego('adivina-cromo', 'campos', '🕵️', 'Cromo'),
 	'conga-catan': juego('conga-catan', 'campos', '🐍', 'Conga'),
 	'wordle-trio': juego('wordle-trio', 'colinas', '🔤', 'Wordle'),
@@ -68,7 +69,7 @@ const mapa: Celda[][] = [
 	[{ r: 'colinas' }, { z: 'memory-cromos' }, { z: 'golpea-rana' }, { z: 'ruleta-casino' }],
 	[{ r: 'pasto' }, { z: 'rana-voladora' }, { z: 'ranking' }, { z: 'adivina-cromo' }, { r: 'bosque' }],
 	[{ r: 'desierto', ladron: true }, { z: 'wordle-trio' }, { z: 'conga-catan' }, { r: 'colinas' }],
-	[{ r: 'montana' }, { r: 'bosque' }, { z: 'blackjack' }],
+	[{ z: 'tragaperras' }, { r: 'bosque' }, { z: 'blackjack' }],
 ];
 // El ladrón de Catan es la rana en versión diablillo
 const { src: ladronUrl } = await getImage({ src: ladron, width: 180, format: 'webp' });
@@ -157,7 +158,7 @@ const estilo = (t: Terreno) => `--fondo:${t.fondo};--borde:${t.borde};--texto:${
 	</div>
 
 	<p class="mx-auto mt-4 max-w-sm px-4 text-center text-xs text-tinta-suave">
-		Tira los dados cada día: el número que salga es la ficha del hexágono que produce, y ese es tu juego de hoy. Si sale el 7, el diablillo te quita LP. Los desiertos son el casino: ruleta y blackjack, sin tirada, siempre abiertos y apostando tus LP. A Challenger solo se llega con suerte en el casino. El resto de la isla está por descubrir.
+		Tira los dados cada día: el número que salga es la ficha del hexágono que produce, y ese es tu juego de hoy. Si sale el 7, el diablillo te quita LP. Los desiertos son el casino: ruleta, blackjack y tragaperras, sin tirada, siempre abiertos y apostando tus LP. A Challenger solo se llega con suerte en el casino. El resto de la isla está por descubrir.
 	</p>
 </div>
 
