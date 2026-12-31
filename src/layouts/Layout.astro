@@ -16,6 +16,7 @@ import Navidad from '../components/cromos/Navidad.astro';
 import Inocentada from '../components/cromos/Inocentada.astro';
 import AnoNuevo from '../components/cromos/AnoNuevo.astro';
 import Marcador from '../components/cromos/Marcador.astro';
+import SantaEulalia from '../components/cromos/SantaEulalia.astro';
 import { CLAVE_SESION, EXIGIR_REGISTRO } from '../components/registro/sesion';
 import { getImage } from 'astro:assets';
 import { imagenTema, temaDeRuta, TEMAS, type Tema } from './temas';
@@ -158,6 +159,8 @@ const base = Astro.site ?? Astro.url;
 		{!publica && tema !== 'admin' && <AnoNuevo />}
 		<!-- Semana grande: del 31 a las 22:00 al 7 de enero, la primera vez de cada día, qué pasa cada uno de los 7 primeros días -->
 		{!publica && tema !== 'admin' && <Marcador />}
+		<!-- Santa Eulalia: el 7 de enero, la Subida a La Santa (7 km de romería, con Enrique vestido de santa) -->
+		{!publica && tema !== 'admin' && <SantaEulalia />}
 
 		<script>
 			import { leerSesion, borrarSesion, EXIGIR_REGISTRO } from '../components/registro/sesion';

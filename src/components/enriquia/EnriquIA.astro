@@ -13,6 +13,7 @@ import cuerpo67 from '../../assets/mascota/perjudicado.png';
 // El 25 de diciembre, vestida de Papá Noel: la normal y la perjudicada (se elige en el navegador: la página es la
 // misma todo el año)
 import caraNavidad from '../../assets/enriquia/avatar-navidad.png';
+import caraSanta from '../../assets/enriquia/avatar-santa.png';
 import cara67Navidad from '../../assets/enriquia/avatar-perjudicado-navidad.png';
 import caraResaca from '../../assets/enriquia/avatar-resaca.png';
 import caraFiesta from '../../assets/enriquia/avatar-fiesta.png';
@@ -31,6 +32,8 @@ const perjudicadoNavidad = (await getImage({ src: cuerpo67Navidad, width: 440, f
 // de hielo y la copa vacía)
 const avatarFiesta = (await getImage({ src: caraFiesta, width: 128, height: 128, format: 'webp' })).src;
 const avatarResaca = (await getImage({ src: caraResaca, width: 128, height: 128, format: 'webp' })).src;
+// La Subida a La Santa (7 de enero): vestido de Santa Eulalia
+const avatarSanta = (await getImage({ src: caraSanta, width: 128, height: 128, format: 'webp' })).src;
 ---
 
 <!-- El buzón de sugerencias: lo abre el botón que enriquIA ofrece al abrir el chat -->
@@ -48,6 +51,7 @@ const avatarResaca = (await getImage({ src: caraResaca, width: 128, height: 128,
 	data-perjudicado-navidad={perjudicadoNavidad}
 	data-avatar-fiesta={avatarFiesta}
 	data-avatar-resaca={avatarResaca}
+	data-avatar-santa={avatarSanta}
 >
 	<p class="eq-gancho" data-eq-gancho hidden>
 		<span>¡Me he vuelto más inteligente! Pregúntame por Pencho, Fran y Juan ✨</span>
@@ -133,6 +137,8 @@ const avatarResaca = (await getImage({ src: caraResaca, width: 128, height: 128,
 	import { BIENVENIDA_FIESTA, BIENVENIDA_RESACA, conResaca, deFiesta, PENSANDO_FIESTA, PENSANDO_RESACA } from './resaca';
 	import { diaPaje, esPaje } from '../cromos/reyes';
 	import { respuestaReyes } from './reyes';
+	import { esSubida } from '../cromos/santaEulalia';
+	import { BIENVENIDA_SANTA, deSanta, PENSANDO_SANTA, preguntaSanta, respuestaSanta } from './santa';
 	import { enviarSugerencia, GANADA_BUZON } from '../common/sugerencias';
 	import { rachaGuardada, rachaPerdidaAvisada } from '../cromos/racha';
 
@@ -153,12 +159,14 @@ const avatarResaca = (await getImage({ src: caraResaca, width: 128, height: 128,
 		const $ = <T extends HTMLElement = HTMLElement>(sel: string) => raiz.querySelector<T>(sel)!;
 		// En Navidad va de Papá Noel, y en el modo six seven, de Papá Noel perjudicado
 		const navidad = esNavidad();
+		// El día de la Subida a La Santa, de Santa Eulalia (otra cara, piensa y habla de romería): santa.ts
+		const santa = esSubida();
 		// En Año Nuevo, de fiesta hasta las 9 del 1 de enero (otra cara, grita y celebra) y luego de resaca (otra cara, piensa y escribe
 		// más despacio y bosteza): resaca.ts
 		const anoNuevo = modoEnrique();
 		const resaca = anoNuevo === 'resaca';
 		const fiesta = anoNuevo === 'fiesta';
-		const AVATAR = resaca ? raiz.dataset.avatarResaca! : fiesta ? raiz.dataset.avatarFiesta! : navidad ? raiz.dataset.avatarNavidad! : raiz.dataset.avatar!;
+		const AVATAR = santa ? raiz.dataset.avatarSanta! : resaca ? raiz.dataset.avatarResaca! : fiesta ? raiz.dataset.avatarFiesta! : navidad ? raiz.dataset.avatarNavidad! : raiz.dataset.avatar!;
 		const AVATAR_67 = navidad ? raiz.dataset.avatarMaloNavidad! : raiz.dataset.avatarMalo!;
 		const PERJUDICADO = navidad ? raiz.dataset.perjudicadoNavidad! : raiz.dataset.perjudicado!;
 		let avatar = AVATAR;
@@ -332,7 +340,7 @@ const avatarResaca = (await getImage({ src: caraResaca, width: 128, height: 128,
 		) {
 			bloquear(true);
 			sugerencias.replaceChildren();
-			texto = personalizar(modo67 ? texto : resaca ? conResaca(texto) : fiesta ? deFiesta(texto) : texto);
+			texto = personalizar(modo67 ? texto : santa ? deSanta(texto) : resaca ? conResaca(texto) : fiesta ? deFiesta(texto) : texto);
 
 			const { li, p } = burbuja('ia');
 			li.classList.add('pensando');
@@ -340,7 +348,7 @@ const avatarResaca = (await getImage({ src: caraResaca, width: 128, height: 128,
 			frase.className = 'eq-pensando';
 			frase.innerHTML = '<i></i><i></i><i></i> ';
 			const rotulo = document.createElement('span');
-			const pensando = modo67 ? PENSANDO_MALO : resaca ? PENSANDO_RESACA : fiesta ? PENSANDO_FIESTA : PENSANDO;
+			const pensando = modo67 ? PENSANDO_MALO : santa ? PENSANDO_SANTA : resaca ? PENSANDO_RESACA : fiesta ? PENSANDO_FIESTA : PENSANDO;
 			rotulo.textContent = alAzar(pensando);
 			frase.append(rotulo);
 			p.append(frase);
@@ -383,6 +391,7 @@ const avatarResaca = (await getImage({ src: caraResaca, width: 128, height: 128,
 		const estado = $('.eq-estado');
 		if (resaca) estado.innerHTML = '<span class="eq-luz" aria-hidden="true"></span> De resaca · enriquIA-20267 Lite';
 		if (fiesta) estado.innerHTML = '<span class="eq-luz" aria-hidden="true"></span> De fiesta · enriquIA-20267 Party';
+		if (santa) estado.innerHTML = '<span class="eq-luz" aria-hidden="true"></span> De romería · enriquIA-7km';
 		const ESTADO_NORMAL = estado.innerHTML;
 		const ESTADO_MALO = '🫴 MODO SIX SEVEN · enriquIA-6.7 Colocado';
 
@@ -482,7 +491,7 @@ const avatarResaca = (await getImage({ src: caraResaca, width: 128, height: 128,
 			cambiarCara(AVATAR);
 		}
 		if (modo67) ponerModo67();
-		else if (navidad || anoNuevo) cambiarCara(AVATAR);
+		else if (navidad || anoNuevo || santa) cambiarCara(AVATAR);
 
 		let mentiras = 0;
 		const mentidas: string[] = [];
@@ -554,6 +563,9 @@ const avatarResaca = (await getImage({ src: caraResaca, width: 128, height: 128,
 				return;
 			}
 
+			// La Subida a La Santa: si pregunta por ella, cuánto lleva
+			if (santa && preguntaSanta(texto)) return responder(await respuestaSanta(), SUGERENCIAS);
+
 			// Año Nuevo: si pregunta por las moscas (o las uvas: no come uvas, es una rana), una pista de dónde quedan
 			if (/mosca|uva|campanada|a[ñn]o nuevo|pista/i.test(texto)) {
 				const pista = pistaMoscas(texto);
@@ -617,7 +629,7 @@ const avatarResaca = (await getImage({ src: caraResaca, width: 128, height: 128,
 			// Si venía del modo six seven, vuelve a ser normal y se excusa como puede
 			const veniaDeMalo = modo67;
 			quitarModo67();
-			return responder(veniaDeMalo ? alAzar(EXCUSAS) : resaca ? BIENVENIDA_RESACA : fiesta ? BIENVENIDA_FIESTA : BIENVENIDA, SUGERENCIAS, { pulgares: false });
+			return responder(veniaDeMalo ? alAzar(EXCUSAS) : santa ? BIENVENIDA_SANTA : resaca ? BIENVENIDA_RESACA : fiesta ? BIENVENIDA_FIESTA : BIENVENIDA, SUGERENCIAS, { pulgares: false });
 		}
 
 		/**

@@ -7,7 +7,7 @@ import type { Cromo } from './tipos';
 import { REGALOS_RANGO, pegatinaDeRango } from './regalosRango';
 import './pegatinas.css';
 
-export type PegatinaId = 'buho' | 'rayado' | 'arruinado' | 'diablillo' | 'pesado' | 'fisgon' | 'nostalgico' | 'minion' | 'primera-sangre' | 'pentakill' | 'tryhard' | 'toca-cesped' | 'paparazzi' | 'claude' | 'buzon' | 'nuevo-look' | 'six-seven' | 'racha' | 'cuenta-exacta' | 'coreografia' | 'enganchado' | 'pareja-diseno' | 'inocente' | 'doce-moscas' | 'semana-grande' | 'rey-mago' | 'carbon-enrique';
+export type PegatinaId = 'buho' | 'rayado' | 'arruinado' | 'diablillo' | 'pesado' | 'fisgon' | 'nostalgico' | 'minion' | 'primera-sangre' | 'pentakill' | 'tryhard' | 'toca-cesped' | 'paparazzi' | 'claude' | 'buzon' | 'nuevo-look' | 'six-seven' | 'racha' | 'cuenta-exacta' | 'coreografia' | 'enganchado' | 'pareja-diseno' | 'inocente' | 'doce-moscas' | 'semana-grande' | 'rey-mago' | 'carbon-enrique' | 'romero';
 /** Los tres sitios de la carta, en orden; null: vacío */
 export type Huecos = (PegatinaId | null)[];
 
@@ -39,6 +39,7 @@ export const PEGATINAS: Record<PegatinaId, { titulo: string; logro: string }> = 
 	'semana-grande': { titulo: 'Semana grande', logro: 'Por entrar en la web los 7 primeros días del año, sin faltar ni uno. 7 de 7.' },
 	'rey-mago': { titulo: 'Rey Mago', logro: 'Por dejarle un regalo de Reyes a otro invitado. Sin camello, pero con detalle.' },
 	'carbon-enrique': { titulo: 'Carbón de Enrique', logro: 'Por tirar a Enrique del nenúfar cuando iba de paje real. Te dejó carbón. Mojado. 🪨🐸' },
+	romero: { titulo: 'Romero', logro: 'Por subir a La Santa el 7 de enero: 7 km de romería detrás de Enrique (vestido de Santa Eulalia, nadie se lo pidió).' },
 };
 
 /** Una casilla de la colección: o la tiene, o es un secreto sin descubrir (se ve el dibujo, de pista), o (con `rango`) se gana en ese rango */

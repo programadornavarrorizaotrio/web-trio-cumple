@@ -352,6 +352,25 @@ export interface RetoAdmin {
 /** Todos los invitados (sin admins), los que más llevan arriba */
 export const retos = (reto: string) => rpcConClave<RetoAdmin[]>('admin_retos', { reto });
 
+// ── La Subida a La Santa, el 7 de enero (supabase/migrations/…_santa_eulalia.sql) ──
+export interface SubidaAdmin {
+	id: string;
+	nombre: string;
+	apodo: string | null;
+	/** Km a los que ha llegado (1–7) */
+	km: number;
+	actualizado: string;
+	/** Cuándo llegó arriba (km 7), o null */
+	llegado: string | null;
+	/** Su mejor mantellina (0–100), o null si no ha hecho ninguna */
+	mantellina: number | null;
+	intentos: number | null;
+	/** La receta de su mejor mantellina */
+	receta: { agua: number; limon: number; miel: number; anis: number; hielo: boolean } | null;
+}
+
+export const subida = () => rpcConClave<SubidaAdmin[]>('admin_subida');
+
 // ── Entradas a la web (supabase/migrations/…_entradas.sql) ──
 export interface EntradaAdmin {
 	id: string;
