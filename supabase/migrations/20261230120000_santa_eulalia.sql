@@ -1,8 +1,8 @@
 -- La Subida a La Santa (7 de enero): Santa Eulalia vuelve de Totana a su santuario de Sierra Espuña, 7 km de romería.
 -- En la web, cada invitado sube los 7 km (a golpe de paso; los pasos los cuenta el móvil, aquí solo los kilómetros).
 -- Al llegar arriba, la pegatina «Romero». Arriba se hace la mantellina (agua, limón, miel y anís, muy fría): la nota la
--- pone la base, y con 90 o más, la carta «La Santa». Las mejores, en un ranking del día. Vale del 7 de enero a las 9:00
--- (sale la romería) al 8 a las 9:00, hora de Madrid.
+-- pone la base, y con 90 o más, la carta «La Santa». Las mejores, en un ranking del día. Vale del 7 de enero a las 8:00
+-- (la romería sale a las 9) al 8 a las 8:00, hora de Madrid.
 -- Contrato con el navegador: src/components/cromos/santaEulalia.ts y SantaEulalia.astro.
 
 create table public.subida_santa (
@@ -33,7 +33,7 @@ create function privado.es_subida() returns boolean
 language sql stable
 set search_path = ''
 as $$
-	select now() >= timestamptz '2027-01-07 09:00 Europe/Madrid' and now() < timestamptz '2027-01-08 09:00 Europe/Madrid'
+	select now() >= timestamptz '2027-01-07 08:00 Europe/Madrid' and now() < timestamptz '2027-01-08 08:00 Europe/Madrid'
 $$;
 
 -- Nota de la mantellina (0 a 100): lo cerca que está, en proporción, de la buena (agua 50 %, limón 20 %, miel 15 %, anís

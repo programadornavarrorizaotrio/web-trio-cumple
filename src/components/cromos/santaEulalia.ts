@@ -3,7 +3,7 @@
 // sonando (parranda.ts). Al llegar arriba, la pegatina «Romero»; y arriba se hace la mantellina (agua, limón, miel y
 // anís, muy fría): Enrique la prueba y le pone nota. Con 90 o más, la carta «La Santa». Las mejores, en un ranking.
 // Lo pinta SantaEulalia.astro; la base, …_santa_eulalia.sql.
-// Del 7 de enero a las 9:00 (cuando sale la romería de la iglesia de Santiago) al 8 a las 9:00, hora de Madrid. En
+// Del 7 de enero a las 8:00 (la romería sale de la iglesia de Santiago a las 9) al 8 a las 8:00, hora de Madrid. En
 // local y en las previews, `?santa` lo activa en la pestaña.
 import { rpcConClave, usaBD } from '../../lib/rpc';
 import { EXIGIR_REGISTRO, leerSesion } from '../registro/sesion';
@@ -15,8 +15,8 @@ export const PASOS = 134;
 const pasosHasta = (km: number) => Math.round((PASOS * km) / KM);
 /** Pasos que pide el kilómetro que empieza en `km` */
 export const pasosDelKm = (km: number) => pasosHasta(km + 1) - pasosHasta(km);
-const DESDE = Date.parse('2027-01-07T09:00:00+01:00');
-const HASTA = Date.parse('2027-01-08T09:00:00+01:00');
+const DESDE = Date.parse('2027-01-07T08:00:00+01:00');
+const HASTA = Date.parse('2027-01-08T08:00:00+01:00');
 const PROBAR = 'trio-probar-santa';
 
 try {
