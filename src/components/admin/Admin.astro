@@ -12,6 +12,7 @@ import AdminIdeas from './AdminIdeas.astro';
 import AdminCalendario from './AdminCalendario.astro';
 import AdminEntradas from './AdminEntradas.astro';
 import AdminContadores from './AdminContadores.astro';
+import AdminPersonalizables from './AdminPersonalizables.astro';
 // Para las muestras de «Quién tiene cada carta»
 import '../cromos/acabados.css';
 
@@ -282,6 +283,9 @@ const campo =
 				</div>
 			</details>
 
+			<!-- Las skins de Enrique y los reversos: quién las tiene (o las tendría) y cuánto le falta a cada uno -->
+			<AdminPersonalizables />
+
 			<details data-six-seven class="ad-plegable rounded-xl bg-white shadow-chapa">
 				<summary class="flex cursor-pointer list-none items-center gap-3 p-4">
 					<span class="min-w-0 flex-1">
@@ -486,6 +490,7 @@ const campo =
 	import { montarSubidaAdmin } from './subida';
 	import { montarEntradas } from './entradas';
 	import { montarContadores } from './contadores';
+	import { montarPersonalizables } from './personalizables';
 	import { ACABADOS, type AcabadoId } from '../cromos/acabados';
 	import { PEGATINAS, dibujoPegatina, type PegatinaId } from '../cromos/pegatinas';
 	import { montarColeccion } from './coleccion';
@@ -539,6 +544,7 @@ const campo =
 	const subida = montarSubidaAdmin(raiz);
 	const entradas = montarEntradas(raiz);
 	const contadores = montarContadores(raiz);
+	const personalizables = montarPersonalizables(raiz);
 
 	// ── Pestañas ──
 	const cargadas = new Set<string>();
@@ -550,7 +556,7 @@ const campo =
 			await Promise.all([pintarAjustes(), pintarWordle(), pintarPalabra()]);
 		},
 		skins: async () => {
-			await Promise.all([pintarAcabados(), pintarPegatinas(), pintarSixSeven(), cargarGenteSkins(), inocentadas.pintar(), moscas.pintar(), brindis.pintar(), subida.pintar()]);
+			await Promise.all([pintarAcabados(), pintarPegatinas(), pintarSixSeven(), cargarGenteSkins(), inocentadas.pintar(), moscas.pintar(), brindis.pintar(), subida.pintar(), personalizables.pintar()]);
 		},
 		rana: () => rana.pintar(),
 		ficha: () => miFicha.pintar(),

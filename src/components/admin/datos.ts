@@ -435,6 +435,31 @@ export interface LogroAdmin {
 export const contadores = () =>
 	rpcConClave<{ desde: string | null; logros: Record<string, LogroAdmin[]>; mensajes?: Partial<Record<'insulto' | 'ingles', { id: string; texto: string; en: string }[]>> }>('admin_contadores');
 
+// ── Skins de Enrique y reversos (supabase/migrations/…_personalizar.sql) ──
+export interface CosaAdmin {
+	tipo: 'enrique' | 'reverso';
+	id: string;
+	nombre: string;
+	/** Cómo se consigue */
+	condicion: string;
+	/** Antes de ese momento no se da (ISO) */
+	desde: string | null;
+	/** false: todavía no se puede conseguir */
+	listo: boolean;
+	/** Hay que cumplirlos todos */
+	requisitos: { que: string; meta: number }[];
+	/** Solo los que llevan algo. `lleva`, por requisito. `cumple`: la tiene o la tendría. `en`: desde cuándo la tiene de verdad */
+	quienes: { invitado: string; lleva: number[]; cumple: boolean; en: string | null }[];
+}
+export interface PersonalizablesAdmin {
+	/** Ya lo ve todo el mundo. Mientras no, no se reparte ninguna */
+	abierto: boolean;
+	/** Los registrados, sin los admins */
+	gente: { id: string; nombre: string; apodo: string | null }[];
+	cosas: CosaAdmin[];
+}
+export const personalizables = () => rpcConClave<PersonalizablesAdmin>('admin_personalizables');
+
 /** Mensaje para los errores de las RPC */
 // ── Recuerdos (supabase/migrations/…_recuerdos.sql) ──
 /** Guarda los textos de una edición anterior y devuelve cómo han quedado. Error: 'datos'. */

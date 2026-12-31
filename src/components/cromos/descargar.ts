@@ -155,6 +155,25 @@ export async function cartaAPng(toSvg: ToSvg, copia: HTMLElement): Promise<Blob>
 		}
 	}
 
+	// La cara de Enrique (enriqueCarta.ts) es otra imagen: en Safari también se pinta aparte, en su círculo
+	const enrique = copia.querySelector<HTMLElement>(':scope > .enrique-carta');
+	const url = enrique && motorSafari() ? getComputedStyle(enrique).backgroundImage.match(/url\("?([^")]+)"?\)/)?.[1] : null;
+	if (enrique && url) {
+		const imagen = await cargarFoto(url).catch(() => null);
+		const r = enrique.getBoundingClientRect();
+		const o = copia.getBoundingClientRect();
+		const [x, y, lado] = [(r.left - o.left) * ESCALA, (r.top - o.top) * ESCALA, r.width * ESCALA];
+		if (imagen) {
+			const ctx = png.getContext('2d')!;
+			ctx.save();
+			ctx.beginPath();
+			ctx.arc(x + lado / 2, y + lado / 2, lado / 2, 0, Math.PI * 2);
+			ctx.clip();
+			ctx.drawImage(imagen, x, y, lado, lado);
+			ctx.restore();
+		}
+	}
+
 	const blob = await new Promise<Blob | null>((ok) => png.toBlob(ok, 'image/png'));
 	if (!blob) throw new Error('sin imagen');
 	return blob;
