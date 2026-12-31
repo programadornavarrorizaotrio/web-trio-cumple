@@ -136,7 +136,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 			<Acabados />
 			<Pegatinas />
 
-			<!-- Con la pegatina «Pareja de diseño», el álbum secreto de cartas dúo -->
+			<!-- Para quien hace dúo (o tiene la pegatina «Pareja de diseño»), el álbum secreto de cartas dúo -->
 			<div data-vistas-album hidden class="segmentos segmentos-dos vistas-album" role="group" aria-label="Qué álbum ver">
 				<button type="button" data-ver-album="cartas" aria-pressed="true">Participantes</button>
 				<button type="button" data-ver-album="duos" aria-pressed="false">💞 Dúos (secreto)</button>
@@ -1326,6 +1326,8 @@ const simbolo = imagenTema('cartas', 'simbolo');
 			mini.setAttribute('aria-label', `${c.apodo} (${c.nombre}), carta ${c.numero}, dúo con ${c.duo!.apodo}`);
 		}
 		seleccionar(yo.id);
+		abrirAlbumDuos();
+		void pintarAlbumDuos();
 		// Aunque ya lo hubieran sido antes en este móvil
 		duoEstrenado(yo);
 		await juntar(yo, `¡Haces dúo con ${otro.apodo}!`);
@@ -1428,9 +1430,9 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		pintarAvisoPropuesta();
 		void pintarAlbumDuos();
 		avisarDuo(r.respuesta === 'aceptada' ? '¡Hecho! Vuestra carta dúo ya está cambiada.' : 'Cambio rechazado: la carta se queda como estaba.');
-		// La pegatina «Pareja de diseño» abre el álbum secreto; el aviso de la nueva lo da el panel de pegatinas
+		// Puede traer la pegatina «Pareja de diseño»: el aviso de la nueva lo da el panel de pegatinas
 		if (r.respuesta === 'aceptada') {
-			if (r.pegatina) abrirAlbumDuos();
+			if (r.pegatina) conPegatinaDuo = true;
 			await refrescarPegatinas();
 		}
 	}
@@ -1503,7 +1505,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 		return juntarCartas(c, otro, { total, titulo, directo, control: await controlDe(c, otro) });
 	};
 
-	// ── Álbum secreto de cartas dúo: se abre con la pegatina «Pareja de diseño» ──
+	// ── Álbum secreto de cartas dúo: se abre a quien hace dúo y a quien tiene la pegatina «Pareja de diseño» ──
 	// Va en el mismo archivador (las hojas de pintarHojas), en versión romántica: con él abierto, las fundas son las
 	// de los dúos.
 	const vistasAlbum = album.querySelector<HTMLElement>('[data-vistas-album]')!;
@@ -1575,9 +1577,21 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	function abrirAlbumDuos() {
 		vistasAlbum.hidden = false;
 	}
+	/** Con la pegatina se le queda abierto aunque deje de hacer dúo */
+	let conPegatinaDuo = false;
+	/** Ya no hace dúo: sin la pegatina, el álbum se cierra (y vuelve al normal si lo estaba mirando) */
+	function cerrarAlbumDuos() {
+		if (conPegatinaDuo) return void pintarAlbumDuos();
+		verAlbum('cartas');
+		vistasAlbum.hidden = true;
+	}
+	if (yo?.duo) abrirAlbumDuos();
 	if (yo)
 		void misPegatinas()
-			.then((casillas) => casillas.some((c) => !c.oculta && c.id === 'pareja-diseno') && abrirAlbumDuos())
+			.then((casillas) => {
+				conPegatinaDuo ||= casillas.some((c) => !c.oculta && c.id === 'pareja-diseno');
+				if (conPegatinaDuo) abrirAlbumDuos();
+			})
 			.catch(() => {});
 
 	barraDuo.querySelector('[data-duo-juntar]')!.addEventListener('click', () => actual && void juntar(actual));
@@ -1640,6 +1654,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 				pintarCromo(tarjeta, actual, total);
 				pintarDuo(actual);
 			}
+			cerrarAlbumDuos();
 			peticiones ??= await misPeticiones();
 			if (actual === yo) pintarPeticiones(yo);
 			avisoDuo.textContent = 'Dúo quitado.';

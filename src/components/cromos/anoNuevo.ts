@@ -40,7 +40,7 @@ const SITIOS: Record<Pagina, Sitio[]> = {
 		{ pieza: 'inicio-3', sel: 'a.hoja', n: 5, x: 0.18, y: 0.45, pista: 'Una descansa en un nenúfar de los de ir a otras secciones. En el de las fotos, creo.' },
 	],
 	participantes: [
-		{ pieza: 'participantes-1', sel: '.libro', x: 0.5, y: 0.97, carta: true, pista: 'Una se ha colado en el álbum haciéndose pasar por carta. Pasa páginas hasta el final.' },
+		{ pieza: 'participantes-1', sel: '.libro', x: 0.5, y: 0.97, carta: true, pista: 'Una se ha colado en el álbum haciéndose pasar por carta. Al final, de penúltima: ha echado a alguien de su sitio.' },
 		{ pieza: 'participantes-2', sel: 'section.pegs', x: 0.9, y: 0.62, pista: 'Una se ha quedado pegada entre las pegatinas. Normal, son pegatinas.' },
 	],
 	estanco: [
@@ -205,8 +205,9 @@ function alTocar(b: HTMLElement, pieza: string, alComer: (lista: string[]) => vo
 }
 
 /**
- * La mosca del álbum: una carta «Mosca» en la primera funda libre del final (el álbum rehace las hojas al pasar
- * página, así que se vuelve a poner cada vez). Si no queda ninguna funda libre, se posa al pie del álbum.
+ * La mosca del álbum: una carta «Mosca» de penúltima, en el sitio de la última carta del álbum, que se corre un
+ * puesto (a la primera funda libre) hasta que se la comen. El álbum rehace las hojas al pasar página, así que se
+ * vuelve a poner cada vez. Si no queda ninguna funda libre, se posa al pie del álbum.
  */
 function cartaMosca(s: Sitio, alComer: (lista: string[]) => void, posarse: () => void) {
 	const carpeta = document.querySelector<HTMLElement>('.libro .carpeta');
@@ -216,19 +217,44 @@ function cartaMosca(s: Sitio, alComer: (lista: string[]) => void, posarse: () =>
 	carta.className = 'mini cromo an-carta-mosca';
 	carta.setAttribute('aria-label', 'Una carta rara: una mosca. Tócala para que Enrique se la coma');
 	carta.innerHTML = `<span class="mini-cara"><span class="mini-cabecera"><span class="mini-nombre">Mosca</span><span class="mini-ps">PS 1</span></span><span class="mini-ilustracion"><span data-bicho class="an-carta-bicho" aria-hidden="true">🪰</span></span><span class="mini-lineas" aria-hidden="true"><i></i><i></i><i></i></span><span class="mini-pie"><span class="mini-numero">Nº 2027</span></span></span>`;
-	alTocar(carta, s.pieza, alComer);
+	// Su propia funda (las del álbum son sus cartas: no se tocan, solo se cambian de sitio)
+	const funda = document.createElement('li');
+	funda.className = 'funda an-funda-mosca';
+	funda.append(carta);
+	/** La carta que se ha corrido un puesto, para devolverla a su sitio cuando se coman la mosca */
+	let corrida: HTMLElement | null = null;
+	alTocar(carta, s.pieza, (lista) => {
+		observador.disconnect();
+		if (funda.isConnected && corrida?.isConnected) {
+			const libre = document.createElement('li');
+			libre.className = 'funda funda-libre';
+			libre.setAttribute('aria-hidden', 'true');
+			corrida.replaceWith(libre);
+			funda.replaceWith(corrida);
+		} else funda.remove();
+		alComer(lista);
+	});
 	let sinFunda = 0;
 	const poner = () => {
-		if (carta.dataset.comida !== undefined || carta.isConnected) return;
-		const funda = carpeta.querySelector<HTMLElement>('.funda-libre');
-		if (funda) {
-			funda.removeAttribute('aria-hidden');
-			funda.append(carta);
-		} else if (carpeta.querySelector('.pagina') && ++sinFunda > 3) {
-			// El álbum está lleno justo: entonces se posa al pie
-			observador.disconnect();
-			posarse();
+		if (carta.dataset.comida !== undefined || funda.isConnected) return;
+		const hojas = [...carpeta.querySelectorAll<HTMLElement>(':scope > .pagina:not(.volando)')];
+		const libre = hojas.flatMap((h) => [...h.querySelectorAll<HTMLElement>(':scope > .funda-libre')])[0];
+		if (!libre) {
+			if (hojas.length && ++sinFunda > 3) {
+				// El álbum está lleno justo: entonces se posa al pie
+				observador.disconnect();
+				posarse();
+			}
+			return;
 		}
+		// La última carta que se ve (con un filtro, la última de las que coinciden): la mosca se pone en su sitio y
+		// ella pasa a la primera funda libre, justo detrás
+		const ultima = hojas.flatMap((h) => [...h.querySelectorAll<HTMLElement>(':scope > .funda:not(.funda-libre)')]).at(-1);
+		corrida = ultima ?? null;
+		if (ultima) {
+			ultima.replaceWith(funda);
+			libre.replaceWith(ultima);
+		} else libre.replaceWith(funda);
 	};
 	const observador = new MutationObserver(poner);
 	observador.observe(carpeta, { childList: true, subtree: true });
