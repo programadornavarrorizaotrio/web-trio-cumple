@@ -17,6 +17,8 @@ interface Persona {
 	admin: boolean;
 	/** Los que lleva, que se sepa: quien llegó a 67 antes de que se contaran tiene al menos esos */
 	brindis: number;
+	/** Se sabe el total, y no solo que llegó */
+	exacto: boolean;
 	premio: boolean;
 	ultima: string | null;
 }
@@ -37,7 +39,7 @@ export function montarBrindisAdmin(raiz: HTMLElement) {
 		const llega = p.brindis >= META;
 		arriba.append(
 			el('p', 'min-w-0 flex-1 truncate font-bold', `${p.premio ? '🏅 ' : ''}${p.nombre}${p.admin ? ' · admin' : ''}`),
-			el('p', `shrink-0 text-sm font-black tabular-nums ${llega ? 'text-[#2e7d5b]' : 'text-granate'}`, `${numero(p.brindis)} 🥂`),
+			el('p', `shrink-0 text-sm font-black tabular-nums ${llega ? 'text-[#2e7d5b]' : 'text-granate'}`, `${numero(p.brindis)}${p.exacto ? '' : ' o más'} 🥂`),
 		);
 		const barra = el('div', 'mt-1.5 h-2 overflow-hidden rounded-full bg-crema-oscuro');
 		const lleno = el('div', 'h-full rounded-full bg-granate');
@@ -64,12 +66,13 @@ export function montarBrindisAdmin(raiz: HTMLElement) {
 		const gente = new Map<string, Persona>();
 		for (const i of invitados) {
 			const llego = i.hechas.length > 0;
-			gente.set(i.id, { nombre: quien(i), admin: false, brindis: llego ? META : 0, premio: i.premio, ultima: i.ultima });
+			gente.set(i.id, { nombre: quien(i), admin: false, brindis: llego ? META : 0, exacto: !llego, premio: i.premio, ultima: i.ultima });
 		}
 		for (const c of contados) {
 			// Los admins no salen en el reto; un invitado que no sale está oculto
-			const p = gente.get(c.id) ?? (c.admin ? { nombre: quien(c), admin: true, brindis: 0, premio: false, ultima: null } : null);
+			const p = gente.get(c.id) ?? (c.admin ? { nombre: quien(c), admin: true, brindis: 0, exacto: true, premio: false, ultima: null } : null);
 			if (!p) continue;
+			if ((c.mejor ?? 0) >= p.brindis) p.exacto = true;
 			p.brindis = Math.max(p.brindis, c.mejor ?? 0);
 			p.ultima = c.ultima;
 			gente.set(c.id, p);
@@ -84,7 +87,7 @@ export function montarBrindisAdmin(raiz: HTMLElement) {
 		lista.replaceChildren(...(con.length ? con.map(fila) : [el('li', 'py-3 text-center text-sm text-tinta-suave', 'Aún no hay ningún brindis apuntado.')]));
 		const sin = todos.filter((p) => !p.brindis);
 		resto.hidden = !sin.length;
-		resto.textContent = sin.length ? `Sin brindis apuntados (${sin.length}): ${sin.map((p) => p.nombre).join(', ')}.` : '';
+		resto.textContent = sin.length ? `No han brindado o aún no han vuelto a abrir la web (${sin.length}): ${sin.map((p) => p.nombre).join(', ')}.` : '';
 	}
 
 	return { pintar };
