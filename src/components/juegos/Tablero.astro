@@ -41,11 +41,13 @@ interface Zona {
 	titulo: string;
 	texto: string;
 	fichas?: number[];
+	/** Juego de casino: su casilla va con estilo propio */
+	casino?: boolean;
 }
 
 const juego = (id: string, terreno: string, icono: string, corto: string): Zona => {
 	const m = MINIJUEGOS.find((x) => x.id === id)!;
-	return { terreno, icono, corto, titulo: m.titulo, texto: m.libre ? `${m.descripcion} Sin tirada: juegas cuando quieras, con tus LP.` : `${m.descripcion} Una partida al día.`, fichas: m.numeros };
+	return { terreno, icono, corto, titulo: m.titulo, texto: m.libre ? `${m.descripcion} Sin tirada: juegas cuando quieras, con tus LP.` : `${m.descripcion} Una partida al día.`, fichas: m.numeros, casino: m.libre };
 };
 
 const zonas: Record<string, Zona> = {
@@ -131,10 +133,11 @@ const estilo = (t: Terreno) => `--fondo:${t.fondo};--borde:${t.borde};--texto:${
 					<div class="fila">
 						{fila.map((c) =>
 							'z' in c ? (
-								<button type="button" class="hex hex-boton" data-hex={c.z} data-titulo={zonas[c.z].titulo} data-texto={zonas[c.z].texto} aria-label={zonas[c.z].titulo} style={estilo(T[zonas[c.z].terreno])}>
+								<button type="button" class:list={['hex', 'hex-boton', { 'hex-casino': zonas[c.z].casino }]} data-hex={c.z} data-titulo={zonas[c.z].titulo} data-texto={zonas[c.z].texto} aria-label={zonas[c.z].casino ? `${zonas[c.z].titulo} (casino)` : zonas[c.z].titulo} style={estilo(T[zonas[c.z].terreno])}>
 									<span class="hex-int">
 										<span class="hex-icono" aria-hidden="true">{zonas[c.z].icono}</span>
 										<span class="hex-nombre">{zonas[c.z].corto}</span>
+										{zonas[c.z].casino && <span class="sello-casino">Casino</span>}
 										{!!zonas[c.z].fichas?.length && (
 											<span data-ficha class="ficha" aria-label={`Ficha ${zonas[c.z].fichas!.join(' y ')}`}>
 												{zonas[c.z].fichas!.join(' · ')}
@@ -285,6 +288,51 @@ const estilo = (t: Terreno) => `--fondo:${t.fondo};--borde:${t.borde};--texto:${
 		padding: 4px;
 		transform: scale(1.06);
 	}
+	/* Casino: se salen del mapa de Catan. Borde de ruleta que gira, tapete oscuro, letras doradas y un sello */
+	.hex.hex-casino {
+		padding: 4px;
+		background: repeating-conic-gradient(from var(--giro), #ffd23f 0 15deg, #c4122f 15deg 30deg);
+		animation: ruleta 6s linear infinite;
+	}
+	.hex-casino .hex-int {
+		background:
+			radial-gradient(circle at 50% 30%, rgb(255 210 63 / 0.28), transparent 60%),
+			linear-gradient(160deg, #4a0f22, #14060b 75%);
+		color: #ffd23f;
+		box-shadow: none;
+	}
+	.hex-casino .hex-icono {
+		filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px rgb(255 210 63 / 0.8));
+	}
+	.hex-casino .hex-nombre {
+		font-size: max(0.45rem, calc(var(--w) * 0.12));
+		letter-spacing: 0;
+	}
+	.hex.hex-casino:focus-visible {
+		background: #fff;
+	}
+	.sello-casino {
+		margin-top: 0.1rem;
+		padding: calc(var(--w) * 0.025) calc(var(--w) * 0.07);
+		border-radius: 999px;
+		background: #ffd23f;
+		color: #4a0f22;
+		font-size: max(0.45rem, calc(var(--w) * 0.11));
+		font-weight: 900;
+		letter-spacing: 0.08em;
+		line-height: 1.2;
+		text-transform: uppercase;
+	}
+	@property --giro {
+		syntax: '<angle>';
+		inherits: false;
+		initial-value: 0deg;
+	}
+	@keyframes ruleta {
+		to {
+			--giro: 360deg;
+		}
+	}
 	/* Ficha numerada de Catan */
 	.ficha {
 		display: grid;
@@ -334,6 +382,7 @@ const estilo = (t: Terreno) => `--fondo:${t.fondo};--borde:${t.borde};--texto:${
 	@media (prefers-reduced-motion: reduce) {
 		.tarjeta-yo.sin-equipo,
 		.hex[data-estado='hoy'],
+		.hex.hex-casino,
 		.barco {
 			animation: none;
 		}
