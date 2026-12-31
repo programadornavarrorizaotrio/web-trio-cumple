@@ -1,6 +1,6 @@
-// Regalos de Reyes: del 2 de enero (12:01, al acabar Año Nuevo) al 6 (8:00) cada invitado deja hasta 3 regalos a otros (un mensaje en un envoltorio,
+// Regalos de Reyes: del 2 de enero (12:01, al acabar Año Nuevo) al 6 (8:00) cada invitado deja hasta 2 regalos al día a otros (un mensaje en un envoltorio,
 // firmado o anónimo de «un paje-ro»; un regalo o carbón); el 6 a las 8 de la mañana se abren. Los cumpleañeros, sin límite y a varios o
-// a todos a la vez. La base, en …_regalos_reyes.sql (las mismas fechas); la pantalla, en
+// a todos a la vez. La base, en …_regalos_reyes.sql y …_regalos_2_por_dia.sql (las mismas fechas); la pantalla, en
 // Regalos.astro. Sin base de datos (demo), lo que se regala se guarda en el navegador y hay dos regalos de ejemplo.
 import { rpcConClave, usaBD } from '../../lib/rpc';
 import { EXIGIR_REGISTRO } from '../registro/sesion';
@@ -13,8 +13,11 @@ const ABRIR_DESDE = Date.parse('2027-01-06T08:00:00+01:00');
 /** Hasta cuándo se ve el aviso en Inicio para volver a sus regalos */
 const VER_HASTA = Date.parse('2027-01-14T00:00:00+01:00');
 
-/** Cuántos puede dejar cada uno */
-export const MAXIMO = 3;
+/** Cuántos puede dejar cada uno al día (cambia a medianoche, hora de Madrid) */
+export const MAXIMO = 2;
+const dia = (cuando: string | number) => new Date(cuando).toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' });
+/** Mañana aún se puede regalar (el 6 ya no: se abren a las 8) */
+export const hayManana = () => dia(Date.now()) !== dia(ABRIR_DESDE);
 export const MAX_LETRAS = 280;
 
 /** Los envoltorios (los colores, en Regalos.astro: data-envoltorio) */
@@ -91,7 +94,7 @@ export interface MisRegalos {
 	fase: Fase;
 	/** Cumpleañero: sin límite y a varios a la vez */
 	sin_limite: boolean;
-	/** Null si no tiene límite */
+	/** Los que le quedan hoy. Null si no tiene límite */
 	quedan: number | null;
 	enviados: Enviado[];
 	cuantos_recibidos: number;
@@ -125,6 +128,7 @@ function leerDemo(): Demo {
 	}
 }
 const guardarDemo = (d: Demo) => localStorage.setItem(CLAVE_DEMO, JSON.stringify(d));
+const deHoy = (d: Demo) => d.enviados.filter((e) => dia(e.creado) === dia(Date.now())).length;
 const CLAVE_DEMO_ENRIQUE = 'trio-demo-carbon-enrique';
 const RECIBIDOS_DEMO: Omit<Recibido, 'abierto'>[] = [
 	{ id: -1, envoltorio: 1, carbon: false, mensaje: '¡Feliz día de Reyes! Que este año te toquen más moscas que a Enrique. Nos vemos el 27 en la fiesta. 🎉', de: { nombre: 'Pencho', apodo: 'Pencho' } },
@@ -172,7 +176,7 @@ export async function misRegalos(): Promise<MisRegalos> {
 	return {
 		fase: f,
 		sin_limite: cumple,
-		quedan: cumple ? null : Math.max(0, MAXIMO - d.enviados.length),
+		quedan: cumple ? null : Math.max(0, MAXIMO - deHoy(d)),
 		enviados: d.enviados,
 		cuantos_recibidos: recibidosDemo().length,
 		recibidos: f === 'abrir' ? recibidosDemo().map((r) => ({ ...r, abierto: d.abiertos.includes(r.id) })) : null,
@@ -190,7 +194,7 @@ export async function regalar(para: (Persona & { id: string })[], envoltorio: nu
 	const cumple = cumpleDemo();
 	if (!para.length || (!cumple && para.length !== 1)) throw new Error('para');
 	if (!mensaje.trim() || mensaje.trim().length > MAX_LETRAS) throw new Error('texto');
-	if (!cumple && d.enviados.length >= MAXIMO) throw new Error('limite');
+	if (!cumple && deHoy(d) >= MAXIMO) throw new Error('limite');
 	if (!cumple && d.enviados.some((e) => e.para.id === para[0].id)) throw new Error('repetido');
 	const creado = new Date().toISOString();
 	const nuevos = para.map((p, i) => ({ id: Date.now() + i, para: p, envoltorio, mensaje: mensaje.trim(), anonimo, carbon, creado }));
@@ -239,7 +243,7 @@ export function mensajeError(e: unknown): string {
 			fecha: 'Los regalos se dejan hasta el 6 de enero a las 8 de la mañana, y a esa hora se abren.',
 			para: 'Elige a quién se lo dejas (a ti mismo no vale).',
 			texto: `Escribe un mensaje (como mucho ${MAX_LETRAS} letras).`,
-			limite: `Ya has dejado tus ${MAXIMO} regalos. Si quieres cambiar uno, quita otro antes.`,
+			limite: `Ya has dejado tus ${MAXIMO} regalos de hoy. Si quieres cambiar uno, quita antes otro de los de hoy.`,
 			repetido: 'A esa persona ya le has dejado un regalo.',
 			'no-existe': 'Ese regalo ya no está.',
 			sesion: 'Tu sesión ha caducado: vuelve a entrar.',
