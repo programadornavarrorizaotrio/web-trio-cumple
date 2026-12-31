@@ -112,7 +112,7 @@ export function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc }: Contex
 			clearTimeout(timerTurno);
 			clearInterval(reloj);
 			bajadas.forEach((t) => clearTimeout(t));
-			resolve({ puntos: Math.min(MAX, puntos), detalle: `${golpes} ${golpes === 1 ? 'rana golpeada' : 'ranas golpeadas'}` });
+			resolve({ puntos: Math.min(MAX, puntos), detalle: `${golpes} ${golpes === 1 ? 'rana golpeada' : 'ranas golpeadas'}`, marca: golpes });
 		}
 		senal.addEventListener('abort', terminar, { once: true });
 	});

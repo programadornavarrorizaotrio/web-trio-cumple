@@ -1,0 +1,25 @@
+---
+// "Contadores" del admin: cuántas veces ha hecho cada uno cada cosa (tirar a Enrique, escribir en Tuenti, jugar…).
+// Cuelga de Inicio, como «Entradas». La lógica, en contadores.ts.
+---
+
+<section data-vista="contadores" hidden class="space-y-3">
+	<button type="button" data-ir="inicio" class="py-1 text-sm font-bold text-granate">‹ Inicio</button>
+	<div>
+		<h3 class="text-lg text-granate">Contadores</h3>
+		<p class="mt-1 text-sm text-tinta-suave">Qué hace cada uno y cuántas veces. Toca una línea para ver quién.</p>
+	</div>
+
+	<label class="flex items-center gap-2 text-sm font-bold text-granate">
+		<input type="checkbox" data-cont-sin-admins checked class="size-4 accent-granate" />
+		Sin contar a los admins
+	</label>
+
+	<div class="rounded-xl bg-granate p-4 text-center text-crema shadow-chapa">
+		<p class="text-sm font-bold">Enrique ha caído al agua</p>
+		<p data-cont-caidas class="text-5xl font-black tabular-nums leading-tight"></p>
+		<p data-cont-antes class="mt-1 text-xs"></p>
+	</div>
+
+	<div data-cont-grupos class="space-y-4"></div>
+</section>

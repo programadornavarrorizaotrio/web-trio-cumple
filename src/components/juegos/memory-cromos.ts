@@ -88,6 +88,7 @@ export async function jugar(area: HTMLElement, senal: AbortSignal): Promise<Resu
 			resolve({
 				puntos: puntos(),
 				detalle: `${pares}/${elegidos.length} parejas · ${fallos} ${fallos === 1 ? 'fallo' : 'fallos'}`,
+				marca: pares,
 			});
 		}
 

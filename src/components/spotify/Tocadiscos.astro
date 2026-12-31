@@ -142,6 +142,7 @@ const surcos = [88, 83, 78, 73, 62, 57, 52, 47, 42];
 
 <script>
 	import { ganarPegatina } from '../cromos/pegatinas';
+	import { contar } from '../cromos/contadores';
 	import { mostrarPegatinaNueva } from '../cromos/cartaNueva';
 
 	interface ControladorSpotify {
@@ -175,11 +176,12 @@ const surcos = [88, 83, 78, 73, 62, 57, 52, 47, 42];
 	// seguidos da la pegatina «Disco rayado». Un arrastre no cuenta como toque: no pone ni para la música.
 	const VAIVENES = 8;
 	const RECORRIDO = 25; // px mínimos en cada sentido
-	let arrastre: { inicio: number; x: number; extremo: number; sentido: number; vaivenes: number; ganada: boolean } | null = null;
+	const PAUSA = 1000; // ms sin cambiar de sentido: ya no es seguido
+	let arrastre: { inicio: number; x: number; extremo: number; sentido: number; vaivenes: number; ganada: boolean; desde: number; ultimo: number; dura: number } | null = null;
 	let giro = 0;
 	let sinClicHasta = 0;
 	plato.addEventListener('pointerdown', (ev) => {
-		arrastre = { inicio: ev.clientX, x: ev.clientX, extremo: ev.clientX, sentido: 0, vaivenes: 0, ganada: false };
+		arrastre = { inicio: ev.clientX, x: ev.clientX, extremo: ev.clientX, sentido: 0, vaivenes: 0, ganada: false, desde: 0, ultimo: 0, dura: 0 };
 	});
 	window.addEventListener('pointermove', (ev) => {
 		if (!arrastre) return;
@@ -191,7 +193,13 @@ const surcos = [88, 83, 78, 73, 62, 57, 52, 47, 42];
 		// El extremo avanza con el dedo; al volver lo suficiente, es un cambio de sentido
 		const delta = a.x - a.extremo;
 		if (a.sentido === 0 ? Math.abs(delta) >= RECORRIDO : delta * a.sentido <= -RECORRIDO) {
-			if (a.sentido) a.vaivenes++;
+			if (a.sentido) {
+				a.vaivenes++;
+				// Cuánto lleva sin parar: el rato más largo de este arrastre
+				if (ev.timeStamp - a.ultimo > PAUSA) a.desde = ev.timeStamp;
+				a.ultimo = ev.timeStamp;
+				a.dura = Math.max(a.dura, a.ultimo - a.desde);
+			}
 			a.sentido = Math.sign(delta);
 			a.extremo = a.x;
 		} else if (delta * a.sentido > 0) a.extremo = a.x;
@@ -199,10 +207,11 @@ const surcos = [88, 83, 78, 73, 62, 57, 52, 47, 42];
 	});
 	const soltarDisco = () => {
 		if (!arrastre) return;
-		const { ganada } = arrastre;
+		const { ganada, dura } = arrastre;
 		arrastre = null;
 		if (sinClicHasta === Infinity) sinClicHasta = performance.now() + 300;
 		if (!ganada) return;
+		contar('scratch', Math.floor(dura / 1000));
 		void ganarPegatina('rayado').then((nueva) => {
 			if (nueva) void mostrarPegatinaNueva('rayado');
 		});

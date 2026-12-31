@@ -394,6 +394,22 @@ export interface TotalEntradas {
 /** Las de los últimos `dias` días, de la más nueva a la más vieja, y cuántas lleva cada uno en total */
 export const entradas = (dias = 14) => rpcConClave<{ entradas: EntradaAdmin[]; totales: TotalEntradas[] }>('admin_entradas', { dias });
 
+// ── Contadores: qué hace cada uno y cuántas veces (supabase/migrations/…_contadores.sql) ──
+export interface LogroAdmin {
+	id: string;
+	nombre: string;
+	apodo: string | null;
+	admin: boolean;
+	veces: number;
+	/** Su mejor marca, en lo que la tiene (caídas seguidas, segundos, torres…) */
+	mejor: number | null;
+	ultima: string;
+}
+/** `desde`: qué día se empezó a contar lo que antes no se guardaba. `logros`: por logro, de más a menos veces. */
+/** `mensajes`: lo que le han dicho a enriquIA, del más nuevo al más viejo (`id`: el invitado). Falta si la base va por detrás. */
+export const contadores = () =>
+	rpcConClave<{ desde: string | null; logros: Record<string, LogroAdmin[]>; mensajes?: Partial<Record<'insulto' | 'ingles', { id: string; texto: string; en: string }[]>> }>('admin_contadores');
+
 /** Mensaje para los errores de las RPC */
 // ── Recuerdos (supabase/migrations/…_recuerdos.sql) ──
 /** Guarda los textos de una edición anterior y devuelve cómo han quedado. Error: 'datos'. */
