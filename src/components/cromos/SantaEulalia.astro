@@ -1,0 +1,1131 @@
+---
+// La Subida a La Santa (7 de enero, de 9:00 a 9:00 del día siguiente). Enrique va vestido de Santa Eulalia (también
+// en Inicio, con sus frases, y en enriquIA) y cada invitado sube andando, a golpe de paso (134: 67 × 2), los 7 km de
+// Totana al santuario de Sierra Espuña, con una parranda sonando (parranda.ts; se puede quitar). Por el camino, en cada
+// kilómetro, algo de la romería de verdad; arriba, la pegatina «Romero», y la mantellina: se hace a mano (agua, limón,
+// miel y anís, y hielo) y Enrique la prueba y le pone nota; con 90 o más, la carta «La Santa», y las mejores, en un
+// ranking del día. Hoy al nenúfar de Inicio no se le hace caso: a la santa no se la tira al agua. No se abre sola: cada uno decide cuándo, con el botón de abajo a la izquierda
+// (en todas las páginas; parpadea hasta que se toca la primera vez). La lógica, en santaEulalia.ts.
+import { getImage } from 'astro:assets';
+import '../cromos/acabados.css';
+import santa from '../../assets/mascota/santa-eulalia.png';
+
+const grande = await getImage({ src: santa, width: 360, format: 'webp' });
+const mini = await getImage({ src: santa, width: 96, format: 'webp' });
+// La de Inicio, para cambiarla por la rana que saluda (mismos tamaños que en Recorrido.astro)
+const inicio = await getImage({ src: santa, widths: [300, 460, 640], format: 'webp' });
+---
+
+<dialog
+	data-santa
+	class="se"
+	aria-labelledby="se-titulo"
+	data-inicio-src={inicio.src}
+	data-inicio-srcset={inicio.srcSet.attribute}
+	data-mini={mini.src}
+>
+	<div data-se-fiesta class="se-fiesta" aria-hidden="true"></div>
+	<button type="button" data-se-musica class="se-x se-musica" aria-pressed="true" aria-label="Quitar la música">🔊</button>
+	<button type="button" data-se-cerrar class="se-x" aria-label="Cerrar">✕</button>
+
+	<!-- La primera vez del día -->
+	<div data-se-hola class="se-centro">
+		<img src={grande.src} alt="Enrique vestido de Santa Eulalia: manto rojo y oro, resplandor dorado, rosas, cruz y libro" width="360" height="480" class="se-santa" />
+		<p class="se-ante">7 de enero · Totana</p>
+		<h2 id="se-titulo" class="se-titulo">¡Hoy sube La Santa!</h2>
+		<p class="se-texto">
+			Cada 7 de enero, Santa Eulalia vuelve de Totana a su santuario de Sierra Espuña: <b>7 km de romería</b>, con
+			guitarras y panderetas.
+		</p>
+		<p class="se-texto">Este año la lleva Enrique. Bueno, Enrique <b>es</b> la santa. Nadie se lo ha pedido.</p>
+		<button type="button" data-se-empezar class="se-boton">¡A subir! 🥾</button>
+		<button type="button" data-se-luego class="se-boton se-boton-sec">Luego</button>
+	</div>
+
+	<!-- La Subida -->
+	<div data-se-juego hidden class="se-centro se-juego">
+		<p class="se-ante">La Subida · de Totana a La Santa</p>
+		<p class="se-km"><b data-se-km>0,0</b> de 7 km</p>
+		<div class="se-escena">
+			<svg viewBox="0 0 200 300" class="se-monte" aria-hidden="true">
+				<defs>
+					<linearGradient id="se-cielo" x1="0" y1="0" x2="0" y2="1">
+						<stop offset="0" stop-color="#8fd0f5"></stop>
+						<stop offset="1" stop-color="#fdf1d6"></stop>
+					</linearGradient>
+				</defs>
+				<rect width="200" height="300" fill="url(#se-cielo)"></rect>
+				<circle cx="36" cy="30" r="13" fill="#ffe27a"></circle>
+				<path d="M0 120L40 60l30 30 35-55 40 45 25-20 30 35v205H0z" fill="#6e9e7a"></path>
+				<path d="M0 170L50 110l40 35 45-40 65 60v135H0z" fill="#4f8a5e"></path>
+				<path d="M0 230l60-40 50 25 50-30 40 25v90H0z" fill="#3f7a4d"></path>
+				<g fill="#2b5e3a">
+					<path d="M22 150l7-16 7 16z"></path><path d="M150 140l6-14 6 14z"></path><path d="M168 200l7-16 7 16z"></path>
+					<path d="M30 215l6-14 6 14z"></path><path d="M60 175l6-14 6 14z"></path><path d="M140 240l7-16 7 16z"></path>
+					<path d="M12 255l6-14 6 14z"></path><path d="M180 260l6-14 6 14z"></path>
+				</g>
+				<!-- Totana, abajo -->
+				<g stroke="#5a4632" stroke-width="0.8">
+					<rect x="66" y="276" width="14" height="12" fill="#f6ead2"></rect><rect x="118" y="278" width="16" height="10" fill="#f6ead2"></rect>
+					<rect x="88" y="268" width="22" height="20" fill="#fffaf0"></rect><path d="M86 268l13-10 13 10z" fill="#c26a3a"></path>
+					<rect x="96" y="248" width="6" height="14" fill="#fffaf0"></rect><path d="M95 248l4-6 4 6z" fill="#c26a3a"></path>
+				</g>
+				<!-- El camino -->
+				<path data-se-camino d="M99 270C40 262 36 238 92 226S170 200 128 180 36 158 82 136 170 112 124 92 78 66 100 50" fill="none" stroke="#f3e3b5" stroke-width="6" stroke-linecap="round"></path>
+				<path data-se-hecho d="M99 270C40 262 36 238 92 226S170 200 128 180 36 158 82 136 170 112 124 92 78 66 100 50" fill="none" stroke="#e3b23c" stroke-width="6" stroke-linecap="round"></path>
+				<g data-se-hitos></g>
+				<!-- El santuario, arriba -->
+				<g stroke="#5a4632" stroke-width="0.8">
+					<rect x="88" y="26" width="24" height="18" fill="#fffaf0"></rect><path d="M86 27l14-11 14 11z" fill="#b3122a"></path>
+					<rect x="104" y="12" width="7" height="14" fill="#fffaf0"></rect><path d="M103 12l4.5-6 4.5 6z" fill="#b3122a"></path>
+					<rect x="97" y="34" width="6" height="10" fill="#8a5a2b"></rect>
+				</g>
+				<text x="100" y="296" text-anchor="middle" class="se-rotulo">Totana</text>
+				<text x="118" y="40" text-anchor="start" class="se-rotulo">La Santa</text>
+				<image data-se-enrique width="30" height="36" x="84" y="234"></image>
+			</svg>
+			<!-- Lo que pasa al llegar a cada kilómetro -->
+			<div data-se-hito hidden class="se-hito" role="status">
+				<p class="se-hito-km"><span data-se-hito-emoji></span> Km <b data-se-hito-n></b></p>
+				<p data-se-hito-texto class="se-hito-texto"></p>
+				<button type="button" data-se-seguir class="se-boton">Seguir 🥾</button>
+			</div>
+		</div>
+		<button type="button" data-se-paso class="se-paso">👣 ¡Paso!</button>
+		<p data-se-aviso class="se-aviso" aria-live="polite"></p>
+		<p class="se-todos">Entre todos: <b data-se-total>0</b> km subidos · <b data-se-arriba>0</b> arriba</p>
+	</div>
+
+	<!-- Arriba -->
+	<div data-se-llegada hidden class="se-centro">
+		<img src={grande.src} alt="" width="360" height="480" class="se-santa se-santa-pequena" />
+		<p class="se-ante">Santuario de La Santa · km 7</p>
+		<h2 class="se-titulo">¡Arriba!</h2>
+		<p class="se-texto">
+			Has subido los 7 km. Enrique ya está en su sitio y dice que no se baja hasta el 8 de diciembre. Fuegos de alegría,
+			comida en el campo y <b>mantellina</b>. Pero la mantellina no se hace sola… 🍋
+		</p>
+		<p data-se-mi-mantellina hidden class="se-texto"></p>
+		<button type="button" data-se-a-mantellina class="se-boton">Hacer la mantellina 🍋</button>
+		<button type="button" data-se-fin class="se-boton se-boton-sec">¡Viva La Santa! 🌹</button>
+	</div>
+
+	<!-- La mantellina: se llena la jarra manteniendo pulsada cada botella -->
+	<div data-se-mantellina hidden class="se-centro">
+		<p class="se-ante">Arriba · la mantellina</p>
+		<h2 class="se-titulo se-titulo-chico">Haz la mantellina</h2>
+		<p class="se-receta">
+			La de la abuela: <b>mucha agua</b>, un buen chorro de <b>limón</b>, y <b>miel y anís</b> a partes iguales. Y{" "}
+			<b>muy fría</b>. Mantén pulsada cada botella para echar.
+		</p>
+		<div class="se-mesa">
+			<div class="se-cata">
+				<img src={mini.src} alt="" width="96" height="128" data-se-catador class="se-catador" />
+				<p data-se-dice class="se-dice" aria-live="polite">Echa, echa, que tengo sed.</p>
+			</div>
+			<div class="se-jarra" aria-label="La jarra">
+				<div data-se-liquido class="se-liquido"></div>
+				<span data-se-hielo-dentro hidden class="se-hielo-dentro" aria-hidden="true">🧊🧊</span>
+				<span data-se-lleno class="se-lleno"></span>
+			</div>
+		</div>
+		<div class="se-botellas">
+			<button type="button" data-echar="agua" class="se-botella" style="--c:#7cc4ea">💧<span>Agua</span></button>
+			<button type="button" data-echar="limon" class="se-botella" style="--c:#f4d03f">🍋<span>Limón</span></button>
+			<button type="button" data-echar="miel" class="se-botella" style="--c:#d68910">🍯<span>Miel</span></button>
+			<button type="button" data-echar="anis" class="se-botella" style="--c:#c9b6e4">🌿<span>Anís</span></button>
+		</div>
+		<div class="se-otros">
+			<button type="button" data-se-hielo aria-pressed="false" class="se-chip">🧊 Hielo</button>
+			<button type="button" data-se-vaciar class="se-chip">Vaciar</button>
+		</div>
+		<button type="button" data-se-probar class="se-boton">Que la pruebe Enrique 🍷</button>
+		<p data-se-nota hidden class="se-nota"></p>
+		<div data-se-ranking class="se-ranking"></div>
+		<button type="button" data-se-fin2 class="se-boton se-boton-sec">¡Viva La Santa! 🌹</button>
+	</div>
+</dialog>
+
+<button type="button" data-se-boton hidden class="se-flotante" aria-label="La Subida a La Santa">
+	<span aria-hidden="true">⛰️</span> <span data-se-boton-texto>La Subida</span>
+</button>
+
+<style is:global>
+	.se {
+		max-width: none;
+		max-height: none;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		border: 0;
+		padding: 1rem;
+		background: transparent;
+		overflow: auto;
+		color: #fff;
+	}
+	.se[open] {
+		display: grid;
+		place-items: center;
+	}
+	.se::backdrop {
+		background: radial-gradient(ellipse at 50% 20%, #8a1428, #3a0710 70%, #1d0308);
+	}
+	.se-x {
+		position: fixed;
+		top: calc(env(safe-area-inset-top) + 0.5rem);
+		right: 0.5rem;
+		z-index: 2;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 999px;
+		font-size: 1.1rem;
+		color: rgb(255 255 255 / 0.7);
+	}
+	.se-musica {
+		right: 3.25rem;
+		font-size: 1rem;
+	}
+	.se-musica[aria-pressed='false'] {
+		opacity: 0.5;
+	}
+	.se-titulo-chico {
+		font-size: 1.6rem;
+	}
+	.se-receta {
+		margin-top: 0.4rem;
+		font-size: 0.82rem;
+		line-height: 1.4;
+		color: rgb(255 255 255 / 0.85);
+	}
+	.se-receta b {
+		color: #ffe08a;
+	}
+	.se-mesa {
+		margin-top: 0.8rem;
+		display: flex;
+		align-items: flex-end;
+		justify-content: center;
+		gap: 0.8rem;
+	}
+	.se-cata {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+	.se-catador {
+		width: 5.5rem;
+		height: auto;
+		filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.4));
+	}
+	.se-catador.anis {
+		animation: se-mareo 0.9s ease-in-out 4;
+	}
+	.se-catador.limon {
+		animation: se-agrio 0.12s linear 8;
+	}
+	.se-catador.bien {
+		animation: se-salta 0.35s ease-out 3;
+	}
+	.se-dice {
+		order: -1;
+		margin-bottom: 0.4rem;
+		padding: 0.45rem 0.6rem;
+		border-radius: 0.7rem;
+		background: #fff8e6;
+		color: #3a0710;
+		font-size: 0.78rem;
+		font-weight: 700;
+		line-height: 1.3;
+	}
+	.se-jarra {
+		position: relative;
+		width: 6.5rem;
+		height: 9rem;
+		border: 3px solid rgb(255 255 255 / 0.85);
+		border-top: 0;
+		border-radius: 0 0 1.4rem 1.4rem;
+		background: rgb(255 255 255 / 0.08);
+		overflow: hidden;
+	}
+	.se-liquido {
+		position: absolute;
+		inset: auto 0 0;
+		display: flex;
+		flex-direction: column-reverse;
+	}
+	.se-liquido > span {
+		display: block;
+		transition: height 0.08s linear;
+	}
+	.se-hielo-dentro {
+		position: absolute;
+		top: 0.6rem;
+		left: 0;
+		right: 0;
+		font-size: 1.1rem;
+		text-align: center;
+	}
+	.se-lleno {
+		position: absolute;
+		bottom: 0.3rem;
+		left: 0;
+		right: 0;
+		font-size: 0.7rem;
+		font-weight: 900;
+		text-align: center;
+		color: #3a0710;
+		text-shadow: 0 0 4px #fff;
+	}
+	.se-botellas {
+		margin-top: 0.8rem;
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 0.4rem;
+	}
+	.se-botella {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.1rem;
+		padding: 0.55rem 0.2rem;
+		border-radius: 0.8rem;
+		font-size: 1.5rem;
+		background: rgb(255 255 255 / 0.1);
+		box-shadow: inset 0 0 0 2px var(--c);
+		touch-action: none;
+		user-select: none;
+		-webkit-user-select: none;
+		-webkit-touch-callout: none;
+	}
+	.se-botella span {
+		font-size: 0.7rem;
+		font-weight: 900;
+	}
+	.se-botella.echando {
+		background: var(--c);
+		color: #3a0710;
+		transform: rotate(-18deg);
+	}
+	.se-otros {
+		margin-top: 0.5rem;
+		display: flex;
+		justify-content: center;
+		gap: 0.5rem;
+	}
+	.se-chip {
+		border-radius: 999px;
+		padding: 0.45rem 0.9rem;
+		font-size: 0.8rem;
+		font-weight: 800;
+		box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.35);
+	}
+	.se-chip[aria-pressed='true'] {
+		background: #cfeaff;
+		color: #0d3550;
+	}
+	.se-nota {
+		margin-top: 0.6rem;
+		font-size: 1rem;
+		font-weight: 800;
+	}
+	.se-nota b {
+		font-size: 2.2rem;
+		font-weight: 900;
+		color: #ffe08a;
+	}
+	.se-ranking {
+		margin-top: 0.6rem;
+		text-align: left;
+	}
+	.se-ranking h3 {
+		font-size: 0.7rem;
+		font-weight: 900;
+		letter-spacing: 0.2em;
+		text-transform: uppercase;
+		color: #f1c94a;
+		text-align: center;
+	}
+	.se-ranking ol {
+		margin-top: 0.3rem;
+		display: grid;
+		gap: 0.2rem;
+	}
+	.se-ranking li {
+		display: flex;
+		gap: 0.5rem;
+		padding: 0.35rem 0.6rem;
+		border-radius: 0.5rem;
+		background: rgb(255 255 255 / 0.07);
+		font-size: 0.82rem;
+	}
+	.se-ranking li.yo {
+		box-shadow: inset 0 0 0 2px #e3b23c;
+	}
+	.se-ranking li span:nth-child(2) {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.se-ranking li b {
+		color: #ffe08a;
+	}
+	@keyframes se-mareo {
+		25% {
+			transform: rotate(-12deg) translateX(-4px);
+		}
+		75% {
+			transform: rotate(12deg) translateX(4px);
+		}
+	}
+	@keyframes se-agrio {
+		50% {
+			transform: translateX(3px) scaleY(0.94);
+		}
+	}
+	.se-centro {
+		position: relative;
+		width: min(22rem, 100%);
+		text-align: center;
+	}
+	.se-santa {
+		display: block;
+		margin: 0 auto;
+		width: 11rem;
+		height: auto;
+		filter: drop-shadow(0 0 24px rgb(255 215 120 / 0.45)) drop-shadow(0 8px 16px rgb(0 0 0 / 0.5));
+		animation: se-procesion 3.2s ease-in-out infinite;
+	}
+	.se-santa-pequena {
+		width: 8rem;
+	}
+	.se-ante {
+		margin-top: 0.6rem;
+		font-size: 0.7rem;
+		font-weight: 900;
+		letter-spacing: 0.22em;
+		text-transform: uppercase;
+		color: #f1c94a;
+	}
+	.se-titulo {
+		margin-top: 0.2rem;
+		font-size: 2rem;
+		font-weight: 900;
+		line-height: 1.05;
+		color: #ffe08a;
+		text-shadow: 0 3px 0 #5c0614;
+	}
+	.se-texto {
+		margin-top: 0.6rem;
+		font-size: 0.92rem;
+		line-height: 1.45;
+	}
+	.se-texto b {
+		color: #ffe08a;
+	}
+	.se-boton {
+		display: block;
+		margin-top: 0.9rem;
+		width: 100%;
+		border-radius: 999px;
+		padding: 0.8rem 1rem;
+		font-weight: 900;
+		background: #f1c94a;
+		color: #3a0710;
+		box-shadow: 0 4px 0 #8a5a00;
+	}
+	.se-boton:active {
+		transform: translateY(3px);
+		box-shadow: 0 1px 0 #8a5a00;
+	}
+	.se-boton-sec {
+		margin-top: 0.5rem;
+		background: transparent;
+		color: rgb(255 255 255 / 0.8);
+		box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.3);
+	}
+	.se-km {
+		margin-top: 0.1rem;
+		font-size: 0.95rem;
+		font-weight: 700;
+	}
+	.se-km b {
+		font-size: 1.8rem;
+		font-weight: 900;
+		color: #ffe08a;
+		font-variant-numeric: tabular-nums;
+	}
+	.se-escena {
+		position: relative;
+		width: fit-content;
+		max-width: 100%;
+		margin: 0.5rem auto 0;
+		border-radius: 1rem;
+		overflow: hidden;
+		box-shadow:
+			0 0 0 3px #e3b23c,
+			0 10px 30px rgb(0 0 0 / 0.4);
+	}
+	.se-monte {
+		display: block;
+		height: min(54vh, 30rem);
+		width: auto;
+		max-width: 100%;
+	}
+	.se-rotulo {
+		font: 900 9px system-ui, sans-serif;
+		fill: #3a0710;
+		paint-order: stroke;
+		stroke: #fff;
+		stroke-width: 2.5px;
+	}
+	.se-hito-punto {
+		fill: #fff;
+		stroke: #5a4632;
+		stroke-width: 1;
+	}
+	.se-hito-punto.hecho {
+		fill: #e3b23c;
+	}
+	.se-hito-num {
+		font: 900 6px system-ui, sans-serif;
+		fill: #3a0710;
+	}
+	[data-se-enrique] {
+		transition:
+			x 0.25s ease-out,
+			y 0.25s ease-out;
+	}
+	[data-se-enrique].salta {
+		animation: se-salta 0.25s ease-out;
+	}
+	.se-hito {
+		position: absolute;
+		inset: auto 0.6rem 0.6rem;
+		padding: 0.8rem;
+		border-radius: 0.8rem;
+		background: rgb(58 7 16 / 0.94);
+		box-shadow: inset 0 0 0 2px #e3b23c;
+		text-align: left;
+		animation: se-entra 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+	}
+	.se-hito-km {
+		font-size: 0.75rem;
+		font-weight: 900;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: #f1c94a;
+	}
+	.se-hito-texto {
+		margin-top: 0.25rem;
+		font-size: 0.88rem;
+		line-height: 1.4;
+	}
+	.se-hito .se-boton {
+		margin-top: 0.6rem;
+		padding: 0.6rem 1rem;
+	}
+	.se-paso {
+		margin-top: 0.8rem;
+		width: 100%;
+		border-radius: 1rem;
+		padding: 1rem;
+		font-size: 1.3rem;
+		font-weight: 900;
+		background: linear-gradient(180deg, #ffe08a, #e3b23c);
+		color: #3a0710;
+		box-shadow: 0 6px 0 #8a5a00;
+		touch-action: manipulation;
+		user-select: none;
+		-webkit-user-select: none;
+	}
+	.se-paso:active:not(:disabled) {
+		transform: translateY(4px);
+		box-shadow: 0 2px 0 #8a5a00;
+	}
+	.se-paso:disabled {
+		opacity: 0.5;
+	}
+	.se-aviso {
+		min-height: 1.2em;
+		margin-top: 0.4rem;
+		font-size: 0.8rem;
+		color: #ffe08a;
+	}
+	.se-todos {
+		font-size: 0.78rem;
+		color: rgb(255 255 255 / 0.75);
+	}
+	.se-todos b {
+		color: #fff;
+	}
+	.se-fiesta {
+		position: fixed;
+		inset: 0;
+		pointer-events: none;
+		overflow: hidden;
+	}
+	.se-fiesta span {
+		position: absolute;
+		top: -3rem;
+		animation: se-cae linear infinite;
+	}
+	.se-flotante {
+		position: fixed;
+		z-index: 40;
+		left: 0.75rem;
+		bottom: calc(env(safe-area-inset-bottom) + 0.9rem);
+		display: flex;
+		align-items: center;
+		gap: 0.35rem;
+		padding: 0.6rem 0.9rem;
+		border-radius: 999px;
+		font-size: 0.85rem;
+		font-weight: 900;
+		background: #8a1428;
+		color: #ffe08a;
+		box-shadow:
+			inset 0 0 0 2px #e3b23c,
+			0 6px 18px rgb(0 0 0 / 0.35);
+		animation: se-entra 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+	}
+	.se-flotante[hidden] {
+		display: none;
+	}
+	/* Hasta que lo toca la primera vez */
+	.se-flotante.nuevo {
+		animation:
+			se-entra 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both,
+			se-llama 1.6s ease-in-out 0.6s infinite;
+	}
+	@keyframes se-llama {
+		0%,
+		100% {
+			box-shadow:
+				inset 0 0 0 2px #e3b23c,
+				0 6px 18px rgb(0 0 0 / 0.35),
+				0 0 0 0 rgb(241 201 74 / 0.7);
+		}
+		50% {
+			box-shadow:
+				inset 0 0 0 2px #e3b23c,
+				0 6px 18px rgb(0 0 0 / 0.35),
+				0 0 0 10px rgb(241 201 74 / 0);
+		}
+	}
+	@keyframes se-procesion {
+		0%,
+		100% {
+			transform: translateY(0) rotate(-1.5deg);
+		}
+		50% {
+			transform: translateY(-6px) rotate(1.5deg);
+		}
+	}
+	@keyframes se-salta {
+		50% {
+			transform: translateY(-4px);
+		}
+	}
+	@keyframes se-entra {
+		from {
+			opacity: 0;
+			transform: translateY(12px) scale(0.96);
+		}
+	}
+	@keyframes se-cae {
+		to {
+			transform: translate(var(--viento, 0), 110vh) rotate(var(--giro, 0deg));
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.se-santa,
+		.se-hito,
+		.se-flotante,
+		.se-flotante.nuevo,
+		.se-catador,
+		[data-se-enrique].salta {
+			animation: none;
+		}
+		[data-se-enrique] {
+			transition: none;
+		}
+	}
+</style>
+
+<script>
+	import {
+		esSubida,
+		estadoSubida,
+		guardarPasos,
+		hacerMantellina,
+		HITOS,
+		JARRA,
+		KM,
+		loQueSobra,
+		MINIMO,
+		NOTA_CARTA,
+		pandereta,
+		pasosDelKm,
+		pasosGuardados,
+		subirKm,
+		type Ingrediente,
+		type Receta,
+		type Subida,
+	} from './santaEulalia';
+	import * as parranda from './parranda';
+	import { leerSesion } from '../registro/sesion';
+
+	const dialogo = document.querySelector<HTMLDialogElement>('[data-santa]')!;
+	const $ = <T extends Element = HTMLElement>(sel: string) => dialogo.querySelector<T>(sel)!;
+	const boton = document.querySelector<HTMLButtonElement>('[data-se-boton]')!;
+	const reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const NS = 'http://www.w3.org/2000/svg';
+
+	const hola = $('[data-se-hola]');
+	const juego = $('[data-se-juego]');
+	const llegada = $('[data-se-llegada]');
+	const camino = $<SVGPathElement>('[data-se-camino]');
+	const hecho = $<SVGPathElement>('[data-se-hecho]');
+	const enrique = $<SVGImageElement>('[data-se-enrique]');
+	const paso = $<HTMLButtonElement>('[data-se-paso]');
+	const aviso = $('[data-se-aviso]');
+	const hito = $('[data-se-hito]');
+
+	let estado: Subida = { km: 0, total: 0, arriba: 0, mantellina: null, ranking: [] };
+	/** Lo que dice Enrique (de Santa Eulalia) en Inicio: una al azar */
+	const FRASES_INICIO = [
+		'Hoy no soy Enrique: soy Santa Eulalia. Nadie me lo ha pedido. Súbeme a La Santa, anda: botón de abajo. ⛰️',
+		'7 km cuesta arriba y yo sin zapatos. Cuando quieras empezamos: el botón de abajo a la izquierda. 🌹',
+		'Llevo un mes en Totana y hoy vuelvo a casa. ¿Me acompañas? Dale a «La Subida» cuando te venga bien.',
+		'El resplandor pesa más de lo que parece. Tú da pasos, que yo pongo la cara de santa. 🥾',
+	];
+	let pasos = 0;
+	let subiendo = false;
+
+	const mantellina = $('[data-se-mantellina]');
+	function ver(cual: 'hola' | 'juego' | 'llegada' | 'mantellina') {
+		hola.hidden = cual !== 'hola';
+		juego.hidden = cual !== 'juego';
+		llegada.hidden = cual !== 'llegada';
+		mantellina.hidden = cual !== 'mantellina';
+		if (cual === 'llegada') pintarLlegada();
+		dialogo.scrollTop = 0;
+	}
+
+	// ── La música: suena mientras está abierto (se puede quitar, y se recuerda) ──
+	const botonMusica = $<HTMLButtonElement>('[data-se-musica]');
+	const CLAVE_MUSICA = 'trio-santa-musica';
+	const conMusica = () => {
+		try {
+			return localStorage.getItem(CLAVE_MUSICA) !== '0';
+		} catch {
+			return true;
+		}
+	};
+	function pintarMusica() {
+		const si = conMusica();
+		botonMusica.textContent = si ? '🔊' : '🔇';
+		botonMusica.setAttribute('aria-pressed', String(si));
+		botonMusica.setAttribute('aria-label', si ? 'Quitar la música' : 'Poner la música');
+	}
+	botonMusica.addEventListener('click', () => {
+		try {
+			localStorage.setItem(CLAVE_MUSICA, conMusica() ? '0' : '1');
+		} catch {
+			// Nada
+		}
+		pintarMusica();
+		if (conMusica()) parranda.empezar();
+		else parranda.parar();
+	});
+	/** Llamar desde un toque */
+	function musica() {
+		pintarMusica();
+		if (conMusica()) parranda.empezar();
+	}
+
+	function fiesta(cosas: string[], cuantas: number) {
+		const capa = $('[data-se-fiesta]');
+		capa.replaceChildren();
+		if (reducido()) return;
+		for (let i = 0; i < cuantas; i++) {
+			const s = document.createElement('span');
+			s.textContent = cosas[i % cosas.length];
+			s.style.cssText = `left:${Math.random() * 100}%;font-size:${0.9 + Math.random() * 1.2}rem;animation-duration:${4 + Math.random() * 5}s;animation-delay:${-Math.random() * 9}s;--viento:${Math.round(Math.random() * 80 - 40)}px;--giro:${Math.round(Math.random() * 540 - 270)}deg`;
+			capa.append(s);
+		}
+	}
+
+	// ── La escena: los 7 hitos en el camino y Enrique en su sitio ──
+	const largo = camino.getTotalLength();
+	hecho.style.strokeDasharray = `${largo}`;
+	function pintarHitos() {
+		$('[data-se-hitos]').replaceChildren(
+			...Array.from({ length: KM }, (_, i) => {
+				const p = camino.getPointAtLength((largo * (i + 1)) / KM);
+				const g = document.createElementNS(NS, 'g');
+				const c = document.createElementNS(NS, 'circle');
+				c.setAttribute('cx', String(p.x));
+				c.setAttribute('cy', String(p.y));
+				c.setAttribute('r', '5.5');
+				c.setAttribute('class', `se-hito-punto${i < estado.km ? ' hecho' : ''}`);
+				const t = document.createElementNS(NS, 'text');
+				t.setAttribute('x', String(p.x));
+				t.setAttribute('y', String(p.y + 2.1));
+				t.setAttribute('text-anchor', 'middle');
+				t.setAttribute('class', 'se-hito-num');
+				t.textContent = String(i + 1);
+				g.append(c, t);
+				return g;
+			}),
+		);
+	}
+	function colocar() {
+		const recorrido = Math.min(KM, estado.km + (estado.km >= KM ? 0 : pasos / pasosDelKm(estado.km)));
+		const p = camino.getPointAtLength((largo * recorrido) / KM);
+		enrique.setAttribute('x', String(p.x - 15));
+		enrique.setAttribute('y', String(p.y - 32));
+		hecho.style.strokeDashoffset = `${largo * (1 - recorrido / KM)}`;
+		$('[data-se-km]').textContent = recorrido.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+		$('[data-se-total]').textContent = estado.total.toLocaleString('es-ES');
+		$('[data-se-arriba]').textContent = String(estado.arriba);
+		boton.querySelector('[data-se-boton-texto]')!.textContent = estado.km >= KM ? 'La Santa ✓' : `La Subida · ${estado.km}/${KM} km`;
+		paso.disabled = subiendo || estado.km >= KM || !hito.hidden;
+	}
+	enrique.setAttribute('href', dialogo.dataset.mini!);
+
+	function verHito(km: number) {
+		const h = HITOS[km - 1];
+		$('[data-se-hito-emoji]').textContent = h.emoji;
+		$('[data-se-hito-n]').textContent = String(km);
+		$('[data-se-hito-texto]').textContent = h.texto;
+		$('[data-se-seguir]').textContent = km >= KM ? '¡Arriba! 🔥' : 'Seguir 🥾';
+		hito.hidden = false;
+		colocar();
+	}
+	$('[data-se-seguir]').addEventListener('click', () => {
+		hito.hidden = true;
+		if (estado.km >= KM) llegar(false);
+		else colocar();
+	});
+
+	async function llegarAlKm(reintento = 0): Promise<void> {
+		subiendo = true;
+		colocar();
+		try {
+			const r = await subirKm(estado.km + 1);
+			estado = { ...estado, ...r };
+			pasos = 0;
+			guardarPasos(0);
+			subiendo = false;
+			aviso.textContent = '';
+			pintarHitos();
+			pandereta(true);
+			navigator.vibrate?.(estado.km >= KM ? [80, 50, 80, 50, 200] : 60);
+			verHito(estado.km);
+			if (estado.km >= KM) premio = r.premio;
+		} catch (e) {
+			const cod = e instanceof Error ? e.message : '';
+			if (cod === 'deprisa' && reintento < 3) {
+				aviso.textContent = 'Recuperando el aliento…';
+				await new Promise((r) => setTimeout(r, 2500));
+				return llegarAlKm(reintento + 1);
+			}
+			subiendo = false;
+			aviso.textContent = cod === 'fecha' ? 'La Subida ya ha terminado. ¡Hasta el año que viene!' : 'No se ha podido apuntar. Da otro paso para volver a intentarlo.';
+			colocar();
+		}
+	}
+	let premio = false;
+
+	paso.addEventListener('click', () => {
+		if (subiendo || estado.km >= KM || !hito.hidden) return;
+		pasos = Math.min(pasosDelKm(estado.km), pasos + 1);
+		guardarPasos(pasos);
+		pandereta();
+		enrique.classList.remove('salta');
+		void enrique.getBoundingClientRect();
+		enrique.classList.add('salta');
+		colocar();
+		if (pasos >= pasosDelKm(estado.km)) void llegarAlKm();
+	});
+
+	async function llegar(conPremio: boolean) {
+		ver('llegada');
+		fiesta(['🔥', '🌹', '✨', '🎆', '🍷'], 40);
+		pandereta(true);
+		setTimeout(() => pandereta(true), 180);
+		setTimeout(() => pandereta(true), 360);
+		if (premio || conPremio) {
+			premio = false;
+			const { mostrarPegatinaNueva } = await import('./cartaNueva');
+			await new Promise((r) => setTimeout(r, 1400));
+			await mostrarPegatinaNueva('romero');
+		}
+	}
+	$('[data-se-fin]').addEventListener('click', () => dialogo.close());
+	$('[data-se-fin2]').addEventListener('click', () => dialogo.close());
+
+	function pintarLlegada() {
+		const mi = $('[data-se-mi-mantellina]');
+		mi.hidden = estado.mantellina === null;
+		mi.innerHTML = estado.mantellina === null ? '' : `Tu mejor mantellina: <b>${estado.mantellina}</b> de 100.`;
+		$('[data-se-a-mantellina]').textContent = estado.mantellina === null ? 'Hacer la mantellina 🍋' : 'Hacer otra mantellina 🍋';
+	}
+
+	// ── La mantellina ──
+	const receta: Receta = { agua: 0, limon: 0, miel: 0, anis: 0 };
+	let hielo = false;
+	const COLORES: Record<Ingrediente, string> = { agua: '#9fd6f2', limon: '#f4d03f', miel: '#d68910', anis: '#d9cbef' };
+	const liquido = $('[data-se-liquido]');
+	const catador = $<HTMLImageElement>('[data-se-catador]');
+	const dice = $('[data-se-dice]');
+	const totalJarra = () => receta.agua + receta.limon + receta.miel + receta.anis;
+	function pintarJarra() {
+		liquido.replaceChildren(
+			...(Object.keys(receta) as Ingrediente[]).map((k) => {
+				const capa = document.createElement('span');
+				capa.style.height = `${(receta[k] * 9) / JARRA}rem`;
+				capa.style.background = COLORES[k];
+				return capa;
+			}),
+		);
+		$('[data-se-hielo-dentro]').hidden = !hielo;
+		const t = totalJarra();
+		$('[data-se-lleno]').textContent = t >= JARRA ? '¡Llena!' : t ? `${t}%` : '';
+	}
+	let echando: { k: Ingrediente; t: number; b: HTMLElement } | null = null;
+	function dejarDeEchar() {
+		if (!echando) return;
+		clearInterval(echando.t);
+		echando.b.classList.remove('echando');
+		echando = null;
+	}
+	function echar(k: Ingrediente, b: HTMLElement) {
+		dejarDeEchar();
+		b.classList.add('echando');
+		const uno = () => {
+			if (totalJarra() >= JARRA) {
+				dice.textContent = '¡Que se sale! Para, para.';
+				return dejarDeEchar();
+			}
+			receta[k] += 1;
+			pintarJarra();
+		};
+		uno();
+		echando = { k, t: window.setInterval(uno, 70), b };
+	}
+	dialogo.querySelectorAll<HTMLElement>('[data-echar]').forEach((b) => {
+		const k = b.dataset.echar as Ingrediente;
+		b.addEventListener('pointerdown', (e) => {
+			e.preventDefault();
+			b.setPointerCapture?.(e.pointerId);
+			echar(k, b);
+		});
+		for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) b.addEventListener(ev, dejarDeEchar);
+		b.addEventListener('contextmenu', (e) => e.preventDefault());
+		// Con teclado: un chorrito por pulsación
+		b.addEventListener('keydown', (e) => {
+			if (e.key !== 'Enter' && e.key !== ' ') return;
+			e.preventDefault();
+			receta[k] = Math.min(receta[k] + 5, receta[k] + JARRA - totalJarra());
+			pintarJarra();
+		});
+	});
+	const botonHielo = $<HTMLButtonElement>('[data-se-hielo]');
+	botonHielo.addEventListener('click', () => {
+		hielo = !hielo;
+		botonHielo.setAttribute('aria-pressed', String(hielo));
+		pintarJarra();
+	});
+	function vaciar() {
+		for (const k of Object.keys(receta) as Ingrediente[]) receta[k] = 0;
+		hielo = false;
+		botonHielo.setAttribute('aria-pressed', 'false');
+		pintarJarra();
+	}
+	$('[data-se-vaciar]').addEventListener('click', () => {
+		vaciar();
+		dice.textContent = 'Venga, otra vez. Despacito.';
+	});
+
+	/** Lo que dice Enrique al probarla, según lo que sobra y la nota */
+	function opinion(nota: number, sobra: ReturnType<typeof loQueSobra>): string {
+		if (sobra === 'poca') return `Esto es un culín. Llena la jarra, por lo menos hasta la mitad (${MINIMO}%).`;
+		if (nota >= 95) return '¡Como la de la abuela! Me ha subido hasta el resplandor. 😇';
+		if (nota >= NOTA_CARTA) return '¡Buenísima! Esto es mantellina de La Santa de verdad. 🌹';
+		if (sobra === 'anis') return '¡Esto es anís con anís! *se tambalea* Me da vueltas el santuario… 🥴';
+		if (sobra === 'limon') return '¡Qué agria! Se me ha arrugado la cara de rana. 🍋';
+		if (sobra === 'miel') return 'Se me pegan los dedos a la cruz. Demasiada miel. 🍯';
+		if (sobra === 'agua') return 'Esto es agua de Sierra Espuña con un recuerdo a mantellina. 💧';
+		if (!hielo) return 'No está mal… pero está caliente. La mantellina se bebe muy fría. 🧊';
+		return nota >= 70 ? 'Casi, casi. Un pelín más de cuidado con las cantidades.' : 'Mmm… se puede beber. Por respeto a la santa, no digo más.';
+	}
+
+	function pintarRanking() {
+		const r = $('[data-se-ranking]');
+		if (!estado.ranking.length) return r.replaceChildren();
+		const h = document.createElement('h3');
+		h.textContent = 'Las mejores mantellinas de hoy';
+		const ol = document.createElement('ol');
+		const yo = leerSesion()?.nombre;
+		estado.ranking.forEach((x, i) => {
+			const li = document.createElement('li');
+			if (x.nombre === 'Tú' || (yo && x.nombre === yo)) li.classList.add('yo');
+			const pos = document.createElement('span');
+			pos.textContent = ['🥇', '🥈', '🥉'][i] ?? `${i + 1}.`;
+			const quien = document.createElement('span');
+			quien.textContent = x.apodo || x.nombre;
+			const nota = document.createElement('b');
+			nota.textContent = String(x.nota);
+			li.append(pos, quien, nota);
+			ol.append(li);
+		});
+		r.replaceChildren(h, ol);
+	}
+
+	let probando = false;
+	$('[data-se-probar]').addEventListener('click', async () => {
+		if (probando) return;
+		dejarDeEchar();
+		const sobra = loQueSobra(receta);
+		if (sobra === 'poca') {
+			dice.textContent = opinion(0, sobra);
+			return;
+		}
+		probando = true;
+		dice.textContent = '*Glu, glu, glu…*';
+		catador.className = 'se-catador';
+		try {
+			const r = await hacerMantellina({ ...receta }, hielo);
+			await new Promise((ok) => setTimeout(ok, 900));
+			estado = { ...estado, mantellina: r.mejor, ranking: r.ranking };
+			dice.textContent = opinion(r.nota, sobra);
+			catador.classList.add(r.nota >= NOTA_CARTA ? 'bien' : sobra === 'anis' ? 'anis' : sobra === 'limon' ? 'limon' : 'x');
+			const nota = $('[data-se-nota]');
+			nota.hidden = false;
+			nota.innerHTML = `Nota: <b>${r.nota}</b> / 100${r.mejor > r.nota ? ` · tu mejor, ${r.mejor}` : ''}`;
+			pintarRanking();
+			pandereta(r.nota >= NOTA_CARTA);
+			if (r.nota >= NOTA_CARTA) fiesta(['🍋', '🍯', '🌹', '✨'], 30);
+			if (r.premio) {
+				await new Promise((ok) => setTimeout(ok, 1500));
+				(await import('./cartaNueva')).mostrarCartaNueva('la-santa');
+			}
+		} catch (e) {
+			const cod = e instanceof Error ? e.message : '';
+			dice.textContent =
+				cod === 'abajo' ? 'Primero hay que subir. La mantellina está arriba.' : cod === 'fecha' ? 'La Subida ya ha terminado. ¡Hasta el año que viene!' : 'Se me ha caído el vaso. Prueba otra vez.';
+		}
+		probando = false;
+	});
+
+	$('[data-se-a-mantellina]').addEventListener('click', () => {
+		vaciar();
+		catador.className = 'se-catador';
+		dice.textContent = estado.mantellina === null ? 'Echa, echa, que tengo sed.' : 'A ver si mejoras la de antes…';
+		$('[data-se-nota]').hidden = true;
+		pintarRanking();
+		ver('mantellina');
+	});
+
+	function abrirJuego() {
+		pintarHitos();
+		ver(estado.km >= KM ? 'llegada' : 'juego');
+		hito.hidden = true;
+		colocar();
+		if (!dialogo.open) dialogo.showModal();
+		if (estado.km >= KM) fiesta(['🔥', '🌹', '✨', '🎆', '🍷'], 24);
+		musica();
+	}
+
+	$('[data-se-empezar]').addEventListener('click', abrirJuego);
+	$('[data-se-luego]').addEventListener('click', () => dialogo.close());
+	$('[data-se-cerrar]').addEventListener('click', () => dialogo.close());
+	dialogo.addEventListener('close', () => {
+		$('[data-se-fiesta]').replaceChildren();
+		dejarDeEchar();
+		parranda.parar();
+	});
+	// La primera vez, la presentación; luego, directo a la Subida
+	const claveHola = `trio-santa-hola:${leerSesion()?.id ?? 'demo'}`;
+	const leer = (k: string) => {
+		try {
+			return localStorage.getItem(k);
+		} catch {
+			return null;
+		}
+	};
+	boton.addEventListener('click', () => void (async () => {
+		estado = await estadoSubida().catch(() => estado);
+		boton.classList.remove('nuevo');
+		if (leer(claveHola) === '1' || estado.km > 0) return abrirJuego();
+		try {
+			localStorage.setItem(claveHola, '1');
+		} catch {
+			// Nada
+		}
+		ver('hola');
+		dialogo.showModal();
+		fiesta(['🌹', '✨'], 18);
+	})());
+
+	if (esSubida()) {
+		// En Inicio, la rana que saluda va de Santa Eulalia
+		const img = document.querySelector<HTMLImageElement>('.rana[data-navidad-src] img:not(.ninja)');
+		if (img) {
+			img.srcset = dialogo.dataset.inicioSrcset!;
+			img.src = dialogo.dataset.inicioSrc!;
+			img.alt = 'La rana de juguete vestida de Santa Eulalia: manto rojo y oro, resplandor dorado, rosas, cruz y libro';
+		}
+		// A la santa no se la tira al agua: el nenúfar de Inicio (Recorrido.astro) no responde hoy. Se para el toque antes
+		// de que llegue (fase de captura) y Enrique pide respeto en su bocadillo.
+		const nenufar = document.querySelector<HTMLElement>('.rec [data-huevo]');
+		if (nenufar) {
+			nenufar.setAttribute('aria-label', 'Santa Eulalia en sus andas. Hoy no se toca');
+			const sitio = nenufar.closest<HTMLElement>('.sitio');
+			const bocadillo = sitio?.querySelector<HTMLElement>('[data-huevo-texto]');
+			const RESPETO = [
+				'Quieto. Hoy voy de patrona: a la santa no se la tira al agua. Un respeto. 🙏',
+				'Ni se te ocurra. Estas andas no se mueven hasta La Santa.',
+				'Hoy no, que llevo el manto de brocado y no se puede mojar. 🌹',
+				'Un poco de respeto, que hoy soy Santa Eulalia. Mañana ya si eso.',
+			];
+			let vez = 0;
+			let quitar = 0;
+			const parar = (e: Event) => {
+				if (!(e.target instanceof Node) || !nenufar.contains(e.target)) return;
+				if (e instanceof KeyboardEvent && e.key !== 'Enter' && e.key !== ' ') return;
+				e.stopImmediatePropagation();
+				e.preventDefault();
+				if (!sitio || !bocadillo) return;
+				bocadillo.textContent = RESPETO[vez++ % RESPETO.length];
+				bocadillo.hidden = false;
+				sitio.classList.add('huevo');
+				clearTimeout(quitar);
+				quitar = window.setTimeout(() => {
+					bocadillo.hidden = true;
+					sitio.classList.remove('huevo');
+				}, 3500);
+			};
+			window.addEventListener('click', parar, true);
+			window.addEventListener('keydown', parar, true);
+		}
+		// Y lo que dice en Inicio
+		const frase = document.querySelector<HTMLElement>('.rec [data-cta="antes"]');
+		if (frase) frase.textContent = FRASES_INICIO[Math.floor(Math.random() * FRASES_INICIO.length)];
+		pasos = pasosGuardados();
+		void (async () => {
+			estado = await estadoSubida().catch(() => estado);
+			if (estado.km >= KM) pasos = 0;
+			colocar();
+			// Parpadea hasta que lo toca la primera vez
+			if (leer(claveHola) !== '1' && estado.km === 0) boton.classList.add('nuevo');
+			boton.hidden = false;
+		})();
+	}
+</script>

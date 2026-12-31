@@ -136,6 +136,14 @@ export const DIBUJOS: Record<PegatinaId, string> = {
 		<rect x="36" y="12" width="26" height="9" rx="1.5" transform="rotate(-18 49 16)" fill="#fff6b0" fill-opacity="0.85" stroke="#c9b458" stroke-width="1.5"/>
 		<g transform="rotate(-15 76 74)"><path d="M64 74q8-8 18 0q-10 8-18 0z" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2.5" stroke-linejoin="round"/>
 		<path d="M82 74l7-5v10z" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="69" cy="72.5" r="1.4" fill="${NEGRO}"/></g>`,
+	romero: `${redonda('#7cc4ea')}
+		<circle cx="74" cy="28" r="7" fill="#ffe27a"/>
+		<path d="M8 70L32 40l12 12 14-22 34 40v8H8z" fill="#3f8a4f" stroke="${NEGRO}" stroke-width="2" stroke-linejoin="round"/>
+		<path d="M26 72c10-6 26-4 22-12s14-10 10-18" fill="none" stroke="#f3e3b5" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="1 5"/>
+		<g stroke="${NEGRO}" stroke-width="1.8" stroke-linejoin="round"><path d="M52 26h12v10H52z" fill="#fffaf0"/><path d="M50 27l8-7 8 7z" fill="#c8102e"/><path d="M58 15v6M56 17h4" fill="none"/></g>
+		<g transform="rotate(-18 34 66)" stroke="${NEGRO}" stroke-width="2"><path d="M33 40v44" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/><path d="M33 40c-4-2-8 0-8 0M33 46c4-2 8 0 8 0M33 52c-4-2-8 0-8 0" fill="none" stroke="#2f7d32" stroke-width="2.5" stroke-linecap="round"/></g>
+		<g transform="translate(70 64)" stroke="${NEGRO}" stroke-width="1.6"><circle r="7" fill="#c8102e"/><path d="M-3-1c2-4 7-3 6 1-1 3-5 3-5 0" fill="none" stroke="#6e0717" stroke-width="1.6"/></g>
+		<text x="50" y="86" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="10" fill="#fff" stroke="${NEGRO}" stroke-width="2.5" paint-order="stroke">7 km</text>`,
 };
 // ── La medalla del campeón de cada minijuego ──
 // Oro con corona; dentro, el juego. El lienzo es algo más alto (0 -14 100 114) para que quepa la corona.
