@@ -39,6 +39,11 @@ export const TRAJES: Traje[] = [
 	{ id: 'colono', nombre: 'Colono', frase: 'Te cambio esta oveja por dos ladrillos.', alt: 'de colono, con sombrero de paja, una oveja de madera y ladrillos a la espalda' },
 	{ id: 'carnaval', nombre: 'Carnaval improvisado', frase: '¿Cómo que de qué voy? Si está clarísimo.', alt: 'con un disfraz casero: colador de casco, mantel de capa, coraza de cartón y flotador' },
 	{ id: 'cumple', nombre: 'De cumpleaños', frase: 'Hoy la tarta la pago yo. Mentira.', alt: 'de cumpleañero, con corona, banda azul, tres globos y nata en la nariz' },
+	{ id: 'papa-noel', nombre: 'Papá Noel', frase: 'Has sido regular. Te traigo regular.', alt: 'de Papá Noel, con traje rojo, gorro, barba blanca y un saco de regalos' },
+	{ id: 'fiesta', nombre: 'Fiesta', frase: '¡Feliz 20267! Se nos ha ido la mano.', alt: 'de fiesta, con gorro dorado, gafas de 20267, matasuegras y una copa' },
+	{ id: 'resaca', nombre: 'Resaca', frase: 'Más bajito, por favor. Y apaga el sol.', alt: 'de resaca, con una bolsa de hielo en la cabeza, las gafas torcidas y confeti pegado' },
+	{ id: 'paje', nombre: 'Paje real', frase: 'He leído tu carta. Qué morro tienes.', alt: 'de paje real, vestido de terciopelo morado, con una lista muy larga y un saco de carbón' },
+	{ id: 'santa-eulalia', nombre: 'Santa Eulalia', frase: 'A La Santa se sube andando. Y sin quejarse.', alt: 'de Santa Eulalia, con manto rojo y oro, resplandor dorado, rosas, cruz y libro' },
 	{ id: 'gala', nombre: 'De gala', frase: 'Yo ya estoy listo para el 27 de febrero. ¿Y tú?', alt: 'de gala, con chaqueta de lentejuelas doradas y clavel' },
 ];
 
