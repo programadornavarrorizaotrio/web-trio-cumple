@@ -1,4 +1,4 @@
-// Regalos de Reyes: del 2 al 6 de enero (8:00) cada invitado deja hasta 3 regalos a otros (un mensaje en un envoltorio,
+// Regalos de Reyes: del 2 de enero (12:01, al acabar Año Nuevo) al 6 (8:00) cada invitado deja hasta 3 regalos a otros (un mensaje en un envoltorio,
 // firmado o anónimo de «un paje-ro»; un regalo o carbón); el 6 a las 8 de la mañana se abren. Los cumpleañeros, sin límite y a varios o
 // a todos a la vez. La base, en …_regalos_reyes.sql (las mismas fechas); la pantalla, en
 // Regalos.astro. Sin base de datos (demo), lo que se regala se guarda en el navegador y hay dos regalos de ejemplo.
@@ -7,7 +7,7 @@ import { EXIGIR_REGISTRO } from '../registro/sesion';
 
 export type Fase = 'antes' | 'enviar' | 'abrir';
 
-const ENVIAR_DESDE = Date.parse('2027-01-02T00:00:00+01:00');
+const ENVIAR_DESDE = Date.parse('2027-01-02T12:01:00+01:00');
 // A las 8 de la mañana, no a medianoche: que nadie los abra en primicia recargando a las 12
 const ABRIR_DESDE = Date.parse('2027-01-06T08:00:00+01:00');
 /** Hasta cuándo se ve el aviso en Inicio para volver a sus regalos */
@@ -58,7 +58,7 @@ export function fase(): Fase {
 	const ahora = Date.now();
 	return ahora < ENVIAR_DESDE ? 'antes' : ahora < ABRIR_DESDE ? 'enviar' : 'abrir';
 }
-/** Hoy se ve: del 2 al 6 (8:00) para regalar y unos días después de Reyes para abrir */
+/** Hoy se ve: del 2 (12:01) al 6 (8:00) para regalar y unos días después de Reyes para abrir */
 export const seVe = () => fase() === 'enviar' || (fase() === 'abrir' && (probando() !== null || Date.now() < VER_HASTA));
 
 export interface Persona {

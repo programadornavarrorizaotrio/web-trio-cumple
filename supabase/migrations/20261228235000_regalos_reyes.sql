@@ -1,4 +1,4 @@
--- Regalos de Reyes: del 2 de enero de 2027 al 6 a las 8 de la mañana cada invitado puede dejar hasta 3 regalos a otros invitados (un
+-- Regalos de Reyes: del 2 de enero de 2027 a las 12:01 (se acaba Año Nuevo) al 6 a las 8 de la mañana cada invitado puede dejar hasta 3 regalos a otros invitados (un
 -- mensaje en un envoltorio, firmado o anónimo, «De: un paje-ro»). Bueno o malo: un regalo o carbón (va envuelto
 -- igual: no se sabe hasta que se abre). Los cumpleañeros (rol 'admin') no tienen límite y pueden dejar el mismo
 -- regalo a varios o a todos a la vez (una fila por persona). Se abren el día de Reyes, el 6 a las 8 de la mañana (no a las 12 de la noche: que nadie los abra en primicia
@@ -78,13 +78,13 @@ as $$
 	from public.carbon_enrique ce where ce.invitado_id = quien
 $$;
 
--- En qué momento estamos: 'antes' (hasta el 2 de enero), 'enviar' (hasta el 6 a las 8:00) o 'abrir' (desde entonces)
+-- En qué momento estamos: 'antes' (hasta el 2 de enero a las 12:01), 'enviar' (hasta el 6 a las 8:00) o 'abrir' (desde entonces)
 create function privado.regalos_fase() returns text
 language sql stable
 set search_path = ''
 as $$
 	select case
-		when now() < timestamptz '2027-01-02 00:00 Europe/Madrid' then 'antes'
+		when now() < timestamptz '2027-01-02 12:01 Europe/Madrid' then 'antes'
 		when now() < timestamptz '2027-01-06 08:00 Europe/Madrid' then 'enviar'
 		else 'abrir'
 	end
@@ -135,7 +135,7 @@ begin
 end;
 $$;
 
--- Deja un regalo (o carbón). Solo del 2 de enero al 6 a las 8:00, a otros invitados visibles. Un invitado: a una persona cada
+-- Deja un regalo (o carbón). Solo del 2 de enero (12:01) al 6 a las 8:00, a otros invitados visibles. Un invitado: a una persona cada
 -- vez, uno por persona y hasta 3 en total. Un cumpleañero: a los que quiera a la vez y sin límite.
 -- Con el primero, la pegatina «Rey Mago» (ya vista: el navegador la enseña al momento).
 -- Devuelve {cuantos, pegatina}. Errores: 'sesion', 'fecha', 'para', 'texto', 'datos', 'limite', 'repetido'.
