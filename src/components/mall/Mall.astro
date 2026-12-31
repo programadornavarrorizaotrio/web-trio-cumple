@@ -1,0 +1,466 @@
+---
+// La entrada del mall: el edificio cortado por la mitad, una planta por tienda, unidas por escaleras mecánicas. Cada planta es
+// un enlace a su tienda, con su escaparate hecho con lo que vende. El carrito de abajo es el mismo que dentro.
+import { Image } from 'astro:assets';
+import informacion from '../../assets/mascota/mapa.png';
+import marlboro from '../../assets/estanco/marlboro-gold.jpg';
+import lucky from '../../assets/estanco/lucky-strike.jpg';
+import camel from '../../assets/estanco/camel-original.jpg';
+import estanco from '../../data/estanco.json';
+import libros from '../../data/libreria.json';
+import farmacia from '../../data/farmacia.json';
+import Carrito from './Carrito.astro';
+import { TIENDAS } from './catalogo';
+import { caja, portada, vaper } from './dibujos';
+
+const de = <T extends { slug: string }>(lista: T[], ...slugs: string[]) => slugs.map((s) => lista.find((p) => p.slug === s)!);
+const vapers = de(estanco, 'vuse-go-arandano', 'lost-mary-cereza').map(vaper);
+const portadas = de(libros, 'una-habitacion-propia', 'todos-feministas', 'hombres-explican-cosas', 'teoria-king-kong').map(portada);
+const cajas = de(farmacia, 'durex-saboreame', 'control-nature-12', 'durex-natural').map(caja);
+---
+
+<div data-mall class="ml">
+	<header class="ml-azotea">
+		<h1 class="ml-neon">
+			<span>Trioland</span>
+			<span>Mall</span>
+		</h1>
+	</header>
+
+	<div class="ml-edificio">
+		<p class="ml-mega" aria-live="off"><span aria-hidden="true">📢</span> <span data-mega>Bienvenidos a Trioland Mall. Las escaleras mecánicas funcionan casi todo el rato.</span></p>
+
+		<button type="button" data-local class="ml-planta ml-cerrada">
+			<span class="ml-num" aria-hidden="true">3</span>
+			<span class="ml-persiana">
+				<span class="ml-cartel" data-cartel>Local disponible</span>
+			</span>
+		</button>
+
+		<div class="ml-forjado" aria-hidden="true"><i class="ml-escalera"></i></div>
+
+		<a href={TIENDAS.libreria.ruta} class="ml-planta ml-libreria" data-tienda="libreria">
+			<span class="ml-num" aria-hidden="true">2</span>
+			<span class="ml-tienda">
+				<span class="ml-rotulo">{TIENDAS.libreria.nombre}</span>
+				<span class="ml-escaparate ml-libros">{portadas.map((src) => <img src={src} alt="" width="120" height="180" />)}</span>
+				<span class="ml-pie"><b>Librería</b> Lectura feminista <em data-lleva hidden></em></span>
+			</span>
+		</a>
+
+		<div class="ml-forjado ml-izq" aria-hidden="true"><i class="ml-escalera"></i></div>
+
+		<a href={TIENDAS.farmacia.ruta} class="ml-planta ml-farmacia" data-tienda="farmacia">
+			<span class="ml-num" aria-hidden="true">1</span>
+			<span class="ml-tienda">
+				<span class="ml-rotulo">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 1h8v7h7v8h-7v7H8v-7H1V8h7z" fill="#19d873"></path></svg>
+					{TIENDAS.farmacia.nombre}
+				</span>
+				<span class="ml-escaparate ml-cajas">{cajas.map((src) => <img src={src} alt="" width="120" height="100" />)}</span>
+				<span class="ml-pie"><b>Farmacia</b> Condones y sustancias <em data-lleva hidden></em></span>
+			</span>
+		</a>
+
+		<div class="ml-forjado" aria-hidden="true"><i class="ml-escalera"></i></div>
+
+		<a href={TIENDAS.estanco.ruta} class="ml-planta ml-estanco" data-tienda="estanco">
+			<span class="ml-num" aria-hidden="true">0</span>
+			<span class="ml-tienda">
+				<span class="ml-rotulo">{TIENDAS.estanco.nombre}</span>
+				<span class="ml-escaparate ml-tabaco">
+					{[marlboro, lucky, camel].map((src) => <Image src={src} alt="" widths={[90, 180]} sizes="80px" />)}
+					{vapers.map((src) => <img src={src} alt="" width="80" height="100" />)}
+				</span>
+				<span class="ml-pie"><b>Estanco</b> Tabaco y vapers <em data-lleva hidden></em></span>
+			</span>
+		</a>
+
+		<div class="ml-hall">
+			<Image src={informacion} alt="Enrique, con un mapa, en el punto de información" widths={[130, 260]} sizes="130px" class="ml-enrique" />
+			<div>
+				<p data-mostrador aria-live="polite" class="est-bocadillo ml-dice">¿Te has perdido?</p>
+				<p class="ml-reglas">Un solo carrito para las tres tiendas. Dos de cada cosa como mucho, y se paga en la fiesta.</p>
+				<p data-cuenta-atras hidden class="ml-cuenta"></p>
+			</div>
+		</div>
+		<p class="ml-parking">Parking −1 <b>Completo</b></p>
+	</div>
+
+	<Carrito cara={informacion} />
+</div>
+
+<style>
+	.ml {
+		margin-inline: auto;
+		max-width: 34rem;
+		padding: 0 0.75rem 1.5rem;
+	}
+	/* La azotea: el neón del nombre, sobre sus patas */
+	.ml-azotea {
+		display: flex;
+		justify-content: center;
+		padding-top: 1.4rem;
+	}
+	.ml-neon {
+		position: relative;
+		display: flex;
+		align-items: baseline;
+		gap: 0.6rem;
+		padding-bottom: 1.3rem;
+		font-size: clamp(2.3rem, 11.5vw, 3.6rem);
+		line-height: 1;
+	}
+	.ml-neon::after {
+		content: '';
+		position: absolute;
+		inset: auto 8% 0;
+		height: 1.1rem;
+		background: repeating-linear-gradient(90deg, #26323d 0 4px, transparent 4px 25%);
+		border-top: 4px solid #26323d;
+	}
+	.ml-neon span {
+		color: #fff5df;
+		text-shadow:
+			0 0 3px #ff8a5c,
+			0 0 12px #ff6b3d,
+			0 0 28px #ff5a2a;
+	}
+	.ml-neon span + span {
+		color: #e2fffb;
+		text-shadow:
+			0 0 3px #3fe0d0,
+			0 0 12px #19c7b8,
+			0 0 28px #0fa89b;
+		animation: ml-neon 6s infinite;
+	}
+	@keyframes ml-neon {
+		0%,
+		88%,
+		92%,
+		100% {
+			opacity: 1;
+		}
+		90%,
+		94% {
+			opacity: 0.35;
+		}
+	}
+	/* El edificio, cortado por la mitad */
+	.ml-edificio {
+		border: 0.5rem solid #26323d;
+		border-bottom: 0;
+		background: #e9dcc6;
+		box-shadow: 0 1rem 2.5rem rgb(10 25 35 / 0.45);
+	}
+	.ml-mega {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 3.6rem;
+		background: #26323d;
+		padding: 0.25rem 0.75rem 0.6rem;
+		font-size: 0.88rem;
+		font-weight: 600;
+		line-height: 1.3;
+		color: #ffe2b0;
+	}
+	.ml-planta {
+		position: relative;
+		display: flex;
+		width: 100%;
+		padding: 0.75rem 0.75rem 0 2.9rem;
+		text-align: left;
+		background: linear-gradient(#f6ecda, #ecdcc0);
+	}
+	.ml-num {
+		position: absolute;
+		left: 0.65rem;
+		top: 0.75rem;
+		width: 1.6rem;
+		font-size: 2.2rem;
+		font-weight: 900;
+		line-height: 1;
+		text-align: center;
+		color: #b99a6b;
+	}
+	.ml-tienda {
+		flex: 1;
+		min-width: 0;
+		border-radius: 0.3rem 0.3rem 0 0;
+		overflow: hidden;
+		box-shadow: 0 0 0 3px var(--marco);
+		transition: transform 0.15s ease-out;
+		transform-origin: 50% 100%;
+	}
+	.ml-planta:active .ml-tienda {
+		transform: scale(0.985);
+	}
+	.ml-planta:focus-visible {
+		outline-offset: -4px;
+	}
+	.ml-rotulo {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.45rem;
+		min-height: 2.6rem;
+		background: var(--marco);
+		padding: 0.3rem 0.5rem;
+		font-size: 1.3rem;
+		line-height: 1.1;
+		text-align: center;
+		color: var(--letra);
+	}
+	.ml-rotulo svg {
+		width: 1.35rem;
+		flex: none;
+		animation: ml-neon 3s infinite;
+	}
+	.ml-escaparate {
+		position: relative;
+		display: flex;
+		align-items: flex-end;
+		justify-content: center;
+		gap: 0.6rem;
+		height: 6.9rem;
+		background: var(--fondo);
+		padding: 0 0.6rem;
+		box-shadow: inset 0 1rem 1.4rem -0.6rem rgb(255 240 200 / 0.9);
+	}
+	/* El reflejo del cristal */
+	.ml-escaparate::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(112deg, transparent 22%, rgb(255 255 255 / 0.35) 28% 36%, transparent 42% 70%, rgb(255 255 255 / 0.25) 74% 77%, transparent 81%);
+	}
+	.ml-escaparate :global(img) {
+		flex: 0 1 auto;
+		min-width: 0;
+		height: auto;
+		filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.35));
+	}
+	.ml-libros img {
+		width: 3.9rem;
+	}
+	.ml-cajas img {
+		width: 6rem;
+	}
+	.ml-tabaco :global(img) {
+		width: 3.3rem;
+		border-radius: 2px;
+	}
+	.ml-pie {
+		display: block;
+		background: #fffaf0;
+		padding: 0.5rem 0.7rem 0.6rem;
+		font-size: 0.9rem;
+		color: #4b4336;
+	}
+	.ml-pie b {
+		font-size: 1.05rem;
+		color: #26323d;
+	}
+	.ml-pie em {
+		float: right;
+		border-radius: 99px;
+		background: #26323d;
+		padding: 0.1rem 0.6rem;
+		font-size: 0.8rem;
+		font-style: normal;
+		font-weight: 700;
+		color: #fff;
+	}
+	.ml-libreria {
+		--marco: #5b2a86;
+		--letra: #fff;
+		--fondo: linear-gradient(#4a2c1c, #7a4c30);
+	}
+	.ml-libreria .ml-rotulo {
+		font-family: 'Iowan Old Style', Palatino, 'Palatino Linotype', Georgia, serif;
+		font-style: italic;
+	}
+	.ml-farmacia {
+		--marco: #0a6b3b;
+		--letra: #fff;
+		--fondo: linear-gradient(#f3fbf7, #cfe9dc);
+	}
+	.ml-farmacia .ml-rotulo {
+		font-weight: 800;
+	}
+	.ml-estanco {
+		--marco: #742434;
+		--letra: #f0bc44;
+		--fondo: linear-gradient(#2a1116, #561a26);
+	}
+	.ml-estanco .ml-rotulo {
+		font-weight: 900;
+		font-stretch: 125%;
+		text-transform: uppercase;
+	}
+	/* Entre planta y planta, el suelo y la escalera mecánica */
+	.ml-forjado {
+		position: relative;
+		height: 3.4rem;
+		overflow: hidden;
+		border-top: 0.55rem solid #26323d;
+		border-bottom: 0.55rem solid #26323d;
+		background: linear-gradient(#cdb995, #dccaa8);
+	}
+	.ml-escalera {
+		--giro: 9deg;
+		position: absolute;
+		left: 18%;
+		right: 18%;
+		top: 50%;
+		height: 0.95rem;
+		margin-top: -0.5rem;
+		transform: rotate(var(--giro));
+		border-block: 3px solid #1c7f78;
+		background: repeating-linear-gradient(90deg, #39434d 0 9px, #aab4bd 9px 12px);
+		background-size: 12px 100%;
+		animation: ml-sube 0.6s linear infinite;
+	}
+	.ml-izq .ml-escalera {
+		--giro: -9deg;
+	}
+	@keyframes ml-sube {
+		to {
+			background-position-x: 12px;
+		}
+	}
+	/* La tercera, con la persiana echada */
+	.ml-cerrada {
+		padding-bottom: 0;
+	}
+	.ml-persiana {
+		display: grid;
+		flex: 1;
+		place-items: center;
+		height: 4.6rem;
+		border-radius: 0.3rem 0.3rem 0 0;
+		background: repeating-linear-gradient(#b8bfc5 0 7px, #8d969e 7px 9px);
+		box-shadow: 0 0 0 3px #6b757e;
+	}
+	.ml-cartel {
+		transform: rotate(-2deg);
+		background: #ffd23f;
+		padding: 0.3rem 0.8rem;
+		font-size: 0.95rem;
+		font-weight: 800;
+		text-align: center;
+		color: #26323d;
+	}
+	.ml-hall {
+		display: grid;
+		grid-template-columns: 7rem 1fr;
+		align-items: end;
+		gap: 0.9rem;
+		border-top: 0.55rem solid #26323d;
+		background:
+			linear-gradient(transparent calc(100% - 1.6rem), #1c7f78 calc(100% - 1.6rem)),
+			linear-gradient(#f6ecda, #ecdcc0);
+		padding: 1rem 0.75rem 0;
+	}
+	.ml-hall > div {
+		align-self: center;
+		padding-bottom: 2rem;
+	}
+	:global(.ml-enrique) {
+		width: 7rem;
+		padding-bottom: 0.4rem;
+	}
+	.ml-dice {
+		border-radius: 1rem;
+		background: #fff;
+		padding: 0.55rem 0.8rem;
+		font-size: 0.95rem;
+		font-weight: 700;
+		line-height: 1.3;
+	}
+	.ml-dice::before {
+		border-right-color: #fff;
+	}
+	.ml-reglas {
+		margin-top: 0.7rem;
+		font-size: 0.88rem;
+		line-height: 1.4;
+	}
+	.ml-cuenta {
+		margin-top: 0.4rem;
+		font-size: 0.88rem;
+		font-weight: 800;
+	}
+	.ml-parking {
+		display: flex;
+		justify-content: space-between;
+		background: #26323d;
+		padding: 0.7rem 0.9rem;
+		font-size: 0.9rem;
+		font-weight: 600;
+		color: #cfd8df;
+	}
+	.ml-parking b {
+		color: #ff8a7a;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.ml-neon span + span,
+		.ml-escalera,
+		.ml-rotulo svg {
+			animation: none;
+		}
+	}
+</style>
+
+<script>
+	import { sonidos } from '../estanco/efectos';
+	import { montarCarrito } from './carrito';
+	import type { Tienda } from './catalogo';
+	import { alguna } from './tienda';
+
+	const raiz = document.querySelector<HTMLElement>('[data-mall]')!;
+	await montarCarrito({
+		voz: {
+			bienvenida: () => alguna(['¿Te has perdido? Yo llevo aquí desde las once.', 'Tres plantas y ningún baño que funcione. ¿Qué buscas?', 'El mapa está al revés, pero ya me lo sé.']),
+			anadir: () => 'Otro al carrito.',
+			maximo: () => 'Dos por persona. Son las normas del mall.',
+			quitar: () => 'Fuera del carrito.',
+			vacio: () => 'Carrito vacío. Has venido por el aire acondicionado.',
+			confirmar: () => 'Todo apuntado. Nos vemos en la fiesta.',
+			anular: () => 'Reserva anulada. La salida está por ahí. Creo.',
+			cerrado: () => 'El mall ya ha cerrado las reservas. Pero puedes mirar.',
+		},
+		alPintar(c) {
+			raiz.querySelectorAll<HTMLElement>('[data-tienda]').forEach((t) => {
+				const n = c.deTienda(t.dataset.tienda as Tienda);
+				const marca = t.querySelector<HTMLElement>('[data-lleva]')!;
+				marca.hidden = !n;
+				marca.textContent = `Llevas ${n}`;
+			});
+		},
+	});
+
+	// Megafonía
+	const AVISOS = [
+		'Se ruega al dueño del Seat Ibiza aparcado encima del nenúfar que lo retire.',
+		'Se ha encontrado a un niño perdido en la farmacia. Tiene 34 años y dice que está bien.',
+		'Las escaleras mecánicas no son un juego. Fran, baja de ahí.',
+		'En la librería, la balda de hombres que explican cosas sigue vacía. Gracias por su colaboración.',
+		'Hoy, 67 % de descuento en excusas para no bailar.',
+		'El baño de la segunda planta está cerrado. El de la primera, también.',
+	];
+	const mega = raiz.querySelector<HTMLElement>('[data-mega]')!;
+	setInterval(() => {
+		if (!document.hidden) mega.textContent = alguna(AVISOS);
+	}, 7000);
+
+	// El local vacío de la tercera
+	const CARTELES = ['Razón: Enrique', 'Que no hay nadie', 'Próximamente: otra cosa', 'Deja la persiana', 'Local disponible'];
+	const cartel = raiz.querySelector<HTMLElement>('[data-cartel]')!;
+	let toque = 0;
+	raiz.querySelector('[data-local]')!.addEventListener('click', () => {
+		cartel.textContent = CARTELES[toque++ % CARTELES.length];
+		sonidos.no();
+	});
+</script>

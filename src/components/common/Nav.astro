@@ -4,11 +4,11 @@ import type { Tema } from '../../layouts/temas';
 
 // Navegación: en escritorio, enlaces arriba; en móvil y tablet, botón de hamburguesa que
 // despliega el menú bajo la cabecera.
-const enlaces = [
+const enlaces: { href: string; texto: string; detalle: string; dentro?: string[] }[] = [
 	{ href: '/', texto: 'Inicio', detalle: 'Cuenta atrás y el trío' },
 	{ href: '/participantes', texto: 'Participantes', detalle: 'Tu álbum de cromos' },
 	{ href: '/personalizar', texto: 'Personalizar', detalle: 'Tu carta, tus pegatinas y…' },
-	{ href: '/estanco', texto: 'Estanco', detalle: 'Reserva lo que quieras' },
+	{ href: '/mall', texto: 'Mall', detalle: 'Estanco, librería y farmacia', dentro: ['/estanco', '/libreria', '/farmacia'] },
 	{ href: '/canciones', texto: 'Canciones', detalle: 'La playlist de la fiesta' },
 	{ href: '/juegos', texto: 'Juegos', detalle: 'Propón a qué jugamos' },
 	{ href: '/fotos', texto: 'Fotos', detalle: 'El carrete de la fiesta' },
@@ -20,7 +20,8 @@ interface Props {
 const { tema = 'estanco' } = Astro.props;
 
 const ruta = Astro.url.pathname.replace(/\/$/, '') || '/';
-const actual = (href: string) => ruta === href;
+// Las tiendas están dentro del mall: en ellas se marca «Mall»
+const actual = (href: string) => ruta === href || (enlaces.find((e) => e.href === href)?.dentro?.includes(ruta) ?? false);
 ---
 
 <header data-barra data-nav class="sticky top-0 z-40 bg-granate pt-[env(safe-area-inset-top)] text-crema shadow-chapa">

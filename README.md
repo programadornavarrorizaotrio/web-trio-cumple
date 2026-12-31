@@ -49,7 +49,12 @@ Estética general: **rótulo de estanco** (granate `#742434` y amarillo `#f0bc44
 - Rejilla de cromos con vista ampliada, estilo "selecciona tu luchador" (inspirado en infolavelada.com). Los no registrados salen boca abajo ("Nº 14 · ?"). Los tres cumpleañeros son cromos de "Edición especial".
 - Los invitados no suben ni cambian la foto del cromo.
 
-### 3. Estanco — `/estanco`
+### 3. Mall — `/mall`
+- Un centro comercial con tres tiendas: el **estanco** (`/estanco`), la **librería** feminista (`/libreria`) y la **farmacia** (`/farmacia`: condones, y un armario de sustancias inventadas que no se reservan).
+- **Un solo carrito** para las tres: confirmar sustituye toda la reserva. Máximo 2 de cada producto, se paga en la fiesta y cierran a la vez.
+- Productos en `src/data/estanco.json`, `libreria.json` y `farmacia.json`. Al añadir uno hay que meterlo también en `estanco_productos`, con su tienda y su precio (migración).
+
+#### Estanco — `/estanco`
 - La broma: uno de los tres tiene un estanco.
 - **Productos reales** de estanco con precio (sobre todo tabaco: cajetillas, liar, puros, accesorios). El estanquero lleva las reservas a la fiesta.
 - Cada invitado reserva **los que quiera, máximo 2 de cada producto**. Cada producto muestra cuántas unidades se han reservado entre todos.

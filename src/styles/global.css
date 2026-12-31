@@ -323,6 +323,69 @@
 		0 4px 0 0 #0f2461;
 }
 
+/* Mall: centro comercial de los de antes, al anochecer. Terrazo crema, estructura gris azulada, turquesa y neón naranja. */
+:root[data-tema='mall'] {
+	--color-granate: #26323d;
+	--color-granate-oscuro: #1a232b;
+	--color-granate-claro: #3b4b59;
+	--color-amarillo: #ffb36b;
+	--color-amarillo-claro: #ffd9b0;
+	--color-amarillo-oscuro: #d97f35;
+	--color-crema: #fbf4e7;
+	--color-crema-oscuro: #ecdcc0;
+	--color-tinta: #26323d;
+	--color-tinta-suave: #5d6872;
+	--color-extra: #1c7f78;
+	--rotulo-ancho: 110%;
+	--rotulo-mayusculas: none;
+	--rotulo-espaciado: -0.01em;
+}
+:root[data-tema='mall'] body {
+	background: linear-gradient(#1d3557, #6b5b95 14rem, #f0956b 30rem, #f7c59f 48rem) #f7c59f;
+}
+
+/* Librería del mall: papel crema, violeta y letra de libro */
+:root[data-tema='libreria'] {
+	--color-granate: #5b2a86;
+	--color-granate-oscuro: #35154f;
+	--color-granate-claro: #7a45a8;
+	--color-amarillo: #ffd479;
+	--color-amarillo-claro: #ffe8b8;
+	--color-amarillo-oscuro: #d6a23c;
+	--color-crema: #fbf5ea;
+	--color-crema-oscuro: #efe3cd;
+	--color-tinta: #2a1b33;
+	--color-tinta-suave: #665572;
+	--color-extra: #e4572e;
+	--font-sans: 'Iowan Old Style', Palatino, 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+	--font-rotulo: 'Iowan Old Style', Palatino, 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+	--rotulo-ancho: 100%;
+	--rotulo-peso: 700;
+	--rotulo-mayusculas: none;
+	--rotulo-espaciado: -0.01em;
+	--rotulo-interlineado: 1.1;
+}
+
+/* Farmacia del mall: blanco limpio, verde de cruz y todo muy ordenado */
+:root[data-tema='farmacia'] {
+	--color-granate: #0a6b3b;
+	--color-granate-oscuro: #06432a;
+	--color-granate-claro: #148a50;
+	--color-amarillo: #b9f5d3;
+	--color-amarillo-claro: #dbfbe9;
+	--color-amarillo-oscuro: #6cc797;
+	--color-crema: #f8fcfa;
+	--color-crema-oscuro: #dff1e7;
+	--color-tinta: #14261d;
+	--color-tinta-suave: #4c6156;
+	--color-extra: #19d873;
+	--rotulo-ancho: 100%;
+	--rotulo-peso: 800;
+	--rotulo-mayusculas: none;
+	--rotulo-espaciado: -0.015em;
+	--rotulo-interlineado: 1.1;
+}
+
 /* Tuenti: cabecera plana con degradado suave y borde inferior oscuro */
 :root[data-tema='tuenti'] header[data-barra] {
 	background: linear-gradient(#4a7db4, #3b6ea5);

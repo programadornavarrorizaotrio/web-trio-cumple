@@ -23,6 +23,9 @@ const color: Record<Tema, string> = {
 	tuenti: 'text-crema',
 	sepe: 'text-crema',
 	crear: 'text-crema',
+	mall: 'text-crema',
+	libreria: 'text-crema',
+	farmacia: 'text-crema',
 	admin: 'text-white',
 };
 ---
@@ -73,6 +76,21 @@ const color: Record<Tema, string> = {
 						<path d="M16 31l3.500-15L25 14z" fill="#2c7a06" />
 					</g>
 				)}
+				{tema === 'mall' && (
+					<g>
+						<!-- Bolsa de la compra -->
+						<path d="M10 12V9a6 6 0 0 1 12 0v3" fill="none" stroke="#ff8a5c" stroke-width="2.6" stroke-linecap="round" />
+						<path d="M5 11h22l2 18H3z" fill="currentColor" />
+						<path d="M11 16a5 5 0 0 0 10 0" fill="none" stroke="#1c7f78" stroke-width="2.6" stroke-linecap="round" />
+					</g>
+				)}
+				{tema === 'libreria' && (
+					<g>
+						<!-- Libro abierto -->
+						<path d="M15 8C11 5 6 5 2 6v19c4-1 9-1 13 2zM17 8c4-3 9-3 13-2v19c-4-1-9-1-13 2z" fill="currentColor" />
+					</g>
+				)}
+				{tema === 'farmacia' && <path d="M11 2h10v9h9v10h-9v9H11v-9H2V11h9z" fill="#3df08d" />}
 				{tema === 'admin' && (
 					<g>
 						<!-- Panel: una tarjeta con dos interruptores -->

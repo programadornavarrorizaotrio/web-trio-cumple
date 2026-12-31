@@ -31,6 +31,7 @@ const POR_PRODUCTO: Record<string, string[]> = {
 const POR_CATEGORIA: Record<string, string[]> = {
 	cigarrillos: ['Marchando.', 'Apuntado en la libreta.', 'Buena elección.', 'Eso está hecho.'],
 	liar: ['Tabaco de liar: más barato y te entretienes.', 'Trae papel y filtros, que yo no los llevo.'],
+	vapers: ['Nube sabor gominola. Mi abuelo no lo entendería.', 'Esto no lleva ni cerilla. Qué tiempos.', 'Un vaper. Y luego lo buscas toda la noche por el sofá.', 'Lleva nicotina igual, eh. Que huela a sandía no la quita.'],
 	puros: ['Uy, el señorito se fuma un puro.', 'Un puro para celebrar. Como debe ser.'],
 };
 

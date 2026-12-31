@@ -1,0 +1,11 @@
+[
+	{ "slug": "control-nature-3", "categoria": "condones", "marca": "Control", "nombre": "Nature · 3 uds", "precio": 3.91, "aprox": true, "uds": 3, "fondo": "#1f8a8a", "texto": "#ffffff", "acento": "#c9f2ec", "nota": "El realista." },
+	{ "slug": "control-nature-12", "categoria": "condones", "marca": "Control", "nombre": "Nature · 12 uds", "precio": 5.47, "aprox": true, "uds": 12, "fondo": "#146c94", "texto": "#ffffff", "acento": "#bfe6ff", "nota": "El optimista." },
+	{ "slug": "control-nature-xl", "categoria": "condones", "marca": "Control", "nombre": "Nature XL · 12 uds", "precio": 5.76, "aprox": true, "uds": 12, "fondo": "#26315f", "texto": "#ffffff", "acento": "#ffd23f", "nota": "El que lo dice sin que le pregunten." },
+	{ "slug": "control-finissimo", "categoria": "condones", "marca": "Control", "nombre": "Finissimo · 12 uds", "precio": 12.81, "aprox": true, "uds": 12, "fondo": "#111827", "texto": "#ffffff", "acento": "#e7c15a", "nota": "Fino, fino. Como los Super Slims, pero esto te cuida." },
+	{ "slug": "durex-natural", "categoria": "condones", "marca": "Durex", "nombre": "Natural · 12 uds", "precio": 11.38, "aprox": true, "uds": 12, "fondo": "#1457b8", "texto": "#ffffff", "acento": "#ffffff", "nota": "El de toda la vida." },
+	{ "slug": "durex-sensitivo", "categoria": "condones", "marca": "Durex", "nombre": "Sensitivo Suave · 12 uds", "precio": 11.59, "aprox": true, "uds": 12, "fondo": "#4a9fd8", "texto": "#ffffff", "acento": "#ffffff", "nota": "Para la gente que llora con los anuncios." },
+	{ "slug": "durex-invisible", "categoria": "condones", "marca": "Durex", "nombre": "Invisible · 12 uds", "precio": 12.01, "aprox": true, "uds": 12, "fondo": "#5d6b7a", "texto": "#ffffff", "acento": "#ffffff", "nota": "No se ve, pero está. Como tu ex en las historias." },
+	{ "slug": "durex-saboreame", "categoria": "condones", "marca": "Durex", "nombre": "Saboréame · 12 uds", "precio": 12.51, "aprox": true, "uds": 12, "fondo": "#e0457b", "texto": "#ffffff", "acento": "#ffe14d", "nota": "Afrutados. Cuenta como postre." },
+	{ "slug": "lubricante-nature", "categoria": "lubricante", "marca": "Control", "nombre": "Lubricante Nature · 75 ml", "precio": 7.87, "aprox": true, "uds": 0, "fondo": "#7a3e9d", "texto": "#ffffff", "acento": "#e9d3ff", "nota": "Con condón, siempre de base de agua. Este es un consejo de verdad." }
+]
