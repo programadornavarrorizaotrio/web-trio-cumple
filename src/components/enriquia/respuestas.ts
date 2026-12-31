@@ -392,8 +392,8 @@ export const TEMAS: Tema[] = [
 		id: 'pegatinas',
 		claves: ['pegatina', 'pegatinas', 'skin', 'skins', 'versiones de la carta', 'versiones', 'desbloquear', 'desbloqueo', 'logro', 'logros', 'sobre', 'sobres'],
 		respuesta: () => [
-			'Las pegatinas y las versiones de tu carta se ganan subiendo en la liga de [juegos](/juegos) y descubriendo secretos escondidos por toda la web. Las que te faltan salen apagadas en [participantes](/participantes), de pista.',
-			'Pista oficial: hay pegatinas por jugar, por cotillear, por madrugar, por mencionar a gente en [fotos](/fotos)… Y por no insultar a la rana, eso seguro. Mira cuáles te faltan en [participantes](/participantes).',
+			'Las pegatinas y las versiones de tu carta se ganan subiendo en la liga de [juegos](/juegos) y descubriendo secretos escondidos por toda la web. Las que te faltan salen apagadas en [personalizar](/personalizar), de pista.',
+			'Pista oficial: hay pegatinas por jugar, por cotillear, por madrugar, por mencionar a gente en [fotos](/fotos)… Y por no insultar a la rana, eso seguro. Mira cuáles te faltan en [personalizar](/personalizar).',
 		],
 		luego: ['¿Qué hago en la web?', '¿Cuándo es la fiesta?'],
 	},

@@ -21,7 +21,7 @@ function crear() {
 		<p data-cn-logro class="mt-2 text-sm"></p>
 		<p class="mt-2 text-xs text-[#fff]/80">Ya está en tu colección: póntela en <b data-cn-donde></b>.</p>
 		<div class="mt-5 flex gap-2">
-			<a data-cn-ir href="/participantes" class="grid h-11 flex-1 place-items-center rounded-lg bg-amarillo font-bold text-granate-oscuro active:brightness-90">Ver mi carta</a>
+			<a data-cn-ir href="/personalizar" class="grid h-11 flex-1 place-items-center rounded-lg bg-amarillo font-bold text-granate-oscuro active:brightness-90">Ver mi carta</a>
 			<button type="button" data-cn-cerrar class="h-11 flex-1 rounded-lg border-2 border-[#fff]/60 font-bold text-[#fff] active:bg-[#fff]/10">Cerrar</button>
 		</div>`;
 	d.querySelector('[data-cn-cerrar]')!.addEventListener('click', () => d.close());
@@ -30,15 +30,16 @@ function crear() {
 	return d;
 }
 
-function mostrar(m: { ante: string; dibujo: HTMLElement; titulo: string; logro: string; donde: string; enAlbum?: boolean }) {
+function mostrar(m: { ante: string; dibujo: HTMLElement; titulo: string; logro: string; donde: string; ir: string; enAlbum?: boolean }) {
 	const d = (dialogo ??= crear());
 	const poner = (sel: string, texto: string) => (d.querySelector(sel)!.textContent = texto);
 	poner('[data-cn-ante]', m.ante);
 	poner('[data-cn-titulo]', m.titulo);
 	poner('[data-cn-logro]', m.logro);
 	poner('[data-cn-donde]', m.donde);
+	d.querySelector<HTMLAnchorElement>('[data-cn-ir]')!.href = m.ir;
 	d.querySelector('[data-cn-carta]')!.replaceChildren(m.dibujo);
-	// En el propio álbum no hace falta el enlace para ir
+	// En la propia página de Personalizar no hace falta el enlace para ir
 	d.querySelector<HTMLElement>('[data-cn-ir]')!.hidden = !!m.enAlbum;
 	if (!d.open) d.showModal();
 	navigator.vibrate?.([40, 60, 40, 60, 120]);
@@ -48,8 +49,8 @@ function mostrar(m: { ante: string; dibujo: HTMLElement; titulo: string; logro: 
 /** Enseña la pegatina nueva. Termina cuando se cierra. */
 export function mostrarPegatinaNueva(id: PegatinaId, { enAlbum = false } = {}) {
 	const { titulo, logro } = PEGATINAS[id];
-	const donde = enAlbum ? 'Pegatinas' : 'Participantes → Pegatinas';
-	const d = mostrar({ ante: 'Pegatina nueva', dibujo: dibujoPegatina(id), titulo: `¡${titulo}!`, logro, donde, enAlbum });
+	const donde = enAlbum ? 'Pegatinas' : 'Personalizar → Pegatinas';
+	const d = mostrar({ ante: 'Pegatina nueva', dibujo: dibujoPegatina(id), titulo: `¡${titulo}!`, logro, donde, ir: '/personalizar#pegatinas', enAlbum });
 	return new Promise<void>((ok) => d.addEventListener('close', () => ok(), { once: true }));
 }
 
@@ -62,5 +63,5 @@ export function mostrarCartaNueva(id: AcabadoId) {
 	cara.className = 'cn-cara muestra-foto';
 	cara.textContent = '🐸';
 	carta.append(cara);
-	mostrar({ ante: 'Carta nueva', dibujo: carta, titulo: `¡Carta ${ACABADOS[id].titulo}!`, logro: ACABADOS[id].logro, donde: 'Participantes → Tu carta' });
+	mostrar({ ante: 'Carta nueva', dibujo: carta, titulo: `¡Carta ${ACABADOS[id].titulo}!`, logro: ACABADOS[id].logro, donde: 'Personalizar → Tu carta', ir: '/personalizar#carta' });
 }

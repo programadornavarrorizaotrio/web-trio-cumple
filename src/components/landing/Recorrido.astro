@@ -13,10 +13,25 @@ import ninja from '../../assets/mascota/greninja.png';
 import reloj from '../../assets/mascota/reloj.png';
 import mapa from '../../assets/mascota/mapa.png';
 import Contador from './Contador.astro';
+import { ABIERTO } from '../personalizar/secreto';
+import { altTraje, CLAVE_TRAJE, SIEMPRE, TRAJES } from '../personalizar/trajes';
 
 const navidad = await getImage({ src: saludaNavidad, widths: [300, 460, 640], format: 'webp' });
 const paje = await getImage({ src: saludaPaje, widths: [300, 460, 640], format: 'webp' });
 const pajeMojado = await getImage({ src: saludaPajeMojado, widths: [300, 460, 640], format: 'webp' });
+
+// El traje que cada uno le ha puesto en Personalizar (personalizar/trajes.ts): los de todos van en data-trajes.
+// Mientras sea secreto (personalizar/secreto.ts), no va ninguno
+const ropa = import.meta.glob<{ default: ImageMetadata }>('../../assets/mascota/ropa/*.webp', { eager: true });
+const trajes = Object.fromEntries(
+	await Promise.all(
+		TRAJES.filter((t) => ABIERTO.enrique && t.id !== SIEMPRE).map(async (t) => {
+			const src = ropa[`../../assets/mascota/ropa/${t.id}.webp`].default;
+			const i = await getImage({ src, widths: [300, 460, 640], format: 'webp' });
+			return [t.id, { src: i.src, srcset: i.srcSet.attribute, alt: altTraje(t), frase: t.frase }];
+		}),
+	),
+);
 
 // La portada son TRES SECCIONES normales, una debajo de otra, con el scroll de siempre (nada de
 // páginas fijas ni scroll secuestrado):
@@ -84,6 +99,7 @@ const luciernagas = [
 				data-paje-srcset={paje.srcSet.attribute}
 				data-paje-mojado-src={pajeMojado.src}
 				data-paje-mojado-srcset={pajeMojado.srcSet.attribute}
+				data-trajes={JSON.stringify(trajes)}
 			>
 				<div class="flota">
 					<Image
@@ -115,6 +131,32 @@ const luciernagas = [
 			<p data-cta="antes" class="bocadillo der">Estoy bastante seguro de que no tienes nada mejor que hacer ese día... <br />Pasa, pasa… y no toques el nenúfar.</p>
 			<p data-cta="fiesta" hidden class="bocadillo der">¡Hoy es! Saca el móvil, anda, que no se hacen fotos solas.</p>
 			<p data-huevo-texto hidden class="bocadillo der"></p>
+			{
+				ABIERTO.enrique && (
+					<a href="/personalizar#enrique" class="cambiar-ropa">
+						<span aria-hidden="true">👔</span> Cambiar ropa
+					</a>
+				)
+			}
+			<!-- Con su traje y su frase desde el primer momento, sin que se vea antes el de siempre. Lo elegido manda siempre,
+			     también los días en los que Enrique va disfrazado: `data-traje` le dice a los demás que no lo cambien. -->
+			<script is:inline define:vars={{ CLAVE_TRAJE }}>
+				try {
+					const rana = document.querySelector('.rana[data-trajes]');
+					const id = localStorage.getItem(CLAVE_TRAJE);
+					const traje = JSON.parse(rana.dataset.trajes)[id];
+					if (traje) {
+						const img = rana.querySelector('img:not(.ninja)');
+						rana.dataset.traje = id;
+						img.srcset = traje.srcset;
+						img.src = traje.src;
+						img.alt = traje.alt;
+						rana.closest('.sitio').querySelector('[data-cta="antes"]').textContent = traje.frase;
+					}
+				} catch {
+					// Sin almacenamiento: el de siempre
+				}
+			</script>
 		</div>
 	</section>
 
@@ -476,6 +518,35 @@ const luciernagas = [
 		border-radius: 9999px;
 		background: #c8f3ee;
 		opacity: 0;
+	}
+	/* A la derecha del nenúfar, sobre el agua, debajo de lo que dice */
+	.cambiar-ropa {
+		position: absolute;
+		left: 100%;
+		bottom: 0.35rem;
+		z-index: 2;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		min-height: 2.75rem;
+		margin-left: 0.5rem;
+		padding: 0 0.85rem;
+		border: 2px solid #0a2217;
+		border-radius: 999px;
+		background: var(--c-lima);
+		color: var(--c-bosque);
+		font-size: 0.8rem;
+		font-weight: 800;
+		white-space: nowrap;
+		box-shadow: 0 3px 0 #0a2217;
+	}
+	.cambiar-ropa:active {
+		transform: translateY(3px);
+		box-shadow: none;
+	}
+	.cambiar-ropa:focus-visible {
+		outline: 3px solid #fff;
+		outline-offset: 2px;
 	}
 	.nenufar {
 		display: block;
@@ -1095,7 +1166,7 @@ const luciernagas = [
 		}
 		/** Empapado (con el traje de paje): vuelve al nenúfar chorreando */
 		function mojarPaje() {
-			if (!diaPaje() || !ranaEl.dataset.pajeMojadoSrc) return;
+			if (!diaPaje() || !ranaEl.dataset.pajeMojadoSrc || ranaEl.dataset.traje) return;
 			normal.srcset = ranaEl.dataset.pajeMojadoSrcset!;
 			normal.src = ranaEl.dataset.pajeMojadoSrc;
 			normal.alt = 'La rana de juguete vestida de paje real, empapada y chorreando, con cara de pocos amigos';
@@ -1273,7 +1344,8 @@ const luciernagas = [
 	import { mostrarPegatinaNueva } from '../cromos/cartaNueva';
 
 	// Navidad: hoy la rana que saluda va de Papá Noel
-	if (esNavidad()) {
+	const conTraje = Boolean(rec?.querySelector('.rana[data-traje]'));
+	if (esNavidad() && !conTraje) {
 		const rana = rec?.querySelector<HTMLElement>('.rana[data-navidad-src]');
 		const img = rana?.querySelector<HTMLImageElement>('img:not(.ninja)');
 		if (rana && img) {
@@ -1286,7 +1358,7 @@ const luciernagas = [
 	// Del 2 de enero (12:01) al día de Reyes: la rana va de paje real y dice cosas de paje (el 2, que ya se le ha pasado
 	// la resaca de Año Nuevo)
 	const dia = diaPaje();
-	if (dia) {
+	if (dia && !conTraje) {
 		const rana = rec?.querySelector<HTMLElement>('.rana[data-paje-src]');
 		const img = rana?.querySelector<HTMLImageElement>('img:not(.ninja)');
 		if (rana && img) {

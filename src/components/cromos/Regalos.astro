@@ -1087,7 +1087,7 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 			await recargar();
 			if (pegatina) {
 				const { mostrarPegatinaNueva } = await import('./cartaNueva');
-				await mostrarPegatinaNueva('rey-mago', { enAlbum: ruta === '/participantes' });
+				await mostrarPegatinaNueva('rey-mago', { enAlbum: ruta === '/personalizar' });
 			}
 		} catch (err) {
 			fallo(mensajeError(err));
@@ -1157,7 +1157,7 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 								if (!pegatina) return;
 								await new Promise((ok) => setTimeout(ok, 1800));
 								const { mostrarPegatinaNueva } = await import('./cartaNueva');
-								await mostrarPegatinaNueva('carbon-enrique', { enAlbum: ruta === '/participantes' });
+								await mostrarPegatinaNueva('carbon-enrique', { enAlbum: ruta === '/personalizar' });
 							})
 							.catch(() => {});
 						pintarAviso();

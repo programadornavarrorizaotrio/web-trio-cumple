@@ -1,0 +1,61 @@
+---
+// Elegir la parte de detrás de la carta. Los diseños y dónde se guarda el elegido, en reversos.ts; cómo queda se ve en la
+// carta de arriba (Personalizar.astro), que se da la vuelta. Lo monta `montarReversos()`.
+import ReversoClasico from '../cromos/ReversoClasico.astro';
+import { imagenReverso, REVERSOS } from './reversos';
+---
+
+<section data-reversos class="cr-panel" aria-labelledby="reversos-titulo">
+	<div class="cr-cab"><h2 id="reversos-titulo">El reverso</h2></div>
+	<p data-rv-frase class="rv-frase" role="status"></p>
+	<ul class="rv-lista" aria-label="Reversos">
+		{
+			REVERSOS.map((r) => (
+				<li>
+					<button type="button" data-rv={r.id} aria-pressed="false" class="rv-uno cr-casilla">
+						<span class="rv-mini">{r.dibujo ? <img src={imagenReverso(r)!} alt="" /> : <ReversoClasico />}</span>
+						{r.nombre}
+					</button>
+				</li>
+			))
+		}
+	</ul>
+</section>
+
+<style>
+	.rv-frase {
+		margin-bottom: 0.6rem;
+		min-height: 2.5em;
+		font-size: 0.9rem;
+		color: var(--cr-suave);
+	}
+	.rv-lista {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0.6rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.rv-uno {
+		width: 100%;
+		height: 100%;
+		padding: 0.4rem 0.4rem 0.5rem;
+		font-size: 0.78rem;
+		font-weight: 700;
+		line-height: 1.15;
+	}
+
+	.rv-mini {
+		display: block;
+		overflow: hidden;
+		margin-bottom: 0.35rem;
+		aspect-ratio: 63 / 88;
+		border-radius: 4.2% / 3.01%;
+		box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
+	}
+	.rv-mini img {
+		width: 100%;
+		height: 100%;
+	}
+</style>

@@ -1,0 +1,28 @@
+---
+// La parte de detrás de las cartas: la oficial si está en src/assets/temas/cartas/reverso.*, y si no, un dibujo propio.
+import { Image } from 'astro:assets';
+import { imagenTema } from '../../layouts/temas';
+
+const reverso = imagenTema('cartas', 'reverso');
+---
+
+{
+	reverso ? (
+		<Image src={reverso} alt="" width={700} class="size-full object-cover" />
+	) : (
+		<svg viewBox="0 0 63 88" class="size-full">
+			<defs>
+				<radialGradient id="remolino-grande" cx="50%" cy="50%" r="60%">
+					<stop offset="0" stop-color="#6fa3ff" />
+					<stop offset="0.45" stop-color="#2d5fae" />
+					<stop offset="1" stop-color="#0d2a66" />
+				</radialGradient>
+			</defs>
+			<rect width="63" height="88" fill="#1b2f6b" />
+			<rect x="2.5" y="2.5" width="58" height="83" rx="2" fill="url(#remolino-grande)" />
+			<path d="M8 20 Q31 4 55 20 M8 68 Q31 84 55 68" stroke="#9cc0f2" stroke-width="1.2" fill="none" opacity="0.6" />
+			<circle cx="31.5" cy="44" r="15" fill="#0c1736" stroke="#f8d030" stroke-width="2.4" />
+			<path d="M31.5 33.5l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6-4.4-4.2 6-.8z" fill="#f8d030" />
+		</svg>
+	)
+}

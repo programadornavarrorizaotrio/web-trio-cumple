@@ -1,0 +1,35 @@
+---
+// El rombo verde que flota encima de lo que se está personalizando.
+---
+
+<svg class="gema" viewBox="0 0 24 40" aria-hidden="true">
+	<path d="M12 0 23 18 12 40 1 18z" fill="#5fd016"></path>
+	<path d="M12 0 1 18l7 3.500z" fill="#b9f78a"></path>
+	<path d="M12 0 8 21.500l8.500-.500z" fill="#8eec48"></path>
+	<path d="M12 40 8 21.500 1 18z" fill="#4db30d"></path>
+	<path d="M12 40l4.500-19L23 18z" fill="#2c7a06"></path>
+</svg>
+
+<style>
+	.gema {
+		width: 1.35rem;
+		height: 2.25rem;
+		filter: drop-shadow(0 0 7px rgb(140 255 70 / 0.8));
+		animation: gema 3.2s ease-in-out infinite;
+	}
+	@keyframes gema {
+		0%,
+		100% {
+			transform: translateY(0) scaleX(1);
+		}
+		25% {
+			transform: translateY(-2px) scaleX(0.35);
+		}
+		50% {
+			transform: translateY(-4px) scaleX(1);
+		}
+		75% {
+			transform: translateY(-2px) scaleX(0.35);
+		}
+	}
+</style>

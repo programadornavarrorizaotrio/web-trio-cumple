@@ -55,9 +55,9 @@ const resaca = (await getImage({ src: resacoso, width: 360, format: 'webp' })).s
 					Enrique se ha comido las 12 y dice que le traerán suerte todo el año. Para ti, la pegatina{' '}
 					<strong class="an-oro">Mosca fiestera</strong>.
 				</p>
-				<p class="an-texto an-pequeno">Ya está en tu colección: póntela en Participantes.</p>
+				<p class="an-texto an-pequeno">Ya está en tu colección: póntela en Personalizar.</p>
 				<div class="an-botones">
-					<a href="/participantes" data-an-ver class="an-boton">Ver mis pegatinas</a>
+					<a href="/personalizar#pegatinas" class="an-boton">Ver mis pegatinas</a>
 					<button type="button" data-an-cerrar class="an-boton an-boton-sec">Cerrar</button>
 				</div>
 			</div>
@@ -737,13 +737,6 @@ const resaca = (await getImage({ src: resacoso, width: 360, format: 'webp' })).s
 
 	dialogo.querySelectorAll('[data-an-cerrar]').forEach((b) => b.addEventListener('click', () => dialogo.close()));
 	dialogo.addEventListener('close', () => $('[data-an-fuegos]').replaceChildren());
-	// En Participantes, «Ver mi carta» solo cierra
-	if (location.pathname.startsWith('/participantes')) {
-		$('[data-an-ver]').addEventListener('click', (ev) => {
-			ev.preventDefault();
-			dialogo.close();
-		});
-	}
 
 	/** En Inicio, arriba y en grande: de 2026 a 2027, el six seven más grande de todos */
 	function cartelSixSeven() {

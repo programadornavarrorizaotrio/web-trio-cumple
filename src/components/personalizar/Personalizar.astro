@@ -1,0 +1,351 @@
+---
+// Personalizar: todo lo que cada uno puede cambiar a su gusto, en cuatro pestañas: la versión de su carta, el
+// reverso, sus pegatinas y la ropa del Enrique de Inicio. Las tres primeras enseñan arriba su carta tal y como queda (se
+// toca y se da la vuelta); la pestaña va en la dirección (#carta, #reverso, #pegatinas, #enrique), para enlazar directo.
+// Lo que aún es secreto (secreto.ts) sale como «???» y no deja rastro en la página.
+import Cromo from '../cromos/Cromo.astro';
+import FotosDemo from '../cromos/FotosDemo.astro';
+import Acabados from '../cromos/Acabados.astro';
+import Pegatinas from '../cromos/Pegatinas.astro';
+import Sobre from '../cromos/Sobre.astro';
+import ReversoClasico from '../cromos/ReversoClasico.astro';
+import Armario from './Armario.astro';
+import Reversos from './Reversos.astro';
+import Gema from './Gema.astro';
+import { ABIERTO } from './secreto';
+import './crear.css';
+
+const pestanas = [
+	// Los iconos: una carta, su vuelta, una pegatina a medio despegar y una percha
+	{ id: 'carta', texto: 'Tu carta', icono: 'M6 3h12v18H6zM9 6.500h6v5H9zM9 15h6M9 18h4' },
+	{ id: 'reverso', texto: 'Reverso', icono: 'M7 6h10v12H7zM3.500 9v6M20.500 9v6M12 9.500l2 2.500-2 2.500-2-2.500z' },
+	{ id: 'pegatinas', texto: 'Pegatinas', icono: 'M20.500 12.500A8.500 8.500 0 1 1 11.500 3.500zM11.500 3.500c0 5.500 3.500 9 9 9M8 14.500c1.500 2 4 2.500 6 1.200' },
+	{ id: 'enrique', texto: 'Enrique', icono: 'M9.500 6.500a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .8-1 1.700L3 17.500h18l-9-7' },
+].map((p, i) => ((p.id === 'reverso' || p.id === 'enrique') && !ABIERTO[p.id] ? { id: `secreto-${i}`, texto: '???', icono: null } : p));
+---
+
+<FotosDemo />
+
+<div data-personalizar>
+	<header class="pz-cabecera">
+		<p class="pz-ante">Crear un Trío</p>
+		<h1 class="pz-titulo">Personalizar</h1>
+	</header>
+
+	<div class="pz-pestanas" role="group" aria-label="Qué personalizar">
+		{
+			pestanas.map((p, i) => (
+				<button type="button" data-pz-ir={p.id} aria-pressed={i === 0 ? 'true' : 'false'}>
+					{p.icono ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d={p.icono} /></svg> : <i class="pz-incognita" aria-hidden="true">?</i>}
+					{p.icono ? p.texto : <span aria-label="Secreto">{p.texto}</span>}
+				</button>
+			))
+		}
+	</div>
+
+	<div data-pz-cartas class="pz-cartas">
+		<div class="pz-tapete cr-escena">
+			<i class="cr-foco" aria-hidden="true"></i>
+			<Gema />
+			<button type="button" data-pz-girar class="pz-carta" aria-label="Dar la vuelta a la carta">
+				<span class="pz-caras">
+					<span class="pz-frente"><Cromo /></span>
+					<span data-pz-dorso class="pz-dorso"><ReversoClasico /><img data-reverso alt="" hidden /></span>
+				</span>
+			</button>
+			<i class="cr-disco pz-disco" aria-hidden="true"></i>
+			<p class="pz-pista">Tócala para darle la vuelta · <a href="/participantes" class="pz-enlace">Verla en el álbum →</a></p>
+		</div>
+		<div class="min-w-0">
+			<p data-pz-sin hidden class="pz-sin">Cuando tu carta esté en el álbum, podrás cambiarla aquí.</p>
+			<div data-pz="carta"><Acabados /></div>
+			{ABIERTO.reverso && <div data-pz="reverso" hidden><Reversos /></div>}
+			<div data-pz="pegatinas" hidden><Pegatinas /></div>
+		</div>
+	</div>
+
+	{ABIERTO.enrique && <div data-pz="enrique" hidden><Armario /></div>}
+	{
+		(!ABIERTO.reverso || !ABIERTO.enrique) && (
+			<div data-pz="secreto" hidden class="cr-escena pz-secreto">
+				<i class="cr-foco" aria-hidden="true" />
+				<Gema />
+				<span class="pz-pregunta" aria-hidden="true">?</span>
+				<i class="cr-disco" aria-hidden="true" />
+				<p>Aquí hay algo, pero todavía no.<br />Y no, no te vamos a decir qué.</p>
+			</div>
+		)
+	}
+</div>
+
+<Sobre />
+
+<style>
+	.pz-cabecera {
+		text-align: center;
+	}
+	.pz-ante {
+		font-size: 0.85rem;
+		font-weight: 700;
+		color: #c5dbff;
+	}
+	.pz-titulo {
+		font-size: 2.1rem;
+		color: #fff;
+		text-shadow: 0 2px 0 #0f2461;
+	}
+	/* Las categorías: botones redondos con su icono, como en el creador de personajes */
+	.pz-pestanas {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		max-width: 26rem;
+		margin: 0.9rem auto 1.1rem;
+	}
+	.pz-pestanas button {
+		display: grid;
+		justify-items: center;
+		gap: 0.35rem;
+		border-radius: 0.8rem;
+		padding-block: 0.25rem;
+		font-size: 0.82rem;
+		font-weight: 700;
+		color: #dbe8ff;
+	}
+	.pz-pestanas svg,
+	.pz-incognita {
+		width: 3.4rem;
+		height: 3.4rem;
+		border-radius: 50%;
+		background: linear-gradient(#4a7ee0, #2f61c6 49%, #1f479f 50%, #2a58be);
+		padding: 0.8rem;
+		fill: none;
+		stroke: #fff;
+		stroke-width: 1.8;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		box-shadow:
+			0 0 0 2px #a9c7fa,
+			0 0 0 4px #17357f;
+	}
+	.pz-pestanas button[aria-pressed='true'] {
+		color: #fff;
+	}
+	.pz-incognita {
+		display: grid;
+		place-items: center;
+		font-size: 1.6rem;
+		font-style: normal;
+		font-weight: 900;
+		line-height: 1;
+		color: #fff;
+	}
+	.pz-pestanas button[aria-pressed='true'] :is(svg, .pz-incognita) {
+		background: linear-gradient(#a4f25c, #7fe02f 49%, #62c714 50%, #7fe02f);
+		stroke: #123002;
+		color: #123002;
+		box-shadow:
+			0 0 0 2px #f4ffe9,
+			0 0 0 4px #2c7a06,
+			0 0 16px 5px rgb(111 224 31 / 0.55);
+	}
+	/* En el móvil la carta va pequeña, para que se vea a la vez que lo que se elige */
+	.pz-tapete {
+		display: grid;
+		justify-items: center;
+		gap: 0.45rem;
+		padding: 0.7rem 0.5rem 0;
+		text-align: center;
+	}
+	.pz-secreto {
+		display: grid;
+		justify-items: center;
+		max-width: 26rem;
+		margin-inline: auto;
+		padding: 0.7rem 1rem 1.1rem;
+		text-align: center;
+		font-weight: 700;
+	}
+	.pz-secreto[hidden] {
+		display: none;
+	}
+	.pz-pregunta {
+		padding: 0.5rem 0 1.4rem;
+		font-size: 11rem;
+		font-weight: 900;
+		line-height: 1;
+		color: #fff;
+		text-shadow:
+			0 0.3rem 0 #17357f,
+			0 0 2rem rgb(160 200 255 / 0.8);
+	}
+	.pz-secreto .cr-disco {
+		bottom: 4.6rem;
+	}
+	.pz-secreto p {
+		margin-top: 1.6rem;
+	}
+	.pz-disco {
+		bottom: 2.1rem;
+	}
+	.pz-carta {
+		/* La carta lleva los colores del álbum, no los de esta página */
+		--color-granate: #e3350d;
+		--color-granate-oscuro: #a8250a;
+		--color-amarillo: #fff;
+		--color-amarillo-claro: #ffe1d9;
+		--font-rotulo: 'Gill Sans Cartas', 'Gill Sans', 'Gill Sans MT', 'Archivo Variable', sans-serif;
+		--rotulo-peso: 700;
+		width: 9.5rem;
+		display: block;
+		perspective: 900px;
+		text-align: left;
+	}
+	.pz-caras {
+		position: relative;
+		display: block;
+		transform-style: preserve-3d;
+		transition: transform 0.7s cubic-bezier(0.45, 0, 0.2, 1);
+	}
+	.pz-carta.vuelta .pz-caras {
+		transform: rotateY(180deg);
+	}
+	.pz-frente,
+	.pz-dorso {
+		display: block;
+		backface-visibility: hidden;
+	}
+	.pz-dorso {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		border-radius: 4.2% / 3.01%;
+		transform: rotateY(180deg);
+		box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+	}
+	.pz-dorso > [data-reverso] {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+	.pz-dorso > [data-reverso][hidden] {
+		display: none;
+	}
+	.pz-pista {
+		margin-top: 0.9rem;
+		font-size: 0.78rem;
+		font-weight: 600;
+		color: #dbe8ff;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.pz-caras {
+			transition: none;
+		}
+	}
+	.pz-enlace {
+		display: inline-block;
+		padding-block: 0.8rem;
+		font-weight: 700;
+		color: #b9f78a;
+	}
+	.pz-sin {
+		border-radius: 1rem;
+		background: #eef4ff;
+		padding: 1rem;
+		font-weight: 700;
+	}
+	[data-pz-cartas][hidden],
+	[data-pz][hidden] {
+		display: none;
+	}
+	@media (min-width: 48rem) {
+		.pz-cartas {
+			display: grid;
+			grid-template-columns: 20rem minmax(0, 1fr);
+			align-items: start;
+			gap: 1.5rem;
+		}
+		.pz-tapete {
+			position: sticky;
+			top: 4.75rem;
+		}
+		.pz-carta {
+			width: 15.5rem;
+		}
+	}
+</style>
+
+<script>
+	import { obtenerAlbum } from '../cromos/datos';
+	import { pintarCromo } from '../cromos/pintar';
+	import { montarAcabados } from '../cromos/acabadosPanel';
+	import { montarPegatinas } from '../cromos/pegatinasPanel';
+	import { pintarPegatinas } from '../cromos/pegatinas';
+	import { montarReversos } from './reversosPanel';
+	import { pintarReverso } from './reversos';
+	import { invitadoActual } from '../registro/sesion';
+	import { precargar } from '../../lib/rpc';
+
+	const raiz = document.querySelector<HTMLElement>('[data-personalizar]')!;
+	const cartas = raiz.querySelector<HTMLElement>('[data-pz-cartas]')!;
+	const tarjeta = raiz.querySelector<HTMLElement>('[data-cromo]')!;
+	const botones = [...raiz.querySelectorAll<HTMLButtonElement>('[data-pz-ir]')];
+
+	const carta = raiz.querySelector<HTMLButtonElement>('[data-pz-girar]')!;
+	carta.addEventListener('click', () => carta.classList.toggle('vuelta'));
+
+	// ── Pestañas ──
+	function ir(id: string) {
+		const cual = botones.some((b) => b.dataset.pzIr === id) ? id : 'carta';
+		const secreto = cual.startsWith('secreto');
+		for (const b of botones) b.setAttribute('aria-pressed', String(b.dataset.pzIr === cual));
+		raiz.querySelectorAll<HTMLElement>('[data-pz]').forEach((p) => (p.hidden = p.dataset.pz !== (secreto ? 'secreto' : cual)));
+		cartas.hidden = secreto || cual === 'enrique';
+		carta.classList.toggle('vuelta', cual === 'reverso');
+	}
+	for (const b of botones)
+		b.addEventListener('click', () => {
+			history.replaceState(null, '', `#${b.dataset.pzIr}`);
+			ir(b.dataset.pzIr!);
+		});
+	addEventListener('hashchange', () => ir(location.hash.slice(1)));
+	ir(location.hash.slice(1));
+
+	// ── Su carta ──
+	precargar('mis_acabados', 'mis_pegatinas');
+	const { cromos, total } = await obtenerAlbum();
+	const yo = cromos.find((c) => c.id === invitadoActual()?.id);
+	if (!yo) {
+		raiz.querySelector<HTMLElement>('.pz-tapete')!.hidden = true;
+		raiz.querySelector<HTMLElement>('[data-pz-sin]')!.hidden = false;
+		raiz.querySelector<HTMLElement>('[data-reversos]')?.setAttribute('hidden', '');
+	} else {
+		pintarCromo(tarjeta, yo, total);
+		montarReversos((r) => {
+			pintarReverso(raiz.querySelector<HTMLElement>('[data-pz-dorso]')!, r);
+			if (!cartas.hidden && !raiz.querySelector<HTMLElement>('[data-pz="reverso"]')!.hidden) carta.classList.add('vuelta');
+		});
+		const acabadosListos = montarAcabados({
+			yo,
+			probar: (acabado) => {
+				carta.classList.remove('vuelta');
+				pintarCromo(tarjeta, { ...yo, acabado }, total);
+			},
+			puesto: (acabado) => {
+				yo.acabado = acabado;
+				pintarCromo(tarjeta, yo, total);
+			},
+		});
+		// Las pegatinas nuevas se enseñan después del sobre, para que no salgan las dos cosas a la vez
+		const pegatinasListas = montarPegatinas({
+			campeon: yo.campeon,
+			puestas: (huecos) => {
+				yo.pegatinas = huecos;
+				pintarPegatinas(tarjeta, yo);
+			},
+		});
+		void Promise.all([pegatinasListas, acabadosListos])
+			.then(([refrescar]) => refrescar())
+			.catch(() => {});
+	}
+</script>

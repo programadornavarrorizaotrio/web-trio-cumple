@@ -5,7 +5,7 @@ import { getImage } from 'astro:assets';
 import Button from '../common/Button.astro';
 import { POSES } from '../rana/poses';
 import './acabados.css';
-import './plegable.css';
+import '../personalizar/crear.css';
 import '../rana/rana.css';
 
 // La rana del acertijo: sus poses según lo cerca que esté lo que escriben
@@ -14,17 +14,15 @@ const poses = Object.fromEntries(
 );
 ---
 
-<section data-acabados hidden class="acabados" aria-labelledby="acabados-titulo">
-	<div class="acabados-cabecera" data-plegar-zona>
+<section data-acabados hidden class="acabados cr-panel" aria-labelledby="acabados-titulo">
+	<div class="cr-cab">
 		<h3 id="acabados-titulo">Tu carta</h3>
-		<p data-ac-cuenta class="acabados-cuenta"></p>
-		<button type="button" data-plegar class="plegar" aria-expanded="true" aria-controls="acabados-cuerpo" aria-label="Plegar o desplegar Tu carta"><span aria-hidden="true">▾</span></button>
+		<p data-ac-cuenta class="cr-cuenta"></p>
 	</div>
-	<div data-plegable-cuerpo id="acabados-cuerpo">
 	<ul data-ac-lista class="acabados-lista" aria-label="Versiones de tu carta"></ul>
 	<div class="acabados-detalle">
 		<p data-ac-texto class="acabados-texto"></p>
-		<Button type="button" variante="granate" data-ac-llevar class="shrink-0">Llevar esta</Button>
+		<Button type="button" variante="granate" data-ac-llevar class="cr-boton shrink-0">Llevar esta</Button>
 	</div>
 	<p data-ac-aviso role="status" class="acabados-aviso"></p>
 
@@ -39,40 +37,9 @@ const poses = Object.fromEntries(
 			<button type="submit">Decir</button>
 		</div>
 	</form>
-	</div>
 </section>
 
 <style is:global>
-	.acabados {
-		margin-bottom: 1.5rem;
-		border-radius: 1rem;
-		background: #fff;
-		padding: 0.9rem 1rem 1rem;
-		box-shadow:
-			0 0 0 3px #1d1d1f,
-			0 6px 18px rgb(0 0 0 / 0.12);
-	}
-	.acabados[hidden] {
-		display: none;
-	}
-	.acabados-cabecera {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		cursor: pointer;
-	}
-	.acabados-cabecera h3 {
-		flex: 1;
-	}
-	.acabados-cabecera h3 {
-		font-size: 1.2rem;
-		color: #e3350d;
-	}
-	.acabados-cuenta {
-		font-size: 0.85rem;
-		font-weight: 700;
-		color: #6b6b6b;
-	}
 	.acabados-lista {
 		display: flex;
 		gap: 0.6rem;
@@ -102,8 +69,9 @@ const poses = Object.fromEntries(
 		border-radius: 0.5rem;
 	}
 	.muestra-boton[aria-pressed='true'] .muestra {
-		outline: 3px solid #e3350d;
+		outline: 3px solid var(--cr-gema-oscura);
 		outline-offset: 2px;
+		box-shadow: 0 0 14px 6px rgb(111 224 31 / 0.7);
 	}
 	/* Carta en pequeño: marco, foto y la capa del acabado */
 	.muestra {
@@ -132,8 +100,11 @@ const poses = Object.fromEntries(
 	.muestra-falta {
 		display: grid;
 		place-items: center;
-		background: #dcdcdc;
-		color: #9a9a9a;
+		background: linear-gradient(#aec6f0, #d3e1fa);
+		box-shadow:
+			inset 0 2px 4px rgb(15 36 97 / 0.35),
+			inset 0 0 0 1px #8fadde;
+		color: #6480b8;
 		font-size: 1.5rem;
 		font-weight: 900;
 	}
@@ -143,10 +114,10 @@ const poses = Object.fromEntries(
 		font-size: 0.68rem;
 		font-weight: 700;
 		line-height: 1.15;
-		color: #1d1d1f;
+		color: var(--cr-tinta);
 	}
 	.muestra-nombre.falta-nombre {
-		color: #8a8a8a;
+		color: var(--cr-suave);
 	}
 	.acabados-detalle {
 		display: flex;
@@ -158,14 +129,14 @@ const poses = Object.fromEntries(
 	.acabados-texto {
 		font-size: 0.85rem;
 		line-height: 1.3;
-		color: #444;
+		color: var(--cr-tinta);
 	}
 	.acabados-detalle [data-ac-llevar][hidden] {
 		display: none;
 	}
 	.acabados-palabra {
 		margin-top: 0.75rem;
-		border-top: 1.5px dashed #ddd;
+		border-top: 1.5px dashed #8fadde;
 	}
 	.acabados-palabra[hidden] {
 		display: none;
@@ -195,13 +166,14 @@ const poses = Object.fromEntries(
 		min-width: 0;
 		flex: 1;
 		border-radius: 9999px;
-		background: #f3f3f3;
+		background: #fff;
+		box-shadow: inset 0 0 0 1.5px #8fadde;
 		padding: 0.6rem 1rem;
 		font-size: 1rem;
 	}
 	.acabados-palabra button {
 		border-radius: 9999px;
-		background: #1d1d1f;
+		background: var(--cr-noche);
 		padding: 0.6rem 1.1rem;
 		font-size: 0.85rem;
 		font-weight: 700;
@@ -213,16 +185,9 @@ const poses = Object.fromEntries(
 	.acabados-aviso {
 		font-size: 0.85rem;
 		font-weight: 700;
-		color: #e3350d;
+		color: #a3230a;
 	}
 	.acabados-aviso:not(:empty) {
 		margin-top: 0.5rem;
 	}
 </style>
-
-<script>
-	import { plegable } from './plegable';
-
-	const seccion = document.querySelector<HTMLElement>('[data-acabados]');
-	if (seccion) plegable(seccion, 'tu-carta');
-</script>

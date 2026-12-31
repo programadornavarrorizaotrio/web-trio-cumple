@@ -1,0 +1,141 @@
+/* Piezas comunes de Personalizar («Crear un Trío», como el creador de personajes de un videojuego de 2004): paneles
+ * azules con brillo, casillas hundidas y el pedestal con su foco. Los colores de la página, en global.css (tema 'crear'). */
+:root {
+	--cr-noche: #0f2461;
+	--cr-tinta: #12224d;
+	--cr-suave: #43568a;
+	--cr-gema: #6fe01f;
+	--cr-gema-oscura: #2c7a06;
+	--cr-casilla: #bfd3f5;
+}
+.cr-panel {
+	overflow: hidden;
+	margin-bottom: 1.5rem;
+	border-radius: 1.1rem;
+	background: linear-gradient(#f4f8ff, #d9e6fc);
+	padding: 0 1rem 1rem;
+	color: var(--cr-tinta);
+	box-shadow:
+		0 0 0 2px #a9c7fa,
+		0 0 0 4px #17357f,
+		0 10px 24px rgb(5 15 50 / 0.45);
+}
+.cr-panel[hidden] {
+	display: none;
+}
+/* Franja del título, con el brillo partido por la mitad */
+.cr-cab {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0 -1rem 0.8rem;
+	border-bottom: 2px solid #17357f;
+	background: linear-gradient(#3f72d4, #2f61c6 49%, #1f479f 50%, #2a58be);
+	padding: 0.6rem 1rem;
+	color: #fff;
+}
+.cr-cab > :first-child {
+	flex: 1;
+	font-size: 1.2rem;
+	color: #fff;
+}
+.cr-cuenta {
+	border-radius: 999px;
+	background: var(--cr-noche);
+	padding: 0.15rem 0.6rem;
+	font-size: 0.78rem;
+	font-weight: 700;
+	color: #dbe8ff;
+}
+
+/* Casilla hundida donde va cada cosa que se elige; la elegida se enciende en verde */
+.cr-casilla {
+	border-radius: 0.8rem;
+	background: linear-gradient(#aec6f0, #d3e1fa);
+	box-shadow:
+		inset 0 2px 4px rgb(15 36 97 / 0.35),
+		inset 0 0 0 1px #8fadde;
+	color: var(--cr-tinta);
+}
+.cr-casilla[aria-pressed='true'] {
+	background: linear-gradient(#dcffbd, #f4ffe9);
+	box-shadow:
+		0 0 0 3px var(--cr-gema-oscura),
+		0 0 12px 3px rgb(111 224 31 / 0.65);
+}
+
+/* El pedestal: pared azul, foco desde arriba y un disco de luz en el suelo */
+.cr-escena {
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
+	margin-bottom: 1.25rem;
+	border-radius: 1.1rem;
+	background: linear-gradient(#122a72, #3b6fd6 68%, #1b3f98 68%, #0f2461);
+	box-shadow:
+		0 0 0 2px #a9c7fa,
+		0 0 0 4px #17357f,
+		0 10px 24px rgb(5 15 50 / 0.45);
+	color: #fff;
+}
+.cr-foco {
+	position: absolute;
+	z-index: -1;
+	inset: 0 auto 1.4rem 50%;
+	width: 15rem;
+	transform: translateX(-50%);
+	clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+	background: linear-gradient(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.06));
+}
+.cr-disco {
+	position: absolute;
+	z-index: -1;
+	left: 50%;
+	width: 15rem;
+	height: 3.2rem;
+	transform: translateX(-50%);
+	border-radius: 50%;
+	background: radial-gradient(closest-side, #fff, #bcd6ff 55%, #6d9bee);
+	box-shadow:
+		0 0.35rem 0 #17357f,
+		0 0 1.6rem 0.3rem rgb(160 200 255 / 0.55);
+}
+
+.cr-boton {
+	display: grid;
+	place-items: center;
+	min-height: 2.9rem;
+	border-radius: 999px;
+	padding-inline: 1.1rem;
+	background: linear-gradient(#a4f25c, #7fe02f 49%, #62c714 50%, #7fe02f);
+	font-size: 0.95rem;
+	font-stretch: 100%;
+	font-weight: 800;
+	letter-spacing: 0;
+	text-transform: none;
+	color: #123002;
+	box-shadow:
+		0 0 0 2px var(--cr-gema-oscura),
+		0 4px 0 2px #17357f;
+}
+.cr-boton:active {
+	transform: translateY(2px);
+}
+.cr-boton:disabled {
+	background: #c8d5ee;
+	color: #43568a;
+	opacity: 1;
+	box-shadow: 0 0 0 2px #8fadde;
+}
+.cr-boton.azul {
+	background: linear-gradient(#3f72d4, #2f61c6 49%, #1f479f 50%, #2a58be);
+	color: #fff;
+	box-shadow:
+		0 0 0 2px #a9c7fa,
+		0 4px 0 2px #17357f;
+}
+[data-personalizar] :focus-visible {
+	outline: 3px solid #fff;
+	outline-offset: 2px;
+	box-shadow: 0 0 0 7px var(--cr-noche);
+}
