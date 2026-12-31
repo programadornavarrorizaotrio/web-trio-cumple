@@ -9,13 +9,16 @@ import { getImage } from 'astro:assets';
 import '../cromos/acabados.css';
 import saluda from '../../assets/mascota/saluda.png';
 import fiestero from '../../assets/mascota/fiesta-2027.png';
+import resacoso from '../../assets/mascota/resaca-2027.png';
 
 const enrique = (await getImage({ src: saluda, width: 320, format: 'webp' })).src;
 // Enrique de Nochevieja: gorro, gafas «20267», matasuegras y copa de cava
 const fiesta = (await getImage({ src: fiestero, width: 360, format: 'webp' })).src;
+// Y desde las 9 del 1 de enero, de resaca (bolsa de hielo y la copa vacía): el del brindis también
+const resaca = (await getImage({ src: resacoso, width: 360, format: 'webp' })).src;
 ---
 
-<dialog data-ano-nuevo data-enrique={enrique} data-fiesta={fiesta} class="an" aria-labelledby="an-titulo">
+<dialog data-ano-nuevo data-enrique={enrique} data-fiesta={fiesta} data-resaca={resaca} class="an" aria-labelledby="an-titulo">
 	<div data-an-fuegos class="an-fuegos" aria-hidden="true"></div>
 	<div class="an-centro">
 		<!-- La bienvenida -->
@@ -351,6 +354,10 @@ const fiesta = (await getImage({ src: fiestero, width: 360, format: 'webp' })).s
 	.an-brindis-enrique.brinda img {
 		animation: an-brinda 0.7s cubic-bezier(0.3, 1.6, 0.5, 1);
 	}
+	/* De resaca levanta la copa más despacio */
+	.an-brindis-enrique.resaca.brinda img {
+		animation-duration: 1.3s;
+	}
 	.an-brindis-dice {
 		position: absolute;
 		z-index: 1;
@@ -439,7 +446,8 @@ const fiesta = (await getImage({ src: fiestero, width: 360, format: 'webp' })).s
 		width: 2.25rem;
 		height: 2.25rem;
 		translate: -50% -50%;
-		font-size: 0.95rem;
+		/* Pequeñita: el hueco para el dedo es el botón entero (2.25rem) */
+		font-size: 0.8rem;
 		line-height: 1;
 		filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4));
 		-webkit-tap-highlight-color: transparent;
@@ -636,7 +644,7 @@ const fiesta = (await getImage({ src: fiestero, width: 360, format: 'webp' })).s
 </style>
 
 <script>
-	import { campanada, hayMoscas, montarAnoNuevo, moscasCompletas } from './anoNuevo';
+	import { campanada, hayMoscas, montarAnoNuevo, modoEnrique, moscasCompletas } from './anoNuevo';
 	import { activo, pillar } from './retos';
 	import { ABREN } from '../juegos/apertura';
 	import { dibujoPegatina } from './pegatinas';
@@ -741,6 +749,9 @@ const fiesta = (await getImage({ src: fiestero, width: 360, format: 'webp' })).s
 	function cartelSixSeven() {
 		const main = document.querySelector('main');
 		if (!main || (location.pathname.replace(/\/$/, '') || '/') !== '/') return;
+		// Desde las 9 del 1 de enero, Enrique de resaca (como enriquIA): brinda igual, pero con otra cara y otras frases
+		const conResaca = modoEnrique() === 'resaca';
+		const frases = conResaca ? BRINDIS_RESACA : BRINDIS;
 		const cartel = document.createElement('section');
 		cartel.className = 'an-67';
 		cartel.setAttribute('aria-label', 'De 2026 a 2027: six seven');
@@ -751,10 +762,10 @@ const fiesta = (await getImage({ src: fiestero, width: 360, format: 'webp' })).s
 			<p class="an-67-texto">Del 2026 al 2027: el six seven más grande de la historia. Literal. Enrique lo celebra con 12 moscas, que uvas no come: es una rana.</p>
 			<div class="an-brindis">
 				<p data-an-brindis-dice class="an-brindis-dice" aria-live="polite"></p>
-				<button type="button" data-an-brindar class="an-brindis-enrique" aria-label="Brindar con Enrique">
-					<img src="${dialogo.dataset.fiesta}" alt="" width="180" height="240">
+				<button type="button" data-an-brindar class="an-brindis-enrique${conResaca ? ' resaca' : ''}" aria-label="Brindar con Enrique">
+					<img src="${conResaca ? dialogo.dataset.resaca : dialogo.dataset.fiesta}" alt="" width="180" height="240">
 				</button>
-				<p data-an-brindis-pista class="an-brindis-pista">Toca a Enrique para brindar 🥂</p>
+				<p data-an-brindis-pista class="an-brindis-pista">${conResaca ? 'Toca a Enrique para brindar (flojito, que tiene resaca) 🥂' : 'Toca a Enrique para brindar 🥂'}</p>
 			</div>`;
 		main.prepend(cartel);
 		const boton = cartel.querySelector<HTMLButtonElement>('[data-an-brindar]')!;
@@ -786,7 +797,21 @@ const fiesta = (await getImage({ src: fiestero, width: 360, format: 'webp' })).s
 				}
 				contar();
 			}
-			dice.textContent = brindis === 6 ? 'Six…' : brindis === 7 ? '…seven! 🫴🫴' : brindis === 67 ? '¡67 BRINDIS! SIX SEVEN 🫴🫴🥂' : BRINDIS[vez++ % BRINDIS.length];
+			dice.textContent = conResaca
+				? brindis === 6
+					? 'Six… (no grites)'
+					: brindis === 7
+						? '…seven 🫴🫴 (ay, mi cabeza)'
+						: brindis === 67
+							? '¡67 BRINDIS! Con resaca y todo. SIX SEVEN 🫴🫴🥂'
+							: frases[vez++ % frases.length]
+				: brindis === 6
+					? 'Six…'
+					: brindis === 7
+						? '…seven! 🫴🫴'
+						: brindis === 67
+							? '¡67 BRINDIS! SIX SEVEN 🫴🫴🥂'
+							: frases[vez++ % frases.length];
 			if (brindis === 67) void premioBrindis();
 			dice.classList.remove('sale');
 			boton.classList.remove('brinda');
@@ -819,6 +844,17 @@ const fiesta = (await getImage({ src: fiestero, width: 360, format: 'webp' })).s
 		'¡Six seven! 🫴🫴',
 		'¡Por que este año no me tiréis al agua!',
 		'Hip… ¿Otra? Bueno, la última. 🥂',
+	];
+	/** Y desde las 9 de la mañana, de resaca: le duele todo, pero sigue brindando */
+	const BRINDIS_RESACA = [
+		'Ay, mi cabeza… Pero un brindis es un brindis. Chin-chin. 🥂',
+		'Más bajito el chin-chin, por favor… Pero sigo. 🤕',
+		'Resaca, sí. Rendirme, no. ¡Por el 2027!',
+		'No he dormido y aquí sigo, copa en mano. 🫴🫴',
+		'El cuerpo me pide agua. Yo le doy cava.',
+		'Una rana con resaca brinda igual. Más despacio, pero brinda.',
+		'Hip… ¿Esto es el desayuno? Pues por el desayuno. 🥂',
+		'Las 12 moscas de anoche no me sentaron bien. El cava sí. Otra.',
 	];
 
 	/** Dos copas que chocan: «chin, chin» (tonos agudos de cristal que se apagan rápido) */

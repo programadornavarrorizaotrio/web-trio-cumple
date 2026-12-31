@@ -36,8 +36,8 @@ interface Sitio {
 const SITIOS: Record<Pagina, Sitio[]> = {
 	inicio: [
 		{ pieza: 'inicio-1', sel: '#inicio .fase.f1 img', x: 0.78, y: 0.93, pista: 'Una se ha posado en uno de los Enriques que salen al principio de Inicio. Mírale los pies.' },
-		{ pieza: 'inicio-2', sel: '[data-chibi]', n: 2, x: 0.3, y: 0.12, pista: 'Otra está tomando el sol en la cabeza de uno de los del trío.' },
-		{ pieza: 'inicio-3', sel: '.charca', x: 0.86, y: 0.82, pista: 'He visto una volando bajito sobre el agua de la charca.' },
+		{ pieza: 'inicio-2', sel: '.caja', n: 4, x: 0.82, y: 0.22, pista: 'Otra está contando los segundos que faltan para la fiesta. Encima de ellos, literal.' },
+		{ pieza: 'inicio-3', sel: 'a.hoja', n: 5, x: 0.18, y: 0.45, pista: 'Una descansa en un nenúfar de los de ir a otras secciones. En el de las fotos, creo.' },
 	],
 	participantes: [
 		{ pieza: 'participantes-1', sel: '.libro', x: 0.5, y: 0.97, carta: true, pista: 'Una se ha colado en el álbum haciéndose pasar por carta. Pasa páginas hasta el final.' },
@@ -45,16 +45,16 @@ const SITIOS: Record<Pagina, Sitio[]> = {
 	],
 	estanco: [
 		{ pieza: 'estanco-1', sel: '.est-ranura img', n: 9, x: 0.72, y: 0.32, pista: 'Una está encima de un paquete de tabaco de la máquina. Fumar mata, pero a las moscas les da igual.' },
-		{ pieza: 'estanco-2', sel: '.est-bocadillo', x: 0.96, y: 0.92, pista: 'Al estanquero le zumba algo cerca cuando habla.' },
+		{ pieza: 'estanco-2', sel: '.est-bandeja', x: 0.9, y: 0.78, pista: 'Al fondo de la bandeja de la máquina de tabaco, donde cae el paquete, zumba algo.' },
 	],
 	canciones: [
 		{ pieza: 'canciones-1', sel: '.rv-tarjeta', n: 1, x: 0.22, y: 0.78, pista: 'Una se ha subido a uno de los carteles de Canciones, como si fuera de la gira.' },
-		{ pieza: 'canciones-2', sel: 'main ol', x: 0.93, y: 0.55, pista: 'Una se ha metido en la lista de canciones. Ojalá no la pongan.' },
+		{ pieza: 'canciones-2', sel: '.rv-disco', x: 0.72, y: 0.3, pista: 'Una se ha subido al vinilo de la mesa de DJ. Negra sobre negro: búscala bien.' },
 	],
-	juegos: [{ pieza: 'juegos-1', sel: '#juegos', x: 0.93, y: 0.97, pista: 'En Juegos hay una que se ha ido al final del todo, a ver si no la ve nadie.' }],
+	juegos: [{ pieza: 'juegos-1', sel: 'main span.rounded-full.bg-crema-oscuro', n: 4, x: 0.86, y: 0.5, pista: 'En Juegos, una se ha camuflado en las etiquetas de un juego, entre los emojis. Mira bien dónde se juega cada uno.' }],
 	fotos: [
-		{ pieza: 'fotos-1', sel: '[data-muro] > li', n: 2, x: 0.9, y: 0.85, pista: 'Una se ha posado en un estado de Tuenti. Seguro que le da a me gusta.' },
-		{ pieza: 'fotos-2', sel: 'main section', n: 3, x: 0.95, y: 0.5, pista: 'Otra anda por Fotos, entre la gente.' },
+		{ pieza: 'fotos-1', sel: '[data-muro] [data-avatar]', n: 4, x: 0.7, y: 0.72, pista: 'Una se ha posado en la foto de perfil de alguien, en Novedades. Míralos bien a la cara.' },
+		{ pieza: 'fotos-2', sel: '[data-recuerdos] .album:not([hidden]) .polaroid:not([hidden]) .foto', n: 5, x: 0.3, y: 0.62, pista: 'Otra se ha ido a los Recuerdos, entre las fotos de las ediciones de antes. Una mosca nostálgica.' },
 	],
 };
 const TODOS_SITIOS = Object.values(SITIOS).flat();
