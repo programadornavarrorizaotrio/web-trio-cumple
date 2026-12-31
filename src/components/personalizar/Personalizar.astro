@@ -213,6 +213,21 @@ const pestanas = [
 	.pz-dorso {
 		display: block;
 		backface-visibility: hidden;
+		-webkit-backface-visibility: hidden;
+	}
+	/* En iPhone no basta con backface-visibility: lo que lleva z-index dentro de la carta (pegatinas, textos y brillo) se
+	   sale de su cara y se ve del revés sobre el dorso. El transform lo encierra y, además, la cara que no toca se
+	   oculta cuando la carta está de canto (con la curva de .pz-caras, a los 0.26s) */
+	.pz-frente {
+		transform: rotateY(0deg);
+	}
+	.pz-frente,
+	.pz-dorso {
+		transition: visibility 0s 0.26s;
+	}
+	.pz-carta:not(.vuelta) .pz-dorso,
+	.pz-carta.vuelta .pz-frente {
+		visibility: hidden;
 	}
 	.pz-dorso {
 		position: absolute;
@@ -238,7 +253,9 @@ const pestanas = [
 		color: #dbe8ff;
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.pz-caras {
+		.pz-caras,
+		.pz-frente,
+		.pz-dorso {
 			transition: none;
 		}
 	}
