@@ -1,0 +1,1234 @@
+---
+// Regalos de Reyes (regalos.ts, …_regalos_reyes.sql). Del 2 de enero (12:01) al 6 a las 8:00, arriba de Inicio, un aviso
+// para dejar hasta 3 regalos a otros invitados: a quién, regalo o carbón, el envoltorio (el carbón va envuelto igual:
+// sorpresa), un mensaje y si va firmado o anónimo («De: un paje-ro»). Los cumpleañeros, sin límite y a varios o a
+// todos a la vez. El 6 a las 8:00 los Reyes han pasado: el aviso lleva a tus regalos, que se abren uno a uno (la tapa
+// sale volando y sale el mensaje). Si tiraste a Enrique del nenúfar mientras iba de paje, entre ellos está su carbón
+// (envoltorio verde nenúfar): al abrirlo sale él, empapado, y la pegatina «Carbón de Enrique». Si no te han dejado
+// nada, carbón (dulce). El resto del año no hace nada.
+import { getImage } from 'astro:assets';
+import pajeMojado from '../../assets/mascota/paje-mojado.png';
+
+const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'webp' });
+---
+
+<dialog data-regalos data-enrique-src={enriqueMojado.src} class="rg" aria-labelledby="rg-titulo">
+	<div class="rg-hoja">
+		<div class="rg-cabecera">
+			<h2 id="rg-titulo" data-rg-titulo class="rg-titulo">Regalos de Reyes</h2>
+			<button type="button" data-rg-cerrar class="rg-x" aria-label="Cerrar">✕</button>
+		</div>
+
+		<!-- Del 2 al 6 (8:00): dejar regalos -->
+		<div data-rg-enviar hidden>
+			<p data-rg-intro class="rg-texto">
+				Deja hasta <b>3 regalos</b> a otros invitados: un mensaje bien envuelto… o <b>carbón</b>, si se lo ha ganado. Se
+				abren el <b>6 de enero a las 8 de la mañana</b>, cuando llegan los Reyes. Puedes firmarlo o dejarlo anónimo, de parte de «un paje-ro» 🤫.
+			</p>
+			<p data-rg-intro-cumple hidden class="rg-texto">
+				Eres cumpleañero: deja <b>todos los que quieras</b>, a una persona, a varias o <b>a todos a la vez</b>. Regalo o
+				<b>carbón</b>, bien envuelto. Se abren el <b>6 de enero a las 8 de la mañana</b>, cuando llegan los Reyes.
+			</p>
+			<p data-rg-esperan hidden class="rg-esperan"></p>
+
+			<ul data-rg-enviados class="rg-enviados"></ul>
+
+			<form data-rg-form class="rg-form" novalidate>
+				<p class="rg-paso">1. ¿Para quién?</p>
+				<div data-rg-elegido hidden class="rg-elegido">
+					<span data-rg-elegido-nombre class="rg-elegido-nombre"></span>
+					<button type="button" data-rg-cambiar class="rg-enlace">Cambiar</button>
+				</div>
+				<div data-rg-buscar>
+					<div data-rg-varios hidden class="rg-varios">
+						<span data-rg-cuantos class="rg-cuantos">Nadie elegido</span>
+						<button type="button" data-rg-todos class="rg-todos">Todos</button>
+					</div>
+					<input data-rg-filtro type="search" placeholder="Busca su nombre…" autocomplete="off" class="rg-campo" aria-label="Busca a quién regalar" />
+					<ul data-rg-gente class="rg-gente"></ul>
+				</div>
+
+				<p class="rg-paso">2. ¿Regalo o carbón?</p>
+				<div class="rg-tipos" role="radiogroup" aria-label="Regalo o carbón">
+					<label class="rg-tipo">
+						<input type="radio" name="tipo" value="regalo" checked class="sr-only" />
+						<span class="rg-tipo-icono" aria-hidden="true">🎁</span>
+						<span><b>Regalo</b><small>Se ha portado bien</small></span>
+					</label>
+					<label class="rg-tipo rg-tipo-carbon">
+						<input type="radio" name="tipo" value="carbon" class="sr-only" />
+						<span class="rg-tipo-icono" aria-hidden="true">🪨</span>
+						<span><b>Carbón</b><small>Se ha portado mal</small></span>
+					</label>
+				</div>
+				<p data-rg-aviso-carbon hidden class="rg-nota">Va envuelto igual: no sabrá que es carbón hasta que lo abra. 😈</p>
+
+				<p class="rg-paso">3. El envoltorio</p>
+				<div class="rg-envoltorios" role="radiogroup" aria-label="Envoltorio">
+					{
+						[1, 2, 3, 4].map((n) => (
+							<label class="rg-envoltorio">
+								<input type="radio" name="envoltorio" value={n} checked={n === 1} class="sr-only" />
+								<span class="rg-caja" data-envoltorio={n} aria-hidden="true">
+									<span class="rg-caja-tapa" />
+									<span class="rg-caja-cuerpo" />
+								</span>
+							</label>
+						))
+					}
+				</div>
+
+				<p class="rg-paso">4. El mensaje</p>
+				<textarea data-rg-mensaje maxlength="280" rows="3" class="rg-campo" placeholder="Que este año…" aria-label="El mensaje del regalo"></textarea>
+				<p class="rg-letras"><span data-rg-letras>0</span>/280</p>
+
+				<label class="rg-anonimo">
+					<input data-rg-anonimo type="checkbox" />
+					<span>Anónimo: que ponga «De: un paje-ro» 🤫</span>
+				</label>
+
+				<p data-rg-error hidden class="rg-error" role="alert"></p>
+				<button type="submit" data-rg-dejar class="rg-boton">Dejar el regalo 🎁</button>
+			</form>
+			<p data-rg-lleno hidden class="rg-texto rg-lleno">Ya has dejado tus 3 regalos. Si quieres cambiar uno, quítalo y deja otro.</p>
+		</div>
+
+		<!-- Desde el 6: abrirlos -->
+		<div data-rg-abrir hidden>
+			<p data-rg-abrir-texto class="rg-texto"></p>
+			<ul data-rg-recibidos class="rg-recibidos"></ul>
+			<div data-rg-carbon hidden class="rg-carbon">
+				<span class="rg-carbon-piedra" aria-hidden="true">🪨</span>
+				<p class="rg-texto">
+					Este año los Reyes no te han traído nada… Te han dejado <b>carbón</b>. Dulce, tranquilo. El año que viene, a ver
+					si te portas mejor.
+				</p>
+			</div>
+			<p data-rg-diste hidden class="rg-texto rg-diste"></p>
+		</div>
+	</div>
+</dialog>
+
+<style is:global>
+	/* ── El aviso de arriba (solo en Inicio) ── */
+	.rg-aviso {
+		position: relative;
+		overflow: hidden;
+		background:
+			radial-gradient(circle at 15% 20%, rgb(255 255 255 / 0.5) 0 1px, transparent 1.5px) 0 0 / 26px 22px,
+			linear-gradient(160deg, #13235a, #2b1a5c 60%, #13235a);
+		padding: 1.1rem 1rem;
+		color: #fff;
+		border-bottom: 4px solid #f6d36b;
+	}
+	.rg-aviso-fila {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		max-width: 40rem;
+		margin: 0 auto;
+	}
+	.rg-aviso-icono {
+		flex-shrink: 0;
+		font-size: 2.4rem;
+		animation: rg-tiembla 2.6s ease-in-out infinite;
+	}
+	.rg-aviso-titulo {
+		font-size: 1.1rem;
+		font-weight: 900;
+		line-height: 1.15;
+		color: #f6d36b;
+	}
+	.rg-aviso-texto {
+		margin-top: 0.15rem;
+		font-size: 0.82rem;
+		line-height: 1.35;
+		color: rgb(255 255 255 / 0.88);
+	}
+	.rg-aviso-boton {
+		display: block;
+		width: 100%;
+		max-width: 40rem;
+		min-height: 2.75rem;
+		margin: 0.8rem auto 0;
+		border-radius: 0.6rem;
+		background: #f6d36b;
+		font-weight: 900;
+		color: #2a1c00;
+	}
+	.rg-aviso-boton:active {
+		filter: brightness(0.9);
+	}
+
+	/* ── La hoja ── */
+	.rg {
+		margin: auto auto 0;
+		width: 100%;
+		max-width: 32rem;
+		max-height: 92dvh;
+		border: 0;
+		border-radius: 1.1rem 1.1rem 0 0;
+		padding: 0;
+		background: #fffaf0;
+		color: #1d1d1f;
+		overflow: auto;
+		overscroll-behavior: contain;
+	}
+	@media (min-width: 40rem) {
+		.rg {
+			margin: auto;
+			border-radius: 1.1rem;
+		}
+	}
+	.rg::backdrop {
+		background: rgb(10 14 40 / 0.75);
+	}
+	.rg-hoja {
+		padding: 1rem 1rem max(1.25rem, env(safe-area-inset-bottom));
+	}
+	.rg-cabecera {
+		position: sticky;
+		top: -1rem;
+		z-index: 2;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin: -1rem -1rem 0.5rem;
+		padding: 1rem 1rem 0.5rem;
+		background: #fffaf0;
+	}
+	.rg-titulo {
+		flex: 1;
+		font-size: 1.45rem;
+		font-weight: 900;
+		color: #13235a;
+	}
+	.rg-x {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 999px;
+		font-size: 1.1rem;
+		color: #13235a;
+	}
+	.rg-x:active {
+		background: rgb(19 35 90 / 0.08);
+	}
+	.rg-texto {
+		font-size: 0.92rem;
+		line-height: 1.45;
+	}
+	.rg-esperan {
+		margin-top: 0.75rem;
+		border-radius: 0.75rem;
+		background: #13235a;
+		padding: 0.6rem 0.8rem;
+		font-size: 0.88rem;
+		font-weight: 800;
+		color: #f6d36b;
+	}
+	.rg-paso {
+		margin-top: 1.1rem;
+		font-size: 0.8rem;
+		font-weight: 900;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: #13235a;
+	}
+	.rg-campo {
+		margin-top: 0.4rem;
+		display: block;
+		width: 100%;
+		border: 2px solid rgb(19 35 90 / 0.25);
+		border-radius: 0.6rem;
+		background: #fff;
+		padding: 0.65rem 0.75rem;
+		font-size: 1rem;
+	}
+	.rg-campo:focus {
+		border-color: #13235a;
+		outline: none;
+	}
+	.rg-gente {
+		margin-top: 0.4rem;
+		max-height: 13rem;
+		overflow: auto;
+		border: 2px solid rgb(19 35 90 / 0.12);
+		border-radius: 0.6rem;
+		background: #fff;
+	}
+	.rg-gente button {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		width: 100%;
+		min-height: 2.9rem;
+		padding: 0.35rem 0.7rem;
+		text-align: left;
+		font-weight: 700;
+	}
+	.rg-gente li + li button {
+		border-top: 1px solid rgb(19 35 90 / 0.08);
+	}
+	.rg-gente button:active {
+		background: #fff3c4;
+	}
+	.rg-gente button:disabled {
+		opacity: 0.45;
+	}
+	.rg-cara {
+		display: grid;
+		flex-shrink: 0;
+		place-items: center;
+		width: 2.1rem;
+		height: 2.1rem;
+		overflow: hidden;
+		border-radius: 999px;
+		background: #f6d36b;
+		font-size: 0.85rem;
+		font-weight: 900;
+		color: #13235a;
+	}
+	.rg-cara img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.rg-gente-nada {
+		padding: 0.8rem;
+		font-size: 0.85rem;
+		color: #6b6b72;
+	}
+	.rg-elegido {
+		margin-top: 0.4rem;
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		border-radius: 0.6rem;
+		background: #13235a;
+		padding: 0.45rem 0.7rem;
+		color: #fff;
+	}
+	.rg-elegido-nombre {
+		display: flex;
+		flex: 1;
+		align-items: center;
+		gap: 0.6rem;
+		min-width: 0;
+		font-weight: 800;
+	}
+	.rg-enlace {
+		min-height: 2.4rem;
+		padding: 0 0.5rem;
+		font-size: 0.85rem;
+		font-weight: 800;
+		color: #f6d36b;
+		text-decoration: underline;
+	}
+	.rg-varios {
+		margin-top: 0.4rem;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.rg-cuantos {
+		flex: 1;
+		font-size: 0.88rem;
+		font-weight: 800;
+		color: #13235a;
+	}
+	.rg-todos {
+		min-height: 2.5rem;
+		border-radius: 999px;
+		background: #13235a;
+		padding: 0 1rem;
+		font-size: 0.85rem;
+		font-weight: 900;
+		color: #f6d36b;
+	}
+	.rg-gente button[aria-pressed='true'] {
+		background: #fff3c4;
+	}
+	.rg-marca {
+		margin-left: auto;
+		display: grid;
+		flex-shrink: 0;
+		place-items: center;
+		width: 1.5rem;
+		height: 1.5rem;
+		border: 2px solid rgb(19 35 90 / 0.3);
+		border-radius: 0.35rem;
+		font-size: 0.85rem;
+		color: #fff;
+	}
+	[aria-pressed='true'] > .rg-marca {
+		border-color: #13235a;
+		background: #13235a;
+	}
+	.rg-tipos {
+		margin-top: 0.5rem;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.5rem;
+	}
+	.rg-tipo {
+		display: flex;
+		align-items: center;
+		gap: 0.55rem;
+		min-height: 3.6rem;
+		border: 3px solid transparent;
+		border-radius: 0.75rem;
+		background: #fff;
+		padding: 0.45rem 0.6rem;
+		cursor: pointer;
+		line-height: 1.15;
+	}
+	.rg-tipo b {
+		display: block;
+		font-size: 0.95rem;
+		color: #13235a;
+	}
+	.rg-tipo small {
+		display: block;
+		font-size: 0.72rem;
+		color: #6b6b72;
+	}
+	.rg-tipo-icono {
+		font-size: 1.7rem;
+	}
+	.rg-tipo:has(input:checked) {
+		border-color: #13235a;
+		background: #fff3c4;
+	}
+	.rg-tipo-carbon:has(input:checked) {
+		border-color: #1d1d1f;
+		background: #2b2b2e;
+	}
+	.rg-tipo-carbon:has(input:checked) b,
+	.rg-tipo-carbon:has(input:checked) small {
+		color: #fff;
+	}
+	.rg-tipo:has(input:focus-visible) {
+		outline: 2px solid #13235a;
+		outline-offset: 2px;
+	}
+	.rg-nota {
+		margin-top: 0.4rem;
+		font-size: 0.8rem;
+		font-weight: 700;
+		color: #4b4b52;
+	}
+	.rg-etiqueta-carbon {
+		display: inline-block;
+		margin-left: 0.3rem;
+		border-radius: 999px;
+		background: #2b2b2e;
+		padding: 0 0.45rem;
+		font-size: 0.72rem;
+		font-weight: 800;
+		color: #fff;
+		vertical-align: 1px;
+	}
+	.rg-envoltorios {
+		margin-top: 0.5rem;
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 0.5rem;
+	}
+	.rg-envoltorio {
+		display: grid;
+		place-items: center;
+		border: 3px solid transparent;
+		border-radius: 0.75rem;
+		background: #fff;
+		padding: 0.5rem 0 0.35rem;
+		cursor: pointer;
+	}
+	.rg-envoltorio:has(input:checked) {
+		border-color: #13235a;
+		background: #fff3c4;
+	}
+	.rg-envoltorio:has(input:focus-visible) {
+		outline: 2px solid #13235a;
+		outline-offset: 2px;
+	}
+	.rg-letras {
+		margin-top: 0.2rem;
+		text-align: right;
+		font-size: 0.75rem;
+		color: #6b6b72;
+	}
+	.rg-anonimo {
+		margin-top: 0.6rem;
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		min-height: 2.75rem;
+		font-size: 0.9rem;
+		font-weight: 700;
+	}
+	.rg-anonimo input {
+		width: 1.3rem;
+		height: 1.3rem;
+		accent-color: #13235a;
+	}
+	.rg-error {
+		margin-top: 0.5rem;
+		border-radius: 0.5rem;
+		background: #fde2e2;
+		padding: 0.5rem 0.7rem;
+		font-size: 0.85rem;
+		font-weight: 700;
+		color: #9b1c1c;
+	}
+	.rg-boton {
+		margin-top: 0.8rem;
+		width: 100%;
+		min-height: 3rem;
+		border-radius: 0.7rem;
+		background: #13235a;
+		font-weight: 900;
+		color: #f6d36b;
+	}
+	.rg-boton:active {
+		filter: brightness(1.2);
+	}
+	.rg-boton:disabled {
+		opacity: 0.5;
+	}
+	.rg-lleno {
+		margin-top: 1rem;
+		font-weight: 700;
+	}
+	.rg-enviados:not(:empty) {
+		margin-top: 1rem;
+		display: grid;
+		gap: 0.5rem;
+	}
+	.rg-enviado {
+		display: flex;
+		align-items: center;
+		gap: 0.7rem;
+		border-radius: 0.75rem;
+		background: #fff;
+		padding: 0.6rem 0.7rem;
+		box-shadow: 0 2px 6px rgb(19 35 90 / 0.12);
+	}
+	.rg-enviado .rg-caja {
+		flex-shrink: 0;
+		scale: 0.7;
+		margin: -0.6rem -0.5rem;
+	}
+	.rg-enviado-texto {
+		min-width: 0;
+		flex: 1;
+		font-size: 0.85rem;
+		line-height: 1.3;
+	}
+	.rg-enviado-texto b {
+		display: block;
+		color: #13235a;
+	}
+	.rg-enviado-texto > span {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-line-clamp: 2;
+		-webkit-box-orient: vertical;
+		color: #4b4b52;
+	}
+	.rg-quitar {
+		flex-shrink: 0;
+		min-height: 2.5rem;
+		border: 2px solid rgb(19 35 90 / 0.2);
+		border-radius: 999px;
+		padding: 0 0.8rem;
+		font-size: 0.78rem;
+		font-weight: 800;
+		color: #13235a;
+	}
+
+	/* ── Las cajas ── */
+	.rg-caja {
+		--c1: #d62f3c;
+		--c2: #e8414e;
+		--lazo: #f6d36b;
+		--dibujo: none;
+		position: relative;
+		display: block;
+		width: 4rem;
+		height: 3.6rem;
+	}
+	.rg-caja[data-envoltorio='2'] {
+		--c1: #2e8b57;
+		--c2: #3aa36a;
+		--lazo: #e2293b;
+	}
+	.rg-caja[data-envoltorio='3'] {
+		--c1: #2b4fb3;
+		--c2: #3a62cc;
+		--lazo: #e6e9ef;
+		--dibujo: radial-gradient(circle, #f6d36b 0 1.4px, transparent 1.8px) 0 0 / 11px 11px;
+	}
+	.rg-caja[data-envoltorio='4'] {
+		--c1: #7b3fe4;
+		--c2: #8c55ef;
+		--lazo: #ff8fc7;
+		--dibujo: radial-gradient(circle, rgb(255 255 255 / 0.85) 0 2.2px, transparent 2.6px) 0 0 / 13px 13px;
+	}
+	/* El carbón de Enrique: verde nenúfar con gotas de agua */
+	.rg-caja[data-envoltorio='5'] {
+		--c1: #3f8f3a;
+		--c2: #5aa63c;
+		--lazo: #8fd6f5;
+		--dibujo: radial-gradient(circle, rgb(143 214 245 / 0.9) 0 1.8px, transparent 2.2px) 0 0 / 12px 14px;
+	}
+	.rg-caja-cuerpo,
+	.rg-caja-tapa {
+		position: absolute;
+		border: 2px solid #1d1d1f;
+		border-radius: 4px;
+	}
+	.rg-caja-cuerpo {
+		inset: 1.2rem 0.3rem 0;
+		background:
+			linear-gradient(90deg, transparent 42%, var(--lazo) 42% 58%, transparent 58%),
+			var(--dibujo),
+			var(--c1);
+	}
+	.rg-caja-tapa {
+		z-index: 1;
+		left: 0;
+		right: 0;
+		top: 0.55rem;
+		height: 0.95rem;
+		background:
+			linear-gradient(90deg, transparent 42%, var(--lazo) 42% 58%, transparent 58%),
+			var(--dibujo),
+			var(--c2);
+		transition:
+			transform 0.6s cubic-bezier(0.3, 1.2, 0.5, 1),
+			opacity 0.6s;
+	}
+	/* El lazo: dos lazadas encima de la tapa */
+	.rg-caja-tapa::before {
+		content: '';
+		position: absolute;
+		left: 50%;
+		top: -0.75rem;
+		width: 1.9rem;
+		height: 0.85rem;
+		translate: -50% 0;
+		background:
+			radial-gradient(ellipse 45% 50% at 27% 55%, var(--lazo) 0 92%, transparent 100%),
+			radial-gradient(ellipse 45% 50% at 73% 55%, var(--lazo) 0 92%, transparent 100%);
+		filter: drop-shadow(0 0 0.6px #1d1d1f) drop-shadow(0 0 0.6px #1d1d1f);
+	}
+
+	/* ── Abrirlos ── */
+	.rg-recibidos {
+		margin-top: 1rem;
+		display: grid;
+		gap: 0.75rem;
+	}
+	.rg-recibido {
+		border-radius: 0.9rem;
+		background: #fff;
+		padding: 0.8rem;
+		box-shadow: 0 3px 10px rgb(19 35 90 / 0.14);
+	}
+	.rg-recibido-boton {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		width: 100%;
+		text-align: left;
+	}
+	.rg-recibido-boton .rg-caja {
+		flex-shrink: 0;
+	}
+	.rg-recibido:not(.abierto) .rg-caja {
+		animation: rg-tiembla 1.8s ease-in-out infinite;
+	}
+	.rg-recibido-pista {
+		font-weight: 900;
+		color: #13235a;
+	}
+	.rg-recibido.abierto .rg-caja-tapa {
+		transform: translate(1.2rem, -1.6rem) rotate(28deg);
+		opacity: 0;
+	}
+	/* Un carbón abierto: dentro de la caja, el pedrusco */
+	.rg-recibido.carbon.abierto .rg-caja-cuerpo::after {
+		content: '🪨';
+		position: absolute;
+		left: 50%;
+		top: -1.1rem;
+		translate: -50% 0;
+		font-size: 1.6rem;
+		animation: rg-sale 0.5s 0.15s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+	}
+	.rg-carta.carbon {
+		border-left-color: #2b2b2e;
+		background: #ececee;
+	}
+	.rg-carta-enrique {
+		display: flex;
+		align-items: center;
+		gap: 0.7rem;
+	}
+	.rg-carta-enrique img {
+		flex-shrink: 0;
+		width: 5.5rem;
+		height: auto;
+	}
+	.rg-carta-carbon {
+		margin-bottom: 0.3rem;
+		font-size: 0.78rem;
+		font-weight: 900;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+		color: #2b2b2e;
+	}
+	.rg-piedra {
+		position: fixed;
+		z-index: 70;
+		font-size: 1.1rem;
+		pointer-events: none;
+		animation: rg-piedra 1.1s cubic-bezier(0.4, 0, 0.9, 0.6) forwards;
+	}
+	@keyframes rg-piedra {
+		to {
+			transform: translate(var(--dx), calc(var(--dy) + 160px)) rotate(var(--giro));
+			opacity: 0;
+		}
+	}
+	.rg-recibido.escondido {
+		background: repeating-linear-gradient(-45deg, #fff, #fff 10px, #f6f1e4 10px, #f6f1e4 20px);
+		box-shadow: inset 0 0 0 2px rgb(19 35 90 / 0.15);
+	}
+	.rg-escondido-icono {
+		display: grid;
+		flex-shrink: 0;
+		place-items: center;
+		width: 4rem;
+		height: 3.6rem;
+		font-size: 2rem;
+	}
+	.rg-carta {
+		margin-top: 0.7rem;
+		border-left: 4px solid #f6d36b;
+		border-radius: 0.4rem;
+		background: #fffaf0;
+		padding: 0.6rem 0.75rem;
+		animation: rg-sale 0.5s 0.2s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+	}
+	.rg-carta-mensaje {
+		white-space: pre-line;
+		overflow-wrap: anywhere;
+		font-size: 0.98rem;
+		line-height: 1.45;
+	}
+	.rg-carta-de {
+		margin-top: 0.45rem;
+		font-size: 0.82rem;
+		font-weight: 800;
+		color: #13235a;
+	}
+	.rg-carbon {
+		margin-top: 1rem;
+		text-align: center;
+	}
+	.rg-carbon-piedra {
+		display: block;
+		font-size: 3.5rem;
+	}
+	.rg-diste {
+		margin-top: 1rem;
+		font-size: 0.85rem;
+		color: #4b4b52;
+	}
+	.rg-confeti {
+		position: fixed;
+		z-index: 70;
+		width: 0.45rem;
+		height: 0.7rem;
+		border-radius: 1px;
+		pointer-events: none;
+		animation: rg-confeti 1.1s cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
+	}
+	@keyframes rg-tiembla {
+		0%,
+		70%,
+		100% {
+			transform: none;
+		}
+		75% {
+			transform: rotate(-7deg);
+		}
+		80% {
+			transform: rotate(6deg);
+		}
+		85% {
+			transform: rotate(-4deg);
+		}
+		90% {
+			transform: rotate(2deg);
+		}
+	}
+	@keyframes rg-sale {
+		from {
+			opacity: 0;
+			transform: translateY(-0.6rem) scale(0.96);
+		}
+	}
+	@keyframes rg-confeti {
+		to {
+			transform: translate(var(--dx), calc(var(--dy) + 80px)) rotate(var(--giro));
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.rg-aviso-icono,
+		.rg-recibido:not(.abierto) .rg-caja,
+		.rg-carta {
+			animation: none;
+		}
+		.rg-caja-tapa {
+			transition: none;
+		}
+	}
+</style>
+
+<script>
+	import { abrirRegalo, dondeEsta, ENVOLTORIOS, fase, MAX_LETRAS, MAXIMO, mensajeError, misRegalos, quitarRegalo, regalar, seVe, type Enviado, type MisRegalos, type Persona } from './regalos';
+	import { leerSesion } from '../registro/sesion';
+
+	const dialogo = document.querySelector<HTMLDialogElement>('[data-regalos]')!;
+	const $ = <T extends HTMLElement = HTMLElement>(sel: string) => dialogo.querySelector<T>(sel)!;
+	const reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const ruta = location.pathname.replace(/\/$/, '') || '/';
+
+	function el<K extends keyof HTMLElementTagNameMap>(tag: K, clase = '', texto?: string) {
+		const e = document.createElement(tag);
+		if (clase) e.className = clase;
+		if (texto !== undefined) e.textContent = texto;
+		return e;
+	}
+	const nombre = (p: Persona) => (p.apodo && p.apodo !== p.nombre ? `${p.nombre} (${p.apodo})` : p.nombre);
+	/** Una caja de regalo con su envoltorio */
+	function caja(envoltorio: number) {
+		const c = el('span', 'rg-caja');
+		c.dataset.envoltorio = String(envoltorio);
+		c.setAttribute('aria-hidden', 'true');
+		c.append(el('span', 'rg-caja-tapa'), el('span', 'rg-caja-cuerpo'));
+		return c;
+	}
+	/** La cara de un invitado: su foto o su inicial */
+	function cara(c: { apodo: string | null; nombre: string; foto?: string | null }) {
+		const s = el('span', 'rg-cara');
+		if (c.foto) s.append(Object.assign(document.createElement('img'), { src: c.foto, alt: '', loading: 'lazy' }));
+		else s.textContent = (c.apodo || c.nombre).trim().charAt(0).toUpperCase();
+		return s;
+	}
+	function confeti(desde: Element) {
+		if (reducido()) return;
+		const r = desde.getBoundingClientRect();
+		const colores = ['#f6d36b', '#e2293b', '#2e8b57', '#2b4fb3', '#ff8fc7'];
+		for (let i = 0; i < 24; i++) {
+			const c = el('span', 'rg-confeti');
+			const angulo = -Math.PI / 2 + (Math.random() - 0.5) * 2.6;
+			const lejos = 50 + Math.random() * 100;
+			c.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 3}px;background:${colores[i % colores.length]};--dx:${Math.cos(angulo) * lejos}px;--dy:${Math.sin(angulo) * lejos}px;--giro:${Math.round(Math.random() * 720 - 360)}deg`;
+			c.addEventListener('animationend', () => c.remove());
+			document.body.append(c);
+		}
+	}
+
+	/** Al abrir un carbón: caen pedruscos en vez de confeti */
+	function piedras(desde: Element) {
+		if (reducido()) return;
+		const r = desde.getBoundingClientRect();
+		for (let i = 0; i < 10; i++) {
+			const c = el('span', 'rg-piedra', '🪨');
+			const angulo = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
+			const lejos = 30 + Math.random() * 70;
+			c.style.cssText = `left:${r.left + r.width / 2 - 8}px;top:${r.top + r.height / 3}px;--dx:${Math.cos(angulo) * lejos}px;--dy:${Math.sin(angulo) * lejos}px;--giro:${Math.round(Math.random() * 360 - 180)}deg`;
+			c.addEventListener('animationend', () => c.remove());
+			document.body.append(c);
+		}
+	}
+
+	let datos: MisRegalos | null = null;
+	/** Lo que pone en un regalo que aún tiene Enrique escondido (sin decir dónde) */
+	const ESCONDIDO = ['Lo tiene Enrique escondido… en algún sitio', 'Enrique no suelta prenda', 'Ni idea de dónde está. Cosas de la rana', 'Escondido. Busca bien'];
+
+	// ── El aviso de arriba ──
+	let aviso: HTMLElement | null = null;
+	function pintarAviso() {
+		const main = document.querySelector('main');
+		if (!main || !datos || ruta !== '/') return;
+		aviso ??= el('section', 'rg-aviso');
+		aviso.setAttribute('aria-label', 'Regalos de Reyes');
+		const enviar = datos.fase === 'enviar';
+		const sinAbrir = datos.recibidos?.filter((r) => !r.abierto).length ?? 0;
+		const recibidos = datos.recibidos?.length ?? 0;
+		const escondidos = datos.recibidos?.filter((_, i, todos) => dondeEsta(i, todos)).length ?? 0;
+		const titulo = enviar ? 'Regalos de Reyes' : '¡Los Reyes han pasado!';
+		const texto = enviar
+			? datos.sin_limite
+				? `Deja todos los regalos (o carbón) que quieras: a una persona, a varias o a todos a la vez. Se abren el 6 de enero a las 8 de la mañana.${datos.cuantos_recibidos ? ` Y a ti ya te ${datos.cuantos_recibidos === 1 ? 'han dejado 1' : `han dejado ${datos.cuantos_recibidos}`} 👀` : ''}`
+				: datos.quedan
+				? `Deja ${datos.quedan === MAXIMO ? 'hasta 3 regalos' : `${datos.quedan} ${datos.quedan === 1 ? 'regalo más' : 'regalos más'}`} a otros invitados. Se abren el 6 de enero a las 8 de la mañana.${datos.cuantos_recibidos ? ` Y a ti ya te ${datos.cuantos_recibidos === 1 ? 'han dejado 1' : `han dejado ${datos.cuantos_recibidos}`} 👀` : ''}`
+				: `Ya has dejado tus 3 regalos.${datos.cuantos_recibidos ? ` Y a ti te ${datos.cuantos_recibidos === 1 ? 'espera 1' : `esperan ${datos.cuantos_recibidos}`} el día 6 a las 8 👀` : ' A ver qué te traen a ti el día 6.'}`
+			: recibidos
+				? escondidos
+					? `Te han dejado ${recibidos === 1 ? 'un regalo' : `${recibidos} regalos`}, y Enrique, de paje, los ha escondido por la web. Te ${escondidos === 1 ? 'queda 1' : `quedan ${escondidos}`} por encontrar: encuéntralos todos y los Reyes te dejan su carta. 🔍`
+					: sinAbrir
+					? `Te han dejado ${recibidos === 1 ? 'un regalo' : `${recibidos} regalos`}. ${sinAbrir === recibidos ? '¡Ábrelos!' : `Te ${sinAbrir === 1 ? 'queda 1' : `quedan ${sinAbrir}`} por abrir.`}`
+					: `Ya has abierto tus ${recibidos === 1 ? 'regalo' : `${recibidos} regalos`}. Puedes volver a leerlos.`
+				: 'Mira a ver qué te han dejado…';
+		const fila = el('div', 'rg-aviso-fila');
+		const textos = el('div');
+		textos.append(el('p', 'rg-aviso-titulo', titulo), el('p', 'rg-aviso-texto', texto));
+		fila.append(el('span', 'rg-aviso-icono', enviar ? '🎁' : '👑'), textos);
+		const boton = el('button', 'rg-aviso-boton', enviar ? (datos.sin_limite || datos.quedan ? 'Hacer un regalo 🎁' : 'Ver mis regalos') : recibidos ? (escondidos ? '¿Dónde están? 🔍' : 'Abrir mis regalos 🎁') : 'Mirar');
+		boton.type = 'button';
+		boton.addEventListener('click', () => abrir());
+		aviso.replaceChildren(fila, boton);
+		aviso.querySelector('.rg-aviso-icono')!.setAttribute('aria-hidden', 'true');
+		if (!aviso.isConnected) main.prepend(aviso);
+	}
+
+	// ── Dejar regalos ──
+	let gente: { id: string; nombre: string; apodo: string | null; foto: string | null }[] | null = null;
+	type Gente = Persona & { id: string; foto?: string | null };
+	let elegido: Gente | null = null;
+	/** Cumpleañero: a varios a la vez */
+	const elegidos = new Map<string, Gente>();
+	const varios = () => !!datos?.sin_limite;
+	const form = $<HTMLFormElement>('[data-rg-form]');
+	const filtro = $<HTMLInputElement>('[data-rg-filtro]');
+	const mensaje = $<HTMLTextAreaElement>('[data-rg-mensaje]');
+	const error = $('[data-rg-error]');
+
+	async function cargarGente() {
+		if (gente) return;
+		const { obtenerAlbum } = await import('./datos');
+		const yo = leerSesion()?.id;
+		gente = (await obtenerAlbum()).cromos
+			.filter((c) => c.id !== yo)
+			.map((c) => ({ id: c.id, nombre: c.nombre, apodo: c.apodo || null, foto: c.foto }))
+			.sort((a, b) => (a.apodo || a.nombre).localeCompare(b.apodo || b.nombre, 'es'));
+	}
+	const sinAcentos = (t: string) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+	function pintarGente() {
+		const lista = $('[data-rg-gente]');
+		if (!gente) {
+			lista.replaceChildren(el('li', 'rg-gente-nada', 'Cargando…'));
+			return;
+		}
+		const q = sinAcentos(filtro.value.trim());
+		const ya = new Set(varios() ? [] : datos?.enviados.map((e) => e.para.id));
+		$('[data-rg-varios]').hidden = !varios();
+		if (varios()) {
+			$('[data-rg-cuantos]').textContent = elegidos.size
+				? elegidos.size === gente.length
+					? `Todos elegidos (${gente.length})`
+					: `${elegidos.size} ${elegidos.size === 1 ? 'elegido' : 'elegidos'}`
+				: 'Elige a uno o a varios';
+			$('[data-rg-todos]').textContent = elegidos.size === gente.length ? 'Ninguno' : 'Todos';
+		}
+		const salen = gente.filter((p) => !q || sinAcentos(`${p.nombre} ${p.apodo ?? ''}`).includes(q));
+		lista.replaceChildren(
+			...(salen.length
+				? salen.map((p) => {
+						const li = el('li');
+						const b = el('button');
+						b.type = 'button';
+						b.append(cara(p), el('span', '', `${nombre(p)}${ya.has(p.id) ? ' · ya le has regalado' : ''}`));
+						b.disabled = ya.has(p.id);
+						if (varios()) {
+							b.setAttribute('aria-pressed', String(elegidos.has(p.id)));
+							b.append(el('span', 'rg-marca', elegidos.has(p.id) ? '✓' : ''));
+							b.addEventListener('click', () => {
+								if (elegidos.has(p.id)) elegidos.delete(p.id);
+								else elegidos.set(p.id, p);
+								pintarGente();
+								pintarBoton();
+							});
+						} else b.addEventListener('click', () => elegir(p));
+						li.append(b);
+						return li;
+					})
+				: [el('li', 'rg-gente-nada', 'No sale nadie con ese nombre.')]),
+		);
+	}
+	$('[data-rg-todos]').addEventListener('click', () => {
+		if (!gente) return;
+		if (elegidos.size === gente.length) elegidos.clear();
+		else for (const p of gente) elegidos.set(p.id, p);
+		pintarGente();
+		pintarBoton();
+	});
+	const esCarbon = () => form.querySelector<HTMLInputElement>('input[name="tipo"]:checked')?.value === 'carbon';
+	/** El botón de dejar: regalo o carbón, a cuántos y cuántos le quedan */
+	function pintarBoton() {
+		if (!datos) return;
+		const que = esCarbon() ? 'el carbón 🪨' : 'el regalo 🎁';
+		const n = elegidos.size;
+		$('[data-rg-dejar]').textContent = varios()
+			? n > 1
+				? `Dejar ${que} a ${gente && n === gente.length ? 'todos' : n}`
+				: `Dejar ${que}`
+			: `Dejar ${que} (te ${datos.quedan === 1 ? 'queda 1' : `quedan ${datos.quedan}`})`;
+		$('[data-rg-aviso-carbon]').hidden = !esCarbon();
+	}
+	form.addEventListener('change', (ev) => {
+		if ((ev.target as HTMLInputElement).name === 'tipo') pintarBoton();
+	});
+	function elegir(p: Gente | null) {
+		elegido = p;
+		$('[data-rg-elegido]').hidden = !p;
+		$('[data-rg-buscar]').hidden = !!p;
+		if (p) $('[data-rg-elegido-nombre]').replaceChildren(cara(p), el('span', '', nombre(p)));
+		else {
+			filtro.value = '';
+			pintarGente();
+		}
+	}
+	$('[data-rg-cambiar]').addEventListener('click', () => {
+		elegir(null);
+		filtro.focus();
+	});
+	filtro.addEventListener('input', pintarGente);
+	mensaje.addEventListener('input', () => ($('[data-rg-letras]').textContent = String(mensaje.value.length)));
+
+	/** A quién va un envío: una persona, unas cuantas o todos */
+	function paraQuien(grupo: Enviado[]) {
+		if (grupo.length === 1) return nombre(grupo[0].para);
+		if (gente && grupo.length >= gente.length) return `todos (${grupo.length})`;
+		const nombres = grupo.map((g) => g.para.apodo || g.para.nombre);
+		return grupo.length <= 3 ? `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}` : `${nombres.slice(0, 2).join(', ')} y ${grupo.length - 2} más`;
+	}
+	function pintarEnviados() {
+		if (!datos) return;
+		// Lo que un cumpleañero dejó a la vez a varios va junto (mismo mensaje y misma hora)
+		const grupos: Enviado[][] = [];
+		for (const e of datos.enviados) {
+			const ultimo = grupos.at(-1)?.[0];
+			if (ultimo && ultimo.creado === e.creado && ultimo.mensaje === e.mensaje) grupos.at(-1)!.push(e);
+			else grupos.push([e]);
+		}
+		$('[data-rg-enviados]').replaceChildren(
+			...grupos.map((grupo) => {
+				const e = grupo[0];
+				const para = paraQuien(grupo);
+				const que = e.carbon ? 'el carbón' : 'el regalo';
+				const li = el('li', 'rg-enviado');
+				const texto = el('p', 'rg-enviado-texto');
+				const cabeza = el('b', '', `Para ${para}${e.anonimo ? ' · 🤫 anónimo' : ''}`);
+				if (e.carbon) cabeza.append(el('span', 'rg-etiqueta-carbon', '🪨 carbón'));
+				texto.append(cabeza, el('span', '', e.mensaje));
+				const quitar = el('button', 'rg-quitar', 'Quitar');
+				quitar.type = 'button';
+				quitar.setAttribute('aria-label', `Quitar ${que} para ${para}`);
+				quitar.addEventListener('click', async () => {
+					if (!confirm(`¿Quitar ${que} para ${para}?`)) return;
+					quitar.disabled = true;
+					try {
+						await quitarRegalo(grupo.map((g) => g.id));
+						await recargar();
+					} catch (err) {
+						alert(mensajeError(err));
+						quitar.disabled = false;
+					}
+				});
+				li.append(caja(e.envoltorio), texto, quitar);
+				return li;
+			}),
+		);
+		const lleno = !datos.sin_limite && (datos.quedan ?? 0) <= 0;
+		form.hidden = lleno;
+		$('[data-rg-lleno]').hidden = !lleno;
+		$('[data-rg-intro]').hidden = datos.sin_limite;
+		$('[data-rg-intro-cumple]').hidden = !datos.sin_limite;
+		pintarBoton();
+		const esperan = $('[data-rg-esperan]');
+		esperan.hidden = !datos.cuantos_recibidos;
+		esperan.textContent = `👀 A ti ya te ${datos.cuantos_recibidos === 1 ? 'han dejado un regalo' : `han dejado ${datos.cuantos_recibidos} regalos`}. Se abren el 6 a las 8 de la mañana.`;
+	}
+
+	form.addEventListener('submit', async (ev) => {
+		ev.preventDefault();
+		error.hidden = true;
+		const fallo = (t: string) => {
+			error.textContent = t;
+			error.hidden = false;
+		};
+		const para = varios() ? [...elegidos.values()] : elegido ? [elegido] : [];
+		if (!para.length) return fallo('Elige a quién se lo dejas.');
+		if (!mensaje.value.trim()) return fallo('Escríbele un mensaje.');
+		if (mensaje.value.trim().length > MAX_LETRAS) return fallo(`Como mucho ${MAX_LETRAS} letras.`);
+		const envoltorio = Number(form.querySelector<HTMLInputElement>('input[name="envoltorio"]:checked')?.value ?? 1);
+		const boton = $<HTMLButtonElement>('[data-rg-dejar]');
+		boton.disabled = true;
+		try {
+			const carbon = esCarbon();
+			const pegatina = await regalar(para, envoltorio, mensaje.value, $<HTMLInputElement>('[data-rg-anonimo]').checked, carbon);
+			(carbon ? piedras : confeti)(boton);
+			mensaje.value = '';
+			$('[data-rg-letras]').textContent = '0';
+			$<HTMLInputElement>('[data-rg-anonimo]').checked = false;
+			form.querySelector<HTMLInputElement>('input[name="tipo"][value="regalo"]')!.checked = true;
+			elegidos.clear();
+			elegir(null);
+			await recargar();
+			if (pegatina) {
+				const { mostrarPegatinaNueva } = await import('./cartaNueva');
+				await mostrarPegatinaNueva('rey-mago', { enAlbum: ruta === '/participantes' });
+			}
+		} catch (err) {
+			fallo(mensajeError(err));
+		} finally {
+			boton.disabled = false;
+		}
+	});
+
+	// ── Abrirlos (desde el 6) ──
+	function pintarRecibidos() {
+		if (!datos) return;
+		const recibidos = datos.recibidos ?? [];
+		const escondidos = recibidos.filter((_, i) => dondeEsta(i, recibidos)).length;
+		$('[data-rg-abrir-texto]').textContent = recibidos.length
+			? `Te han dejado ${recibidos.length === 1 ? 'un regalo' : `${recibidos.length} regalos`}. ${
+					escondidos
+						? `Enrique ${escondidos === recibidos.length ? 'los tiene escondidos' : `tiene ${escondidos === 1 ? 'uno escondido' : `${escondidos} escondidos`}`} por la web: mira bien en cada página y, cuando lo veas, tócalo. Los que encuentres, se abren aquí.`
+						: 'Tócalos para abrirlos.'
+				}`
+			: '';
+		$('[data-rg-carbon]').hidden = recibidos.length > 0;
+		$('[data-rg-recibidos]').replaceChildren(
+			...recibidos.map((r, i) => {
+				// Escondido (el día de Reyes lo tiene Enrique en algún sitio de la web): sin decir dónde
+				if (dondeEsta(i, recibidos)) {
+					const li = el('li', 'rg-recibido escondido');
+					const fila = el('div', 'rg-recibido-boton');
+					fila.append(el('span', 'rg-escondido-icono', '🔍'), el('span', 'rg-recibido-pista', ESCONDIDO[i % ESCONDIDO.length]));
+					li.append(fila);
+					return li;
+				}
+				const li = el('li', `rg-recibido${r.abierto ? ' abierto' : ''}${r.abierto && r.carbon ? ' carbon' : ''}`);
+				const de = r.de ? `De ${nombre(r.de)}` : 'De un paje-ro 🤫';
+				const pista = () => (r.carbon ? `🪨 Carbón · ${de.charAt(0).toLowerCase()}${de.slice(1)}` : de);
+				const boton = el('button', 'rg-recibido-boton');
+				boton.type = 'button';
+				boton.append(caja(r.envoltorio), el('span', 'rg-recibido-pista', r.abierto ? pista() : 'Toca para abrirlo'));
+				boton.setAttribute('aria-label', r.abierto ? 'Regalo abierto' : `Abrir el regalo (${ENVOLTORIOS[r.envoltorio] ?? 'envuelto'})`);
+				const carta = () => {
+					const c = el('div', `rg-carta${r.carbon ? ' carbon' : ''}`);
+					if (r.carbon) c.append(el('p', 'rg-carta-carbon', r.enrique ? '🪨 El carbón de Enrique' : '🪨 Te han dejado carbón'));
+					const textos = el('div');
+					textos.append(el('p', 'rg-carta-mensaje', r.mensaje), el('p', 'rg-carta-de', r.enrique ? '— Enrique, paje real (empapado) 🐸' : r.de ? `— ${nombre(r.de)}` : '— Un paje-ro 🤫'));
+					if (r.enrique) {
+						// Él, empapado
+						const fila = el('div', 'rg-carta-enrique');
+						fila.append(Object.assign(document.createElement('img'), { src: dialogo.dataset.enriqueSrc!, alt: 'Enrique, la rana, de paje real y empapado', loading: 'lazy' }), textos);
+						c.append(fila);
+					} else c.append(textos);
+					return c;
+				};
+				if (r.abierto) li.append(boton, carta());
+				else {
+					li.append(boton);
+					boton.addEventListener('click', async () => {
+						if (r.abierto) return;
+						r.abierto = true;
+						li.classList.add('abierto');
+						li.classList.toggle('carbon', r.carbon);
+						boton.querySelector('.rg-recibido-pista')!.textContent = pista();
+						boton.setAttribute('aria-label', r.carbon ? 'Carbón abierto' : 'Regalo abierto');
+						(r.carbon ? piedras : confeti)(boton.querySelector('.rg-caja')!);
+						navigator.vibrate?.(r.carbon ? [120] : [30, 50, 30]);
+						li.append(carta());
+						abrirRegalo(r.id)
+							.then(async (pegatina) => {
+								if (!pegatina) return;
+								await new Promise((ok) => setTimeout(ok, 1800));
+								const { mostrarPegatinaNueva } = await import('./cartaNueva');
+								await mostrarPegatinaNueva('carbon-enrique', { enAlbum: ruta === '/participantes' });
+							})
+							.catch(() => {});
+						pintarAviso();
+						// Para la carta «Reyes» (Reyes.astro): cuántos le quedan por abrir
+						window.dispatchEvent(new CustomEvent('trio:regalo-abierto', { detail: { quedan: recibidos.filter((x) => !x.abierto).length } }));
+					});
+				}
+				return li;
+			}),
+		);
+		const diste = $('[data-rg-diste]');
+		diste.hidden = !datos.enviados.length;
+		const nombres = [...new Set(datos.enviados.map((e) => nombre(e.para)))];
+		diste.textContent = nombres.length > 6 ? `Tú dejaste regalos a ${nombres.length} personas. 👑` : `Tú dejaste regalos a: ${nombres.join(', ')}.`;
+	}
+
+	async function recargar() {
+		datos = await misRegalos();
+		pintarAviso();
+		if (datos.fase === 'enviar') {
+			pintarEnviados();
+			pintarGente();
+		} else if (datos.fase === 'abrir') pintarRecibidos();
+	}
+
+	async function abrir() {
+		if (!datos) return;
+		const enviar = datos.fase === 'enviar';
+		$('[data-rg-titulo]').textContent = enviar ? 'Regalos de Reyes' : 'Tus regalos de Reyes';
+		$('[data-rg-enviar]').hidden = !enviar;
+		$('[data-rg-abrir]').hidden = enviar;
+		if (!dialogo.open) dialogo.showModal();
+		if (enviar) {
+			pintarGente();
+			await cargarGente().catch(() => {});
+			pintarGente();
+		}
+	}
+	// La llegada de los Reyes (Reyes.astro) acaba aquí: «Abrir mis regalos»
+	window.addEventListener('trio:abrir-regalos', () => {
+		if (datos) void abrir();
+		else if (seVe() && leerSesion()) void recargar().then(abrir, () => {});
+	});
+	// Si cambia lo escondido (ha encontrado a Enrique), se vuelve a pintar
+	window.addEventListener('trio:regalos-repintar', () => {
+		if (datos?.fase === 'abrir') {
+			pintarRecibidos();
+			pintarAviso();
+		}
+	});
+	$('[data-rg-cerrar]').addEventListener('click', () => dialogo.close());
+	dialogo.addEventListener('click', (ev) => ev.target === dialogo && dialogo.close());
+
+	if (seVe() && leerSesion()) {
+		recargar()
+			.then(() => {
+				// El día de Reyes, la primera vez que entra y tiene regalos sin abrir, se le abren solos
+				const clave = `trio-reyes-vistos:${leerSesion()?.id ?? 'demo'}`;
+				if (fase() !== 'abrir' || !datos?.recibidos?.some((r) => !r.abierto)) return;
+				try {
+					if (localStorage.getItem(clave)) return;
+					localStorage.setItem(clave, '1');
+				} catch {
+					return;
+				}
+				setTimeout(() => {
+					// (si los tiene escondidos, no: hay que buscarlos)
+					const todos = datos?.recibidos ?? [];
+					if (!todos.some((r, i) => !r.abierto && !dondeEsta(i, todos))) return;
+					if (!document.querySelector('dialog[open]')) void abrir();
+				}, 1500);
+			})
+			.catch(() => {});
+	}
+</script>

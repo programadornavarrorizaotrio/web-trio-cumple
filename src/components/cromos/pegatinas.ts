@@ -7,7 +7,7 @@ import type { Cromo } from './tipos';
 import { REGALOS_RANGO, pegatinaDeRango } from './regalosRango';
 import './pegatinas.css';
 
-export type PegatinaId = 'buho' | 'rayado' | 'arruinado' | 'diablillo' | 'pesado' | 'fisgon' | 'nostalgico' | 'minion' | 'primera-sangre' | 'pentakill' | 'tryhard' | 'toca-cesped' | 'paparazzi' | 'claude' | 'buzon' | 'nuevo-look' | 'six-seven' | 'racha' | 'cuenta-exacta' | 'coreografia' | 'enganchado' | 'pareja-diseno' | 'inocente' | 'doce-moscas' | 'semana-grande';
+export type PegatinaId = 'buho' | 'rayado' | 'arruinado' | 'diablillo' | 'pesado' | 'fisgon' | 'nostalgico' | 'minion' | 'primera-sangre' | 'pentakill' | 'tryhard' | 'toca-cesped' | 'paparazzi' | 'claude' | 'buzon' | 'nuevo-look' | 'six-seven' | 'racha' | 'cuenta-exacta' | 'coreografia' | 'enganchado' | 'pareja-diseno' | 'inocente' | 'doce-moscas' | 'semana-grande' | 'rey-mago' | 'carbon-enrique';
 /** Los tres sitios de la carta, en orden; null: vacío */
 export type Huecos = (PegatinaId | null)[];
 
@@ -37,6 +37,8 @@ export const PEGATINAS: Record<PegatinaId, { titulo: string; logro: string }> = 
 	inocente: { titulo: 'Inocente', logro: 'Por caer en las ocho inocentadas del día de los Inocentes. Llevas el monigote pegado en la espalda.' },
 	'doce-moscas': { titulo: 'Mosca fiestera', logro: 'Por encontrar las 12 moscas de Año Nuevo. Esta se ha librado de Enrique y se ha ido de fiesta.' },
 	'semana-grande': { titulo: 'Semana grande', logro: 'Por entrar en la web los 7 primeros días del año, sin faltar ni uno. 7 de 7.' },
+	'rey-mago': { titulo: 'Rey Mago', logro: 'Por dejarle un regalo de Reyes a otro invitado. Sin camello, pero con detalle.' },
+	'carbon-enrique': { titulo: 'Carbón de Enrique', logro: 'Por tirar a Enrique del nenúfar cuando iba de paje real. Te dejó carbón. Mojado. 🪨🐸' },
 };
 
 /** Una casilla de la colección: o la tiene, o es un secreto sin descubrir (se ve el dibujo, de pista), o (con `rango`) se gana en ese rango */

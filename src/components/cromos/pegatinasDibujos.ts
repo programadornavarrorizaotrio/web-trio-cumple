@@ -158,6 +158,30 @@ export const DIBUJOS: Record<PegatinaId, string> = {
 		<text x="50" y="34.500" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="10" letter-spacing="1.5" fill="#fff">ENE</text>
 		<rect x="26" y="44" width="10" height="10" rx="2" fill="#ffd23f" stroke="${NEGRO}" stroke-width="1.6"/><path d="M28.3 49.2l2.3 2.4 3.4-4.6" fill="none" stroke="${NEGRO}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="39" y="44" width="10" height="10" rx="2" fill="#ffd23f" stroke="${NEGRO}" stroke-width="1.6"/><path d="M41.3 49.2l2.3 2.4 3.4-4.6" fill="none" stroke="${NEGRO}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="52" y="44" width="10" height="10" rx="2" fill="#ffd23f" stroke="${NEGRO}" stroke-width="1.6"/><path d="M54.3 49.2l2.3 2.4 3.4-4.6" fill="none" stroke="${NEGRO}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="65" y="44" width="10" height="10" rx="2" fill="#ffd23f" stroke="${NEGRO}" stroke-width="1.6"/><path d="M67.3 49.2l2.3 2.4 3.4-4.6" fill="none" stroke="${NEGRO}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="32.5" y="58" width="10" height="10" rx="2" fill="#ffd23f" stroke="${NEGRO}" stroke-width="1.6"/><path d="M34.8 63.2l2.3 2.4 3.4-4.6" fill="none" stroke="${NEGRO}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="45.5" y="58" width="10" height="10" rx="2" fill="#ffd23f" stroke="${NEGRO}" stroke-width="1.6"/><path d="M47.8 63.2l2.3 2.4 3.4-4.6" fill="none" stroke="${NEGRO}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="58.5" y="58" width="10" height="10" rx="2" fill="#ffd23f" stroke="${NEGRO}" stroke-width="1.6"/><path d="M60.8 63.2l2.3 2.4 3.4-4.6" fill="none" stroke="${NEGRO}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
 		<text x="50" y="76" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="8" fill="${NEGRO}">7 de 7</text>`,
+	// Reyes: un regalo con lazo y, encima, la corona del Rey Mago
+	'rey-mago': `${redonda('#1d4fa8')}
+		<circle cx="22" cy="28" r="1.6" fill="#ffd23f"/><circle cx="80" cy="34" r="1.3" fill="#fff"/><circle cx="76" cy="76" r="1.5" fill="#ffd23f"/><path d="M24 66l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#fff"/>
+		<g stroke="${NEGRO}" stroke-width="2.5" stroke-linejoin="round">
+		<rect x="29" y="54" width="42" height="28" rx="2" fill="#e2293b"/><rect x="26" y="47" width="48" height="10" rx="2" fill="#f04a57"/>
+		<path d="M46 47h8v35h-8z" fill="#ffd23f"/>
+		<path d="M50 47c-6-8-15-8-14-2 1 4 8 4 14 2zM50 47c6-8 15-8 14-2-1 4-8 4-14 2z" fill="#ffd23f"/>
+		<path d="M31 40l-3-20 11 9 11-14 11 14 11-9-3 20z" fill="#ffd23f"/></g>
+		<circle cx="28" cy="19" r="3" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2"/><circle cx="50" cy="14" r="3" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2"/><circle cx="72" cy="19" r="3" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2"/>
+		<circle cx="40" cy="34" r="2.5" fill="#e2293b"/><circle cx="50" cy="33" r="3" fill="#2f8f5b"/><circle cx="60" cy="34" r="2.5" fill="#1f8fff"/>`,
+	// El carbón de Enrique: un pedrusco empapado sobre su nenúfar, con el gorro de paje
+	'carbon-enrique': `${redonda('#1f7fa8')}
+		<path d="M14 40c8-3 14 3 22 0s14-3 22 0 14 3 22 0" fill="none" stroke="#8fd6f5" stroke-width="2.5" stroke-linecap="round"/>
+		<g stroke="${NEGRO}" stroke-width="2.5" stroke-linejoin="round">
+		<path d="M14 72c0-9 16-15 36-15s36 6 36 15-16 13-36 13-36-4-36-13z" fill="#5aa63c"/>
+		<path d="M50 72l14-13" fill="none"/>
+		<path d="M28 70l5-14 13-7 15 2 10 9 2 10-7 7H33z" fill="#2b2b30"/>
+		<path d="M33 48c-1-12 9-18 19-16s15 9 13 16z" fill="#6b2a8c"/>
+		<path d="M31 48h36" fill="none"/></g>
+		<path d="M60 30c6-6 14-4 16 1-5-1-9 0-12 3z" fill="#fff" stroke="${NEGRO}" stroke-width="2"/>
+		<path d="M45 52l3 10 11-6M48 62l-5 13" fill="none" stroke="#4a4a52" stroke-width="2"/>
+		<circle cx="43" cy="66" r="4.5" fill="#fff" stroke="${NEGRO}" stroke-width="2"/><circle cx="57" cy="66" r="4.5" fill="#fff" stroke="${NEGRO}" stroke-width="2"/>
+		<circle cx="44" cy="67" r="1.8" fill="${NEGRO}"/><circle cx="56" cy="67" r="1.8" fill="${NEGRO}"/>
+		<path d="M24 52c-3 4-3 7 0 8s4-4 0-8zM78 50c-3 4-3 7 0 8s4-4 0-8zM70 24c-2 3-2 5 0 6s3-3 0-6z" fill="#8fd6f5" stroke="${NEGRO}" stroke-width="1.5"/>`,
 };
 // ── La medalla del campeón de cada minijuego ──
 // Oro con corona; dentro, el juego. El lienzo es algo más alto (0 -14 100 114) para que quepa la corona.

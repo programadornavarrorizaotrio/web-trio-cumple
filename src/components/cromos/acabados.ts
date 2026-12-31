@@ -2,7 +2,7 @@
 // cada invitado elige la que luce en el álbum. Los estilos, en acabados.css; la base, en …_acabados.sql.
 import { rpcConClave, usaBD } from '../../lib/rpc';
 
-export type AcabadoId = 'dorado' | 'holo' | 'arcoiris' | 'challenger' | 'empapado' | 'n67' | 'fantasma' | 'ahumado' | 'vomitado' | 'registro67' | 'vinilo' | 'dados' | 'flash' | 'ludopata' | 'cotilla' | 'navidad' | 'romantico' | 'n6767' | 'ex' | 'ano-nuevo';
+export type AcabadoId = 'dorado' | 'holo' | 'arcoiris' | 'challenger' | 'empapado' | 'n67' | 'fantasma' | 'ahumado' | 'vomitado' | 'registro67' | 'vinilo' | 'dados' | 'flash' | 'ludopata' | 'cotilla' | 'navidad' | 'romantico' | 'n6767' | 'ex' | 'ano-nuevo' | 'reyes';
 
 export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	dorado: { titulo: 'Dorada', logro: 'Por llegar a Oro en la liga.' },
@@ -25,6 +25,7 @@ export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	n6767: { titulo: '6767', logro: 'Por poner algún 67 en Tuenti cuando entre todos llegasteis a 6.767. Esto ya es historia.' },
 	ex: { titulo: 'EX EX EX EX EX', logro: 'Por creerte que te había tocado la carta EX el día de los Inocentes. 🐟' },
 	'ano-nuevo': { titulo: 'Brindis 20267', logro: 'Por brindar 67 veces con Enrique el día de Año Nuevo. Six seven veces chin-chin: ¿cómo va esa cabeza? 🥂' },
+	reyes: { titulo: 'Reyes', logro: 'Por encontrar a Enrique paje por toda la web y abrir todos tus regalos el día de Reyes (también el carbón). Terciopelo, armiño y corona: regalo de Penchor, Gasjuan y Baltafran. 👑' },
 };
 
 /** Una casilla de la colección: o se sabe cuál es, o es un easter egg sin descubrir */
