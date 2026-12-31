@@ -2,7 +2,7 @@
 // cada invitado elige la que luce en el álbum. Los estilos, en acabados.css; la base, en …_acabados.sql.
 import { rpcConClave, usaBD } from '../../lib/rpc';
 
-export type AcabadoId = 'dorado' | 'holo' | 'arcoiris' | 'challenger' | 'empapado' | 'n67' | 'fantasma' | 'ahumado' | 'vomitado' | 'registro67' | 'vinilo' | 'dados' | 'flash' | 'ludopata' | 'cotilla' | 'navidad' | 'romantico' | 'n6767' | 'ex' | 'la-santa';
+export type AcabadoId = 'dorado' | 'holo' | 'arcoiris' | 'challenger' | 'empapado' | 'n67' | 'fantasma' | 'ahumado' | 'vomitado' | 'registro67' | 'vinilo' | 'dados' | 'flash' | 'ludopata' | 'cotilla' | 'navidad' | 'romantico' | 'n6767' | 'ex' | 'ano-nuevo' | 'reyes' | 'la-santa';
 
 export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	dorado: { titulo: 'Dorada', logro: 'Por llegar a Oro en la liga.' },
@@ -24,6 +24,8 @@ export const ACABADOS: Record<AcabadoId, { titulo: string; logro: string }> = {
 	romantico: { titulo: 'Romántica', logro: 'Por tener dúo en el álbum. Que dure más que la fiesta.' },
 	n6767: { titulo: '6767', logro: 'Por poner algún 67 en Tuenti cuando entre todos llegasteis a 6.767. Esto ya es historia.' },
 	ex: { titulo: 'EX EX EX EX EX', logro: 'Por creerte que te había tocado la carta EX el día de los Inocentes. 🐟' },
+	'ano-nuevo': { titulo: 'Brindis 20267', logro: 'Por brindar 67 veces con Enrique el día de Año Nuevo. Six seven veces chin-chin: ¿cómo va esa cabeza? 🥂' },
+	reyes: { titulo: 'Reyes', logro: 'Por encontrar a Enrique paje por toda la web y abrir todos tus regalos el día de Reyes (también el carbón). Terciopelo, armiño y corona: regalo de Penchor, Gasjuan y Baltafran. 👑' },
 	'la-santa': { titulo: 'La Santa', logro: 'Por subir a La Santa el 7 de enero y hacer arriba una mantellina de 90 o más. Brocado rojo y oro, con resplandor.' },
 };
 
@@ -52,11 +54,11 @@ export function quitarDemo(id: AcabadoId) {
 	const d = leerDemo();
 	guardarDemo({ conseguidos: d.conseguidos.filter((a) => a !== id), vistos: d.vistos.filter((a) => a !== id), puesto: d.puesto === id ? null : d.puesto });
 }
-/** Da un acabado al invitado de ejemplo (sin base de datos). Devuelve si es la primera vez. */
-export function darDemo(id: AcabadoId) {
+/** Da un acabado al invitado de ejemplo (sin base de datos); `visto`, si ya se le ha enseñado. Devuelve si es la primera vez. */
+export function darDemo(id: AcabadoId, visto = false) {
 	const d = leerDemo();
 	if (d.conseguidos.includes(id)) return false;
-	guardarDemo({ ...d, conseguidos: [...d.conseguidos, id] });
+	guardarDemo({ ...d, conseguidos: [...d.conseguidos, id], vistos: visto ? [...d.vistos, id] : d.vistos });
 	return true;
 }
 const RANGO_DEMO: Partial<Record<AcabadoId, [string, number]>> = { dorado: ['Oro', 150], holo: ['Diamante', 470], arcoiris: ['Gran Maestro', 950], challenger: ['Challenger', 2500] };

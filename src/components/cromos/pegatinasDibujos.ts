@@ -136,6 +136,52 @@ export const DIBUJOS: Record<PegatinaId, string> = {
 		<rect x="36" y="12" width="26" height="9" rx="1.5" transform="rotate(-18 49 16)" fill="#fff6b0" fill-opacity="0.85" stroke="#c9b458" stroke-width="1.5"/>
 		<g transform="rotate(-15 76 74)"><path d="M64 74q8-8 18 0q-10 8-18 0z" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2.5" stroke-linejoin="round"/>
 		<path d="M82 74l7-5v10z" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="69" cy="72.5" r="1.4" fill="${NEGRO}"/></g>`,
+	// Año Nuevo: la mosca que se ha librado de Enrique, de fiesta: gorrito, matasuegras y confeti
+	'doce-moscas': `${redonda('#7b3fe4')}
+		<g fill="#ffd23f"><rect x="18" y="30" width="5" height="3" rx="1" transform="rotate(30 20 31)"/><rect x="76" y="62" width="5" height="3" rx="1" transform="rotate(-25 78 63)"/><rect x="24" y="70" width="4" height="3" rx="1" fill="#5fd3ff" transform="rotate(-40 26 71)"/><rect x="78" y="22" width="4" height="3" rx="1" fill="#ff8fc7" transform="rotate(20 80 23)"/></g>
+		<g stroke="${NEGRO}" stroke-width="2" stroke-linejoin="round">
+		<ellipse cx="32" cy="52" rx="17" ry="8.5" transform="rotate(-30 32 52)" fill="#e9f6ff" fill-opacity="0.9"/><ellipse cx="68" cy="52" rx="17" ry="8.5" transform="rotate(30 68 52)" fill="#e9f6ff" fill-opacity="0.9"/>
+		<path d="M41 55l-10 7-3 9M59 55l10 7 3 9M44 62l-7 12M56 62l7 12" fill="none" stroke-width="2.5" stroke-linecap="round"/>
+		<ellipse cx="50" cy="66" rx="12" ry="15" fill="#2f5a52"/><circle cx="50" cy="51" r="10" fill="#22312f"/>
+		<circle cx="50" cy="36" r="11" fill="#2a2a2a"/>
+		<ellipse cx="43.500" cy="34" rx="6" ry="7" fill="#d8283a"/><ellipse cx="56.500" cy="34" rx="6" ry="7" fill="#d8283a"/></g>
+		<path d="M44 70h12M45 76h10" stroke="#1d3833" stroke-width="2.5" stroke-linecap="round"/>
+		<circle cx="41.500" cy="31.500" r="2" fill="#fff"/><circle cx="54.500" cy="31.500" r="2" fill="#fff"/>
+		<g transform="rotate(-14 50 25)" stroke="${NEGRO}" stroke-width="2" stroke-linejoin="round"><path d="M41 27L50 6l9 21z" fill="#ffd23f"/><path d="M44.200 19.500l11.600 0M46.800 13.500h6.400" stroke="#ff5fa2" stroke-width="3"/><circle cx="50" cy="6" r="3.500" fill="#ff5fa2"/></g>
+		<path d="M52 43l15-5 1 4-15 4z" fill="#ff5fa2" stroke="${NEGRO}" stroke-width="1.800" stroke-linejoin="round"/>
+		<path d="M68 40c7-2 10 3 8 7-2 3-6 2-6-1 0-2 3-3 4-1" fill="none" stroke="#ffd23f" stroke-width="3" stroke-linecap="round"/>`,
+	'semana-grande': `${redonda('#2a2350')}
+		<g fill="#f6d36b"><path d="M16 30l1.5 3 3 .5-2.2 2 .6 3-2.9-1.5-2.9 1.5.6-3-2.2-2 3-.5z"/><circle cx="84" cy="70" r="2"/><circle cx="20" cy="74" r="1.5"/><circle cx="82" cy="28" r="1.5"/></g>
+		<g stroke="${NEGRO}" stroke-width="2.2" stroke-linejoin="round"><rect x="20" y="22" width="60" height="56" rx="7" fill="#fffaf0"/>
+		<path d="M20 29a7 7 0 0 1 7-7h46a7 7 0 0 1 7 7v8H20z" fill="#d8283a"/></g>
+		<path d="M32 17v10M68 17v10" stroke="${NEGRO}" stroke-width="3.5" stroke-linecap="round"/>
+		<text x="50" y="34.500" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="10" letter-spacing="1.5" fill="#fff">ENE</text>
+		<rect x="26" y="44" width="10" height="10" rx="2" fill="#ffd23f" stroke="${NEGRO}" stroke-width="1.6"/><path d="M28.3 49.2l2.3 2.4 3.4-4.6" fill="none" stroke="${NEGRO}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="39" y="44" width="10" height="10" rx="2" fill="#ffd23f" stroke="${NEGRO}" stroke-width="1.6"/><path d="M41.3 49.2l2.3 2.4 3.4-4.6" fill="none" stroke="${NEGRO}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="52" y="44" width="10" height="10" rx="2" fill="#ffd23f" stroke="${NEGRO}" stroke-width="1.6"/><path d="M54.3 49.2l2.3 2.4 3.4-4.6" fill="none" stroke="${NEGRO}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="65" y="44" width="10" height="10" rx="2" fill="#ffd23f" stroke="${NEGRO}" stroke-width="1.6"/><path d="M67.3 49.2l2.3 2.4 3.4-4.6" fill="none" stroke="${NEGRO}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="32.5" y="58" width="10" height="10" rx="2" fill="#ffd23f" stroke="${NEGRO}" stroke-width="1.6"/><path d="M34.8 63.2l2.3 2.4 3.4-4.6" fill="none" stroke="${NEGRO}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="45.5" y="58" width="10" height="10" rx="2" fill="#ffd23f" stroke="${NEGRO}" stroke-width="1.6"/><path d="M47.8 63.2l2.3 2.4 3.4-4.6" fill="none" stroke="${NEGRO}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="58.5" y="58" width="10" height="10" rx="2" fill="#ffd23f" stroke="${NEGRO}" stroke-width="1.6"/><path d="M60.8 63.2l2.3 2.4 3.4-4.6" fill="none" stroke="${NEGRO}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+		<text x="50" y="76" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="8" fill="${NEGRO}">7 de 7</text>`,
+	// Reyes: un regalo con lazo y, encima, la corona del Rey Mago
+	'rey-mago': `${redonda('#1d4fa8')}
+		<circle cx="22" cy="28" r="1.6" fill="#ffd23f"/><circle cx="80" cy="34" r="1.3" fill="#fff"/><circle cx="76" cy="76" r="1.5" fill="#ffd23f"/><path d="M24 66l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#fff"/>
+		<g stroke="${NEGRO}" stroke-width="2.5" stroke-linejoin="round">
+		<rect x="29" y="54" width="42" height="28" rx="2" fill="#e2293b"/><rect x="26" y="47" width="48" height="10" rx="2" fill="#f04a57"/>
+		<path d="M46 47h8v35h-8z" fill="#ffd23f"/>
+		<path d="M50 47c-6-8-15-8-14-2 1 4 8 4 14 2zM50 47c6-8 15-8 14-2-1 4-8 4-14 2z" fill="#ffd23f"/>
+		<path d="M31 40l-3-20 11 9 11-14 11 14 11-9-3 20z" fill="#ffd23f"/></g>
+		<circle cx="28" cy="19" r="3" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2"/><circle cx="50" cy="14" r="3" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2"/><circle cx="72" cy="19" r="3" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2"/>
+		<circle cx="40" cy="34" r="2.5" fill="#e2293b"/><circle cx="50" cy="33" r="3" fill="#2f8f5b"/><circle cx="60" cy="34" r="2.5" fill="#1f8fff"/>`,
+	// El carbón de Enrique: un pedrusco empapado sobre su nenúfar, con el gorro de paje
+	'carbon-enrique': `${redonda('#1f7fa8')}
+		<path d="M14 40c8-3 14 3 22 0s14-3 22 0 14 3 22 0" fill="none" stroke="#8fd6f5" stroke-width="2.5" stroke-linecap="round"/>
+		<g stroke="${NEGRO}" stroke-width="2.5" stroke-linejoin="round">
+		<path d="M14 72c0-9 16-15 36-15s36 6 36 15-16 13-36 13-36-4-36-13z" fill="#5aa63c"/>
+		<path d="M50 72l14-13" fill="none"/>
+		<path d="M28 70l5-14 13-7 15 2 10 9 2 10-7 7H33z" fill="#2b2b30"/>
+		<path d="M33 48c-1-12 9-18 19-16s15 9 13 16z" fill="#6b2a8c"/>
+		<path d="M31 48h36" fill="none"/></g>
+		<path d="M60 30c6-6 14-4 16 1-5-1-9 0-12 3z" fill="#fff" stroke="${NEGRO}" stroke-width="2"/>
+		<path d="M45 52l3 10 11-6M48 62l-5 13" fill="none" stroke="#4a4a52" stroke-width="2"/>
+		<circle cx="43" cy="66" r="4.5" fill="#fff" stroke="${NEGRO}" stroke-width="2"/><circle cx="57" cy="66" r="4.5" fill="#fff" stroke="${NEGRO}" stroke-width="2"/>
+		<circle cx="44" cy="67" r="1.8" fill="${NEGRO}"/><circle cx="56" cy="67" r="1.8" fill="${NEGRO}"/>
+		<path d="M24 52c-3 4-3 7 0 8s4-4 0-8zM78 50c-3 4-3 7 0 8s4-4 0-8zM70 24c-2 3-2 5 0 6s3-3 0-6z" fill="#8fd6f5" stroke="${NEGRO}" stroke-width="1.5"/>`,
 	romero: `${redonda('#7cc4ea')}
 		<circle cx="74" cy="28" r="7" fill="#ffe27a"/>
 		<path d="M8 70L32 40l12 12 14-22 34 40v8H8z" fill="#3f8a4f" stroke="${NEGRO}" stroke-width="2" stroke-linejoin="round"/>
@@ -154,6 +200,7 @@ const JUEGOS: Record<MinijuegoId, string> = {
 	'golpea-rana': `<circle cx="50" cy="50" r="32" fill="#f3e2b8"/><path d="M27 70c0-14 6-20 15-20s15 6 15 20z" fill="#5aa63c" stroke="${NEGRO}" stroke-width="2.5"/><circle cx="35" cy="51" r="5" fill="#fff" stroke="${NEGRO}" stroke-width="2"/><circle cx="49" cy="51" r="5" fill="#fff" stroke="${NEGRO}" stroke-width="2"/><circle cx="36" cy="52" r="1.8" fill="${NEGRO}"/><circle cx="48" cy="52" r="1.8" fill="${NEGRO}"/><path d="M58 44l15 17" stroke="${NEGRO}" stroke-width="8" stroke-linecap="round"/><path d="M58 44l15 17" stroke="#b57345" stroke-width="4" stroke-linecap="round"/><rect x="42" y="25" width="26" height="16" rx="3" fill="#e2293b" stroke="${NEGRO}" stroke-width="2.5" transform="rotate(-40 55 33)"/>`,
 	'ruleta-casino': `<circle cx="50" cy="50" r="32" fill="#1f7a45"/><circle cx="50" cy="50" r="25" fill="#e2293b" stroke="${NEGRO}" stroke-width="2.5"/><path d="M50 50L50 25A25 25 0 0 1 67.7 32.300zM50 50L75 50A25 25 0 0 1 67.700 67.700zM50 50L50 75A25 25 0 0 1 32.300 67.700zM50 50L25 50A25 25 0 0 1 32.300 32.300z" fill="${NEGRO}"/><circle cx="50" cy="50" r="10" fill="#ffd23f" stroke="${NEGRO}" stroke-width="2.5"/><circle cx="60" cy="33" r="4" fill="#fff" stroke="${NEGRO}" stroke-width="1.5"/>`,
 	blackjack: `<circle cx="50" cy="50" r="32" fill="#1f7a45"/><rect x="33" y="28" width="34" height="44" rx="4" fill="#fff" stroke="${NEGRO}" stroke-width="2.5"/><path d="M50 35c3 7 13 11 13 19 0 7-8 8-11 3 0 4 1 7 4 9H44c3-2 4-5 4-9-3 5-11 4-11-3 0-8 10-12 13-19z" fill="${NEGRO}"/>`,
+	tragaperras: `<circle cx="50" cy="50" r="32" fill="#8a2a20"/><rect x="26" y="34" width="48" height="32" rx="4" fill="#fff" stroke="${NEGRO}" stroke-width="2.5"/><path d="M42 34v32M58 34v32" stroke="${NEGRO}" stroke-width="2"/><g font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="12" fill="#c0392b" text-anchor="middle"><text x="34" y="54">67</text><text x="50" y="54">67</text><text x="66" y="54">67</text></g>`,
 	'adivina-cromo': `<circle cx="50" cy="50" r="32" fill="#8a5bd6"/><path d="M40 43c0-14 21-14 21 0 0 8-10 8-10 16" fill="none" stroke="${NEGRO}" stroke-width="12" stroke-linecap="round"/><circle cx="51" cy="70" r="6.5" fill="${NEGRO}"/><path d="M40 43c0-14 21-14 21 0 0 8-10 8-10 16" fill="none" stroke="#fff" stroke-width="6.500" stroke-linecap="round"/><circle cx="51" cy="70" r="3.800" fill="#fff"/>`,
 	'conga-catan': `<circle cx="50" cy="50" r="32" fill="#ffb02e"/><path d="M26 61c8 8 12-4 20-2s8 10 18 2" fill="none" stroke="${NEGRO}" stroke-width="3" stroke-linecap="round"/><g stroke="${NEGRO}" stroke-width="2.500"><circle cx="31" cy="55" r="8" fill="#e2293b"/><circle cx="46" cy="51" r="9" fill="#3f7fd0"/><circle cx="64" cy="47" r="12" fill="#5aa63c"/><circle cx="58" cy="37" r="4.500" fill="#fff"/><circle cx="70" cy="37" r="4.500" fill="#fff"/></g><circle cx="59" cy="37" r="1.700" fill="${NEGRO}"/><circle cx="70" cy="37" r="1.700" fill="${NEGRO}"/><path d="M58 50c3 4 9 4 12 0" fill="none" stroke="${NEGRO}" stroke-width="2.500" stroke-linecap="round"/>`,
 	'wordle-trio': `<circle cx="50" cy="50" r="32" fill="#2b2b33"/><g stroke="#fff" stroke-width="1.500"><rect x="28" y="33" width="13" height="13" rx="2" fill="#787c7e"/><rect x="43.500" y="33" width="13" height="13" rx="2" fill="#e0b83a"/><rect x="59" y="33" width="13" height="13" rx="2" fill="#787c7e"/><rect x="28" y="50" width="13" height="13" rx="2" fill="#58a351"/><rect x="43.500" y="50" width="13" height="13" rx="2" fill="#58a351"/><rect x="59" y="50" width="13" height="13" rx="2" fill="#58a351"/></g>`,

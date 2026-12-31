@@ -10,8 +10,12 @@ import OtroDispositivo from '../components/registro/OtroDispositivo.astro';
 import RanaHabla from '../components/rana/RanaHabla.astro';
 import EnriquIA from '../components/enriquia/EnriquIA.astro';
 import Aviso67 from '../components/cromos/Aviso67.astro';
+import Regalos from '../components/cromos/Regalos.astro';
+import Reyes from '../components/cromos/Reyes.astro';
 import Navidad from '../components/cromos/Navidad.astro';
 import Inocentada from '../components/cromos/Inocentada.astro';
+import AnoNuevo from '../components/cromos/AnoNuevo.astro';
+import Marcador from '../components/cromos/Marcador.astro';
 import SantaEulalia from '../components/cromos/SantaEulalia.astro';
 import { CLAVE_SESION, EXIGIR_REGISTRO } from '../components/registro/sesion';
 import { getImage } from 'astro:assets';
@@ -143,10 +147,18 @@ const base = Astro.site ?? Astro.url;
 		{!publica && tema !== 'admin' && <EnriquIA />}
 		<!-- «¡Ya tenemos al registro número 67!»: una vez a cada uno -->
 		{!publica && tema !== 'admin' && <Aviso67 />}
+		<!-- Regalos de Reyes: del 2 al 5 de enero se dejan regalos a otros invitados; el 6 se abren -->
+		{!publica && tema !== 'admin' && <Regalos />}
+		<!-- Día de Reyes: llegan los Reyes del trío (y llevan a los regalos) y en Inicio se corta el roscón -->
+		{!publica && tema !== 'admin' && <Reyes />}
 		<!-- Regalo de Navidad: la carta «Navidad» para todos los que entran el 25 de diciembre -->
 		{!publica && tema !== 'admin' && <Navidad />}
 		<!-- Día de los Inocentes: «te ha tocado la carta EX» el 28 de diciembre (y no) -->
 		{!publica && tema !== 'admin' && <Inocentada />}
+		<!-- Año Nuevo: el 1 de enero, Enrique (que no come uvas: es una rana) se come 12 moscas escondidas por la web -->
+		{!publica && tema !== 'admin' && <AnoNuevo />}
+		<!-- Semana grande: del 31 a las 22:00 al 7 de enero, la primera vez de cada día, qué pasa cada uno de los 7 primeros días -->
+		{!publica && tema !== 'admin' && <Marcador />}
 		<!-- Santa Eulalia: el 7 de enero, la Subida a La Santa (7 km de romería, con Enrique vestido de santa) -->
 		{!publica && tema !== 'admin' && <SantaEulalia />}
 

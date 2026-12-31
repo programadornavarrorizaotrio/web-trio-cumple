@@ -9,6 +9,7 @@ import fiesta from '../../data/fiesta.json';
 import trio from '../../data/trio.json';
 import { EXIGIR_REGISTRO, invitadoActual } from '../registro/sesion';
 import { rpcConClave, usaBD } from '../../lib/rpc';
+import { ABREN } from './apertura';
 
 // ───────────────────────── Equipos ─────────────────────────
 
@@ -61,6 +62,8 @@ export const CONFIG = {
 	/** Tiradas de dados al día: el número que sale decide a qué juego toca jugar */
 	tiradasEntreSemana: 1,
 	tiradasFinDeSemana: 2,
+	/** El día que abre la liga, para que prueben tres juegos. Ese día no sale el diablillo */
+	tiradasEstreno: 3,
 	/** Puntos que quita el diablillo (el 7 de los dados; en la ruleta el 67 es la casilla de la banca) */
 	penalizacionDiablo: 10,
 	/** Casino (ruleta y blackjack): las fichas que se pueden apostar y lo máximo por apuesta inicial */
@@ -114,7 +117,7 @@ export const esVip = (puntos: number) => puntos >= RANGOS.find((r) => r.nombre =
 
 // ───────────────────────── Minijuegos ─────────────────────────
 
-export type MinijuegoId = 'memory-cromos' | 'golpea-rana' | 'ruleta-casino' | 'blackjack' | 'adivina-cromo' | 'conga-catan' | 'wordle-trio' | 'rana-voladora';
+export type MinijuegoId = 'memory-cromos' | 'golpea-rana' | 'ruleta-casino' | 'blackjack' | 'tragaperras' | 'adivina-cromo' | 'conga-catan' | 'wordle-trio' | 'rana-voladora';
 
 export interface Minijuego {
 	id: MinijuegoId;
@@ -142,6 +145,7 @@ export const MINIJUEGOS: Minijuego[] = [
 	{ id: 'golpea-rana', titulo: 'Golpea la rana', descripcion: 'La rana asoma por los agujeros: tócala antes de que se esconda.', maxPuntos: 30, recurso: 'Filtros', numeros: [6], disponible: true },
 	{ id: 'ruleta-casino', titulo: 'Ruleta de casino', descripcion: 'Apuesta LP a un color, un par o un número y gira. Si sale el 67, la banca se lo queda todo.', maxPuntos: 0, recurso: 'Casino', numeros: [], libre: true, disponible: true },
 	{ id: 'blackjack', titulo: 'Blackjack', descripcion: 'Apuesta LP y acércate a 21 sin pasarte, más que la banca.', maxPuntos: 0, recurso: 'Casino', numeros: [], libre: true, disponible: true },
+	{ id: 'tragaperras', titulo: 'Tragaperras', descripcion: 'Tres rodillos: si salen tres iguales, premio. El gordo es el triple 67.', maxPuntos: 0, recurso: 'Casino', numeros: [], libre: true, disponible: true },
 	{ id: 'adivina-cromo', titulo: 'Adivina el cromo', descripcion: 'Una foto muy difuminada que se va aclarando: acierta quién es.', maxPuntos: 30, recurso: 'Tabaco', numeros: [9, 12], disponible: true },
 	{ id: 'conga-catan', titulo: 'La conga de Catan', descripcion: 'Guía a la rana: cada cosa que comes suma a un invitado a la conga. Esquiva al diablillo.', maxPuntos: 30, recurso: 'Cebada', numeros: [2, 5], disponible: true },
 	{ id: 'wordle-trio', titulo: 'Wordle del trío', descripcion: 'Adivina la palabra del día en pocos intentos.', maxPuntos: 30, recurso: 'Cerveza', numeros: [3, 10], servidor: true, disponible: true },
@@ -165,7 +169,7 @@ interface DiaLocal {
 
 interface Local {
 	equipo: EquipoId | null;
-	/** Puntos propios por día (YYYY-MM-DD en Madrid) y minijuego. La clave `diablo` guarda lo que le quitó el 7 y `casino` el neto de la ruleta y el blackjack */
+	/** Puntos propios por día (YYYY-MM-DD en Madrid) y minijuego. La clave `diablo` guarda lo que le quitó el 7 y `casino` el neto del casino */
 	partidas: Record<string, Record<string, number>>;
 	dias: Record<string, DiaLocal>;
 }
@@ -244,7 +248,13 @@ export function esFinDeSemana(): boolean {
 	return dia === 'Sat' || dia === 'Sun';
 }
 
-const tiradasDelDia = () => (esFinDeSemana() ? CONFIG.tiradasFinDeSemana : CONFIG.tiradasEntreSemana);
+/** El día que abre la liga (ABREN lleva la hora de Madrid) */
+const esEstreno = () => hoy() === ABREN.slice(0, 10);
+
+function tiradasDelDia(): number {
+	if (esEstreno()) return CONFIG.tiradasEstreno;
+	return esFinDeSemana() ? CONFIG.tiradasFinDeSemana : CONFIG.tiradasEntreSemana;
+}
 
 /** Puntos totales: nunca por debajo de 0, aunque el diablillo haya quitado de más. */
 const puntosPropios = (l: Local) =>
@@ -377,7 +387,7 @@ export async function mejoresMinijuegos(): Promise<MejoresMinijuego[]> {
 	return MINIJUEGOS.filter((m) => m.disponible).map((m, i) => {
 		// De ejemplo, a cada juego le toca una parte distinta de los puntos de cada uno
 		const mejores = EJEMPLO.map((e, k) => ({ nombre: e.nombre, equipo: e.equipo, puntos: Math.round((e.puntos * (1 + ((i * 3 + k * 5) % 7))) / 20), yo: false }));
-		// El casino simulado no distingue ruleta de blackjack: ahí lo propio no sale
+		// El casino simulado no distingue entre sus juegos: ahí lo propio no sale
 		const mios = Object.values(l.partidas).reduce((s, dia) => s + (dia[m.id] ?? 0), 0);
 		if (yo && l.equipo) mejores.push({ nombre: yo.nombre, equipo: l.equipo, puntos: mios, yo: true });
 		return { minijuego: m.id, mejores: mejores.filter((x) => x.puntos > 0).sort((a, b) => b.puntos - a.puntos).slice(0, 3) };
@@ -400,7 +410,7 @@ const dado6 = () => 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 6);
  * RPC `tirar_dados(clave)`. Tira el SERVIDOR (si lo hace el navegador se podría elegir el resultado)
  * y devuelve todas las tiradas hasta dar con algo: el 7 es el diablillo (quita CONFIG.penalizacionDiablo,
  * sin bajar de 0) y cualquier otro número que sea de un juego disponible no asignado ya hoy es el juego del día.
- * Si sale un número sin juego se vuelve a tirar sin gastar la tirada del día. En la primera tirada de cada uno el 7 no sale. Debe fallar con 'sin-equipo' y 'sin-tiradas'.
+ * Si sale un número sin juego se vuelve a tirar sin gastar la tirada del día. En la primera tirada de cada uno, y el día del estreno, el 7 no sale. Debe fallar con 'sin-equipo' y 'sin-tiradas'.
  */
 export async function tirarDados(): Promise<ResultadoTirada> {
 	if (usaBD()) return rpcConClave<ResultadoTirada>('tirar_dados');
@@ -409,13 +419,13 @@ export async function tirarDados(): Promise<ResultadoTirada> {
 	const dia = (l.dias[hoy()] ??= { tiradas: 0, asignados: [] });
 	if (dia.tiradas >= tiradasDelDia()) throw new Error('sin-tiradas');
 
-	const estreno = !Object.values(l.dias).some((d) => d.tiradas > 0);
+	const sinDiablillo = esEstreno() || !Object.values(l.dias).some((d) => d.tiradas > 0);
 	const tiradas: Tirada[] = [];
 	for (let i = 0; i < 200; i++) {
 		const a = dado6();
 		const b = dado6();
 		const suma = a + b;
-		if (estreno && suma === 7) continue;
+		if (sinDiablillo && suma === 7) continue;
 		tiradas.push({ a, b, suma });
 		if (suma === 7) {
 			const perdidos = Math.min(CONFIG.penalizacionDiablo, puntosPropios(l));
@@ -492,7 +502,7 @@ export async function registrarPartida(minijuego: MinijuegoId, puntos: number): 
 // La ruleta y el blackjack no tienen tirada ni límite diario: se puede jugar siempre, pero apostando puntos
 // PROPIOS. Como la banca gana de media, no se pueden "fabricar" puntos jugando sin parar.
 
-export type CasinoId = 'ruleta-casino' | 'blackjack';
+export type CasinoId = 'ruleta-casino' | 'blackjack' | 'tragaperras';
 
 /** Banca virtual del modo prueba: se juega con ella y no se toca la liga. Con `?vip=si`, la justa para ver la mesa VIP */
 const bancaInicial = () => (parametro('vip') === 'si' ? 1000 : 100);
@@ -584,6 +594,61 @@ export async function girarRuleta(apuesta: ApuestaRuleta, cantidad: number, nume
 	const gana = ganaRuleta(apuesta, casilla, numero);
 	const neto = gana ? cantidad * PAGO_RULETA[apuesta] : -cantidad;
 	return { casilla, gana, neto, puntos: moverLocal(neto) };
+}
+
+// ── Tragaperras ──
+// Tres rodillos independientes; solo hay premio con los tres iguales. `peso`: de 10 posiciones de cada rodillo,
+// cuántas tiene el símbolo. `paga`: por cuánto multiplica lo apostado. Los mismos valores están en la función
+// `girar_tragaperras` de la base de datos. En frío devuelve el 86 %.
+// Máquina caliente: cada tirada desde el último triple 67 suma diez millonésimas a la probabilidad de sacarlo, hasta
+// `CALOR_MAXIMO` (de 0,1 % a 0,3 %). En la base de datos la máquina es la misma para todos.
+
+export type SimboloId = 'cerveza' | 'tabaco' | 'rana' | '67';
+
+export const SIMBOLOS_TRAGAPERRAS: { id: SimboloId; peso: number; paga: number }[] = [
+	{ id: 'cerveza', peso: 4, paga: 5 },
+	{ id: 'tabaco', peso: 3, paga: 10 },
+	{ id: 'rana', peso: 2, paga: 25 },
+	{ id: '67', peso: 1, paga: 67 },
+];
+
+/** Fichas pequeñas también en la mesa VIP: el triple 67 paga mucho */
+export const APUESTAS_TRAGAPERRAS = [1, 2, 5];
+
+const CALOR_MAXIMO = 200;
+/** Tiradas simuladas desde el último triple 67. Se enfría al recargar la página */
+let calorLocal = 0;
+
+export interface TiradaTragaperras {
+	rodillos: [SimboloId, SimboloId, SimboloId];
+	gana: boolean;
+	/** Lo ganado (positivo) o perdido (negativo) en esta tirada */
+	neto: number;
+	/** Puntos tras la tirada */
+	puntos: number;
+	/** La máquina lleva mucho sin dar el triple 67 */
+	caliente: boolean;
+}
+
+/**
+ * RPC `girar_tragaperras(clave, cantidad)`: tira el SERVIDOR y apunta lo ganado o perdido.
+ * Falla con 'sin-equipo', 'apuesta-invalida', 'sin-puntos' y 'liga-cerrada'.
+ */
+export async function girarTragaperras(cantidad: number): Promise<TiradaTragaperras> {
+	if (casinoEnBD()) return rpcConClave<TiradaTragaperras>('girar_tragaperras', { cantidad });
+	validarLocal(cantidad);
+	if (!APUESTAS_TRAGAPERRAS.includes(cantidad)) throw new Error('apuesta-invalida');
+	const tira = SIMBOLOS_TRAGAPERRAS.flatMap((s) => Array<SimboloId>(s.peso).fill(s.id));
+	const uno = () => tira[crypto.getRandomValues(new Uint32Array(1))[0] % tira.length];
+	const calor = Math.min(calorLocal, CALOR_MAXIMO);
+	const extra = crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000 < calor * 10;
+	const rodillos: TiradaTragaperras['rodillos'] = extra ? ['67', '67', '67'] : [uno(), uno(), uno()];
+	const gana = rodillos.every((r) => r === rodillos[0]);
+	const neto = gana ? cantidad * (SIMBOLOS_TRAGAPERRAS.find((s) => s.id === rodillos[0])!.paga - 1) : -cantidad;
+	const puntos = moverLocal(neto);
+	const gordo = gana && rodillos[0] === '67';
+	calorLocal = gordo ? 0 : calorLocal + 1;
+	return { rodillos, gana, neto, puntos, caliente: !gordo && calor >= CALOR_MAXIMO / 2 };
 }
 
 // ── Blackjack ──
