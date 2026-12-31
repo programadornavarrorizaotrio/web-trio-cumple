@@ -64,7 +64,7 @@ export async function jugar(area: HTMLElement, senal: AbortSignal): Promise<Resu
 			if (terminada) return;
 			terminada = true;
 			timers.forEach(clearTimeout);
-			resolve({ puntos: Math.min(MAX, Math.round(puntos)), detalle: `${aciertos}/${rondas.length} aciertos` });
+			resolve({ puntos: Math.min(MAX, Math.round(puntos)), detalle: `${aciertos}/${rondas.length} aciertos`, marca: aciertos });
 		}
 
 		function empezarRonda() {

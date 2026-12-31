@@ -96,13 +96,15 @@ const avatarSanta = (await getImage({ src: caraSanta, width: 128, height: 128, f
 				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
 			</button>
 		</form>
-		<p class="eq-aviso">enriquIA puede cometer errores. Comprueba la información importante con el trío.</p>
+		<p class="eq-aviso">enriquIA puede cometer errores. Comprueba la información importante con el trío, que puede leer algunos mensajes.</p>
 	</section>
 </div>
 
 <script>
 	import { leerSesion } from '../registro/sesion';
 	import { vomitarRana, cotillear, esNavidad } from '../cromos/acabados';
+	import { contar } from '../cromos/contadores';
+	import { esIngles, esInsulto } from './deteccion';
 	import {
 		alAzar,
 		BIENVENIDA,
@@ -503,6 +505,8 @@ const avatarSanta = (await getImage({ src: caraSanta, width: 128, height: 128, f
 			guardar();
 			entrada.value = '';
 			abajo();
+			if (esInsulto(texto)) contar('insulto', undefined, texto);
+			if (esIngles(texto)) contar('ingles', undefined, texto);
 
 			// Buzón de sugerencias: lo que se escribe después de pedirla (o «sugerencia: …» de una vez) va a los organizadores
 			const directa = sugerenciaDirecta(texto);

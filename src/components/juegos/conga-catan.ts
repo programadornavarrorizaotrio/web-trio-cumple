@@ -212,6 +212,7 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc, la
 				resolve({
 					puntos: Math.min(MAX, comidas * PUNTOS_POR_COMIDA),
 					detalle: `${comidas} ${comidas === 1 ? 'cosa comida' : 'cosas comidas'} · conga de ${culebra.length}`,
+					marca: culebra.length,
 				});
 			texto ? setTimeout(fin, 1200) : fin();
 		}

@@ -1259,6 +1259,7 @@ const reyes = await Promise.all(
 			const notas = quieto ? 0 : window.setInterval(() => figuras.forEach((f) => Math.random() < 0.6 && soltarNota(f)), 350);
 			navigator.vibrate?.([80, 80, 80, 80, 160]);
 			// La pegatina, a la vez que el baile (solo carga los dibujos si toca enseñarla)
+			void import('../cromos/contadores').then(({ contar }) => contar('baile'));
 			const { ganarPegatina } = await import('../cromos/pegatinas');
 			const nueva = await ganarPegatina('coreografia');
 			setTimeout(async () => {

@@ -1308,6 +1308,7 @@ const luciernagas = [
 				return;
 			}
 			ronda++;
+			contar('caida', ronda);
 			const tercera = ronda === CAIDAS_EMPAPADO;
 			// Secreto: seguir tirándola después de la carta «Empapada», hasta seis veces, da la pegatina «Pesado»
 			if (ronda === CAIDAS_PESADO) {
@@ -1341,6 +1342,7 @@ const luciernagas = [
 	import { CAIDAS_CARBON, diaPaje, FRASES_PAJE, NENUFAR_PAJE, vueltaPaje } from '../cromos/reyes';
 	import { pendiente as inocentadaPendiente } from '../cromos/inocentadas';
 	import { ganarPegatina } from '../cromos/pegatinas';
+	import { contar } from '../cromos/contadores';
 	import { mostrarPegatinaNueva } from '../cromos/cartaNueva';
 
 	// Navidad: hoy la rana que saluda va de Papá Noel

@@ -182,7 +182,7 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc }: 
 			cancelAnimationFrame(cuadro);
 			clearTimeout(temporizador);
 			removeEventListener('keydown', alTeclado);
-			resolve({ puntos: lpDe(mejor), detalle: `${mejor} ${mejor === 1 ? 'torre' : 'torres'} en tu mejor vuelo` });
+			resolve({ puntos: lpDe(mejor), detalle: `${mejor} ${mejor === 1 ? 'torre' : 'torres'} en tu mejor vuelo`, marca: mejor });
 		}
 
 		function acabarVuelo() {
