@@ -646,6 +646,7 @@ const resaca = (await getImage({ src: resacoso, width: 360, format: 'webp' })).s
 <script>
 	import { campanada, hayMoscas, montarAnoNuevo, modoEnrique, moscasCompletas } from './anoNuevo';
 	import { activo, pillar } from './retos';
+	import { contar as contarCosa } from './contadores';
 	import { ABREN } from '../juegos/apertura';
 	import { dibujoPegatina } from './pegatinas';
 	import { leerSesion } from '../registro/sesion';
@@ -764,7 +765,8 @@ const resaca = (await getImage({ src: resacoso, width: 360, format: 'webp' })).s
 		const boton = cartel.querySelector<HTMLButtonElement>('[data-an-brindar]')!;
 		const dice = cartel.querySelector<HTMLElement>('[data-an-brindis-dice]')!;
 		const pista = cartel.querySelector<HTMLElement>('[data-an-brindis-pista]')!;
-		// Los brindis se cuentan en el móvil; con 67, la carta «Brindis 20267» (reto «brindis»)
+		// Los brindis se cuentan en el móvil; con 67, la carta «Brindis 20267» (reto «brindis»). A la base va el total
+		// (contadores.ts), al parar de tocar y al abrir Inicio, para que /admin vea por cuántos va cada uno
 		const claveBrindis = `trio-anonuevo-brindis:${leerSesion()?.id ?? 'demo'}`;
 		let brindis = 0;
 		try {
@@ -777,6 +779,20 @@ const resaca = (await getImage({ src: resacoso, width: 360, format: 'webp' })).s
 			pista.textContent = `🥂 ${brindis}`;
 		};
 		contar();
+		let apuntarEn = 0;
+		const apuntar = () => {
+			clearTimeout(apuntarEn);
+			apuntarEn = 0;
+			if (brindis && activo('brindis')) contarCosa('brindis', brindis);
+		};
+		const apuntarLuego = () => {
+			clearTimeout(apuntarEn);
+			apuntarEn = window.setTimeout(apuntar, 1500);
+		};
+		if (brindis) apuntarLuego();
+		document.addEventListener('visibilitychange', () => {
+			if (document.hidden && apuntarEn) apuntar();
+		});
 		let vez = 0;
 		boton.addEventListener('click', () => {
 			chinChin();
@@ -789,6 +805,7 @@ const resaca = (await getImage({ src: resacoso, width: 360, format: 'webp' })).s
 					// Nada
 				}
 				contar();
+				apuntarLuego();
 			}
 			dice.textContent = conResaca
 				? brindis === 6
