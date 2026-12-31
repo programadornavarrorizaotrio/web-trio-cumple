@@ -18,11 +18,17 @@ alter table public.gradeos enable row level security;
 
 -- ───────────────────────── Funciones internas ─────────────────────────
 
--- Piezas que hacen falta para el 1, el 2… y el 10. La misma escala, para los datos de ejemplo, en funda.ts.
+-- Piezas que hacen falta para el 1, el 2… y el 10. Del 1 al 9, fijas; el 10 tiene que costar siempre: el 90 % de todas las
+-- que haya (45 de 50), así que sube solo al añadir coleccionables. Quien ya tenga un 10 lo conserva.
+-- La misma escala, para los datos de ejemplo, en funda.ts.
 create function privado.escala_gradeo() returns integer[]
-language sql immutable
+language sql stable
 set search_path = ''
-as $$ select array[1, 3, 6, 10, 15, 20, 25, 30, 36, 42] $$;
+as $$
+	select array[1, 3, 6, 10, 15, 20, 25, 30, 36] || greatest(37, ceil(0.9 * (
+		(select count(*) from public.acabados) + (select count(*) from public.pegatinas)
+	)))::integer
+$$;
 
 create function privado.piezas_gradeo(quien uuid) returns integer
 language sql stable

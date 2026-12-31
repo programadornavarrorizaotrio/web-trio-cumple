@@ -6,8 +6,8 @@
 export type Nota = number | 'juez';
 
 /** Piezas que hacen falta para cada nota, de la 0 a la 10. La que vale es la de la base (privado.escala_gradeo); esta es para
- *  los datos de ejemplo. Calibrada con el reparto real del 31-12-2026 (quien más tenía, 25 de 50). */
-export const ESCALA = [0, 1, 3, 6, 10, 15, 20, 25, 30, 36, 42];
+ *  los datos de ejemplo. Calibrada con el reparto real del 31-12-2026 (quien más tenía, 25 de 50). El 10 es el 90 % de todas las que haya: en la base sube solo al añadir coleccionables. */
+export const ESCALA = [0, 1, 3, 6, 10, 15, 20, 25, 30, 36, 45];
 
 /** Cómo es la funda. Los estilos, en funda.css */
 type Nivel = 'bolsa' | 'rayada' | 'limpia' | 'plata' | 'oro' | 'gema' | 'juez';
