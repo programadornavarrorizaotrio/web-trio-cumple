@@ -1272,8 +1272,20 @@ const luciernagas = [
 			).finished;
 		}
 
+		// Con el traje de Santa Eulalia puesto no se la tira al agua ningún día: pide respeto y el toque no cuenta
+		const RESPETO = [
+			'Quieto. Voy de patrona: a la santa no se la tira al agua. Un respeto. 🙏',
+			'Ni se te ocurra. Estas andas no se mueven.',
+			'Que llevo el manto de brocado y no se puede mojar. 🌹',
+		];
+		let respetos = 0;
+
 		function tocar() {
 			if (ocupado) return;
+			if (ranaEl.dataset.traje === 'santa-eulalia') {
+				decir(RESPETO[respetos++ % RESPETO.length], 3500);
+				return;
+			}
 			const r = rondas[Math.min(ronda, rondas.length - 1)];
 			toques++;
 			// Si dejas de tocar un rato, se le pasa el susto
