@@ -1306,7 +1306,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	import { datosDoble, encuadrarMitad } from './cartaDoble';
 	import { montarEditarCarta } from './editarCarta';
 	import { descargarElemento } from './capturar';
-	import { personalizar } from '../personalizar/secreto';
+	import { personalizar, veReversos } from '../personalizar/secreto';
 	import { invitadoActual } from '../registro/sesion';
 	import { puedeCambiarFoto, subirFoto } from '../registro/datos';
 	import { encuadrar } from './encuadre';
@@ -1354,7 +1354,7 @@ const simbolo = imagenTema('cartas', 'simbolo');
 	const sesion = invitadoActual();
 	const yo = cromos.find((c) => c.id === sesion?.id);
 	// El reverso que ha elegido, si ya lo puede ver (personalizar/secreto.ts); si no, se queda el clásico
-	const reversos = (await personalizar()) ? await import('../personalizar/reversos').catch(() => null) : null;
+	const reversos = veReversos(await personalizar()) ? await import('../personalizar/reversos').catch(() => null) : null;
 	const miReverso = reversos?.reversoPuesto();
 	const cambiarFoto = foco.querySelector<HTMLElement>('[data-cambiar-foto]')!;
 	// Cambiar la foto después del registro: las cartas ex siempre; el resto, con el permiso de /admin (llega después)
