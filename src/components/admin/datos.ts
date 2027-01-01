@@ -452,8 +452,10 @@ export interface CosaAdmin {
 	quienes: { invitado: string; lleva: number[]; cumple: boolean; en: string | null }[];
 }
 export interface PersonalizablesAdmin {
-	/** Ya lo ve todo el mundo. Mientras no, no se reparte ninguna */
+	/** Las skins de Enrique ya las ve todo el mundo. Mientras no, no se reparte ninguna */
 	abierto: boolean;
+	/** Y los reversos también */
+	reversos?: boolean;
 	/** Los registrados, sin los admins */
 	gente: { id: string; nombre: string; apodo: string | null }[];
 	cosas: CosaAdmin[];

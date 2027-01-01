@@ -13,6 +13,9 @@ export async function enInicio(rec: HTMLElement, p: Personalizar) {
 	a.innerHTML = '<span aria-hidden="true">👔</span> Cambiar ropa';
 	sitio.append(a);
 
+	// Lo que acaba de ganar, antes de vestirlo: puede que se lo ponga ahí mismo
+	if (p.cosas.some((c) => c.nuevo)) await (await import('./desbloqueo')).ensenarNuevas(p);
+
 	const suyo = p.trajes[invitadoActual()?.id ?? ''] ?? SIEMPRE;
 	const t = (await ropa()).trajes.find((x) => x.id === suyo);
 	guardarTraje(t);

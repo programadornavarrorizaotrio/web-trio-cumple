@@ -241,6 +241,19 @@ export const REVERSOS: Reverso[] = [
 			<circle cx="63" cy="70" r="22" fill="#14432c"/>${enrique(0.78, 71)}${linea('27 FEB 2027', 63, 108, 13, 82, '#b0301f')}${linea('ADMITE UNA RANA', 63, 119, 7, 66, '#14432c')}
 			${Array.from({ length: 26 }, (_, i) => `<path d="M${27 + i * 2.8} 139v14" stroke="#1b1b1f" stroke-width="${[1.8, 0.8, 1.2, 0.8, 2][(i * 3) % 5]}"/>`).join('')}<text x="63" y="160" text-anchor="middle" font-family="Courier New, monospace" font-size="6" fill="#1b1b1f">67 6767 270227</text>`,
 	},
+	{
+		id: 'anis',
+		nombre: 'Anís de la Rana',
+		frase: 'No desbloqueaba nada. O sí.',
+		dibujo: `<defs><linearGradient id="a" x2="1"><stop stop-color="#b9d3ea"/><stop offset=".25" stop-color="#f6fbff"/><stop offset=".6" stop-color="#cfe2f3"/><stop offset="1" stop-color="#8fb0cf"/></linearGradient></defs><rect width="126" height="176" fill="url(#a)"/>
+			${rejilla(18, 9, (x, y) => `<path d="M${x} ${y - 9}l9 9-9 9-9-9z" fill="#fff" fill-opacity=".28" stroke="#7d9fc2" stroke-opacity=".6" stroke-width=".9"/><path d="M${x} ${y - 9}l9 9h-18z" fill="#fff" fill-opacity=".35"/>`)}
+			<path d="M0 14h126v9H0zM0 153h126v9H0z" fill="#c8102e"/><path d="M0 25h126M0 151h126" stroke="#e3b23c" stroke-width="2"/>
+			<rect x="13" y="34" width="100" height="108" rx="7" fill="#fff3cf" stroke="#7a1020" stroke-width="2.500"/><rect x="17.500" y="38.500" width="91" height="99" rx="4" fill="none" stroke="#e3b23c" stroke-width="1.500"/>
+			${linea('ANÍS', 63, 59, 19, 52, '#7a1020')}${linea('DE LA RANA', 63, 69, 8.5, 62, '#14432c')}
+			<circle cx="63" cy="96" r="22" fill="#8f6bd1" stroke="#7a1020" stroke-width="1.500"/>${Array.from({ length: 10 }, (_, i) => `<path d="M${polar(25, i * 36, 63, 96)}L${polar(i % 2 ? 27 : 29, i * 36, 63, 96)}" stroke="#e3b23c" stroke-width="2" stroke-linecap="round"/>`).join('')}
+			${enrique(0.78, 98)}<g transform="translate(63 98) scale(.78)" stroke="#0a2217" stroke-linecap="round" stroke-linejoin="round"><circle cx="-14" cy="-13" r="7.500" fill="#fff" stroke-width="1.600"/><circle cx="14" cy="-13" r="7.500" fill="#fff" stroke-width="1.600"/><path d="M-14-13a2 2 0 0 1 3.500 1 4 4 0 0 1-7.500 1 5 5 0 0 1 4-7M14-13a2 2 0 0 0-3.500 1 4 4 0 0 0 7.500 1 5 5 0 0 0-4-7" fill="none" stroke-width="1.700"/></g>
+			${linea('67 % VOL. · MUY DULCE', 63, 131, 6.5, 76, '#7a1020')}`,
+	},
 ];
 
 const svg = (dibujo: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 126 176" width="630" height="880">${dibujo.replace(/\s*\n\s*/g, '')}</svg>`)}`;
