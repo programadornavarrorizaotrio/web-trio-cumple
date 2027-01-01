@@ -3,6 +3,7 @@
 // en sí no tiene datos, y sin sesión de admin el servidor no devuelve nada.
 import Button from '../common/Button.astro';
 import AdminFicha from './AdminFicha.astro';
+import AdminFichas from './AdminFichas.astro';
 import AdminRana from './AdminRana.astro';
 import AdminPropuestas from './AdminPropuestas.astro';
 import AdminRecuerdos from './AdminRecuerdos.astro';
@@ -16,7 +17,7 @@ import AdminPersonalizables from './AdminPersonalizables.astro';
 // Para las muestras de «Quién tiene cada carta»
 import '../cromos/acabados.css';
 
-// Barra de abajo. El Wordle, los ajustes y el PIN van dentro de Liga: se tocan poco.
+// Barra de abajo. Dar fichas, el Wordle, los ajustes y el PIN van dentro de Liga: se tocan poco.
 const pestanas = [
 	{ id: 'inicio', texto: 'Inicio', icono: '🏠' },
 	{ id: 'invitados', texto: 'Invitados', icono: '👥' },
@@ -164,8 +165,10 @@ const campo =
 			</div>
 		</section>
 
-		<!-- Liga: Wordle, ajustes y PIN (lo que se toca de vez en cuando) -->
+		<!-- Liga: dar fichas, y Wordle, ajustes y PIN (lo que se toca de vez en cuando) -->
 		<section data-vista="liga" hidden class="space-y-6">
+			<AdminFichas campo={campo} />
+
 			<form data-form-wordle class="space-y-3 rounded-xl bg-white p-4 shadow-chapa">
 				<h3 class="text-lg text-granate">Palabras del Wordle <span data-cuenta-wordle class="text-sm text-tinta-suave"></span></h3>
 				<p class="text-sm text-tinta-suave">Sale una al día, en orden. De 4 a 10 letras; las tildes se quitan y la Ñ vale.</p>
@@ -478,6 +481,7 @@ const campo =
 	import { equipoPorId } from '../juegos/liga';
 	import { urlFoto } from '../cromos/datos';
 	import { montarFicha } from './ficha';
+	import { montarFichas } from './fichas';
 	import { montarRana } from './rana';
 	import { montarPropuestas } from './propuestas';
 	import { montarRecuerdos } from './recuerdos';
@@ -533,6 +537,7 @@ const campo =
 
 	const rana = montarRana(raiz, { avisar, accion });
 	const miFicha = montarFicha(raiz, { accion });
+	const fichas = montarFichas(raiz, { accion, alCambiar: () => caducar('inicio', 'invitados') });
 	const propuestas = montarPropuestas(raiz, { accion });
 	const recuerdos = montarRecuerdos(raiz, { accion });
 	const regalos = montarRegalosAdmin(raiz, { accion });
@@ -554,7 +559,7 @@ const campo =
 		invitados: pintarInvitados,
 		premios: pintarPremios,
 		liga: async () => {
-			await Promise.all([pintarAjustes(), pintarWordle(), pintarPalabra()]);
+			await Promise.all([fichas.pintar(), pintarAjustes(), pintarWordle(), pintarPalabra()]);
 		},
 		skins: async () => {
 			await Promise.all([pintarAcabados(), pintarPegatinas(), pintarSixSeven(), cargarGenteSkins(), inocentadas.pintar(), moscas.pintar(), brindis.pintar(), subida.pintar(), personalizables.pintar()]);
@@ -642,7 +647,7 @@ const campo =
 					const punto = el('span', 'mr-2 inline-block rounded-full');
 					Object.assign(punto.style, { background: equipoPorId(e.equipo).color, width: '0.75rem', height: '0.75rem' });
 					nombre.append(punto, equipoPorId(e.equipo).nombre);
-					li.append(nombre, el('span', 'text-sm text-tinta-suave', `${e.puntos.toLocaleString('es-ES')} LP de media · ${e.miembros} ${e.miembros === 1 ? 'jugador' : 'jugadores'}`));
+					li.append(nombre, el('span', 'text-sm text-tinta-suave', `${e.puntos.toLocaleString('es-ES')} LP de media · ${e.miembros} ${e.miembros === 1 ? 'invitado' : 'invitados'}`));
 					return li;
 				}),
 		);

@@ -486,7 +486,7 @@ const camino = [...rangos].reverse(); // Challenger arriba
 		const t = el(enLista ? 'li' : 'div', `rd-premio ${p.estado}`);
 		const cab = el('div', 'rd-premio-cab');
 		cab.append(el('p', 'rd-premio-titulo', p.titulo), el('span', `rd-etiqueta ${p.estado}`, p.entregado ? 'Entregado' : ETIQUETAS[p.estado]));
-		t.append(cab, el('p', 'rd-premio-desc', p.descripcion), el('p', 'rd-premio-detalle', p.detalle));
+		t.append(cab, el('p', 'rd-premio-desc', p.descripcion), el('p', 'rd-premio-detalle', p.detalle ?? 'Los organizadores no entran en el ranking.'));
 		if (p.codigo) {
 			const codigo = el('div', 'rd-codigo');
 			codigo.append(el('span', '', 'Tu código'), el('strong', '', p.codigo));
@@ -525,7 +525,7 @@ const camino = [...rangos].reverse(); // Challenger arriba
 			const nodoActual = hoja.querySelector<HTMLImageElement>(`[data-rango="${actual}"] img`)!;
 			q<HTMLImageElement>('[data-rd-yo-emblema]').src = nodoActual.src;
 			q('[data-rd-yo-rango]').textContent = estado.rango.nombre;
-			q('[data-rd-yo-puntos]').textContent = `${estado.puntos} LP · puesto ${estado.puesto}`;
+			q('[data-rd-yo-puntos]').textContent = `${estado.puntos} LP · ${estado.puesto ? `puesto ${estado.puesto}` : 'fuera del ranking'}`;
 			q('[data-rd-yo-relleno]').style.width = `${pct}%`;
 			q('[data-rd-yo-relleno]').parentElement!.setAttribute('aria-valuenow', String(pct));
 			q('[data-rd-yo-falta]').textContent = sig ? `${sig.desde - estado.puntos} LP para ${sig.nombre}` : '¡Eres Challenger!';
