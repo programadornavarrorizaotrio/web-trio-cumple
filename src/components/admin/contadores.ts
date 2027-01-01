@@ -14,6 +14,8 @@ interface Linea {
 	titulo: string;
 	/** Cómo se lee la mejor marca */
 	marca?: (n: number) => string;
+	/** La línea de la que es una parte: enseña también el porcentaje */
+	de?: { id: string; que: string };
 }
 
 const GRUPOS: { titulo: string; lineas: Linea[] }[] = [
@@ -64,10 +66,13 @@ const GRUPOS: { titulo: string; lineas: Linea[] }[] = [
 			{ id: 'ruina', titulo: 'Veces que se han arruinado', marca: (n) => `la mayor, ${n} LP de golpe` },
 			{ id: 'blackjack', titulo: 'Manos de blackjack' },
 			{ id: 'veintiuno', titulo: 'Manos de 21' },
+			{ id: 'crupier-blackjack', titulo: 'Blackjacks del crupier', de: { id: 'blackjack', que: 'manos' } },
 			{ id: 'ruleta', titulo: 'Giros de ruleta' },
 			{ id: 'ruleta-pleno', titulo: 'Plenos en la ruleta' },
+			{ id: 'ruleta-67', titulo: 'El 67 en la ruleta', de: { id: 'ruleta', que: 'giros' } },
 			{ id: 'tragaperras', titulo: 'Tiradas de tragaperras' },
 			{ id: 'tragaperras-premio', titulo: 'Premios de la tragaperras' },
+			{ id: 'tragaperras-gordo', titulo: 'Premio gordo (67-67-67)', marca: (n) => `el mayor, ${n} LP`, de: { id: 'tragaperras', que: 'tiradas' } },
 		],
 	},
 ];
@@ -90,6 +95,13 @@ export function montarContadores(raiz: HTMLElement) {
 	sinAdmins.addEventListener('change', repintar);
 
 	const gente = (id: string) => (datos.logros[id] ?? []).filter((p) => !(sinAdmins.checked && p.admin));
+
+	/** «5,2 % de 96 manos», si la línea es parte de otra */
+	function parte(linea: Linea, veces: number, quienes: LogroAdmin[]) {
+		const total = suma(quienes);
+		if (!linea.de || !total) return '';
+		return `${((100 * veces) / total).toLocaleString('es-ES', { maximumFractionDigits: 1 })} % de ${numero(total)} ${linea.de.que} · `;
+	}
 
 	/** Lo que le ha dicho a enriquIA: los tres últimos y, si hay más, un botón para verlos */
 	function dichos(p: LogroAdmin, linea: Linea) {
@@ -117,7 +129,7 @@ export function montarContadores(raiz: HTMLElement) {
 		const li = el('li');
 		const arriba = el('div', 'flex items-center gap-2 py-2 text-sm');
 		const centro = el('div', 'min-w-0 flex-1');
-		centro.append(el('p', 'truncate font-bold', quien(p)), el('p', 'text-xs text-tinta-suave', `${linea.marca && p.mejor !== null ? `${linea.marca(p.mejor)} · ` : ''}${cuando(p.ultima)}`));
+		centro.append(el('p', 'truncate font-bold', quien(p)), el('p', 'text-xs text-tinta-suave', `${linea.marca && p.mejor !== null ? `${linea.marca(p.mejor)} · ` : ''}${linea.de ? parte(linea, p.veces, gente(linea.de.id).filter((x) => x.id === p.id)) : ''}${cuando(p.ultima)}`));
 		arriba.append(el('span', 'w-6 shrink-0 text-right text-xs font-bold text-tinta-suave', `${i + 1}.`), centro);
 		arriba.append(el('span', 'shrink-0 font-black tabular-nums text-granate', numero(p.veces)));
 		li.append(arriba, ...[dichos(p, linea)].filter((x) => x !== null));
@@ -133,7 +145,7 @@ export function montarContadores(raiz: HTMLElement) {
 		const textos = el('span', 'min-w-0 flex-1');
 		textos.append(
 			el('span', 'block text-sm font-bold', linea.titulo),
-			el('span', 'block text-xs text-tinta-suave', suyos.length ? personas(suyos.length) : 'Nadie todavía'),
+			el('span', 'block text-xs text-tinta-suave', suyos.length ? `${linea.de ? parte(linea, suma(suyos), gente(linea.de.id)) : ''}${personas(suyos.length)}` : 'Nadie todavía'),
 		);
 		const flecha = el('span', 'ad-flecha text-tinta-suave', '›');
 		flecha.setAttribute('aria-hidden', 'true');
