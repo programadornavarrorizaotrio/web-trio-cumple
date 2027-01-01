@@ -69,8 +69,10 @@ const GRUPOS: { titulo: string; lineas: Linea[] }[] = [
 			{ id: 'crupier-blackjack', titulo: 'Blackjacks del crupier', de: { id: 'blackjack', que: 'manos' } },
 			{ id: 'ruleta', titulo: 'Giros de ruleta' },
 			{ id: 'ruleta-pleno', titulo: 'Plenos en la ruleta' },
+			{ id: 'ruleta-67', titulo: 'El 67 en la ruleta', de: { id: 'ruleta', que: 'giros' } },
 			{ id: 'tragaperras', titulo: 'Tiradas de tragaperras' },
 			{ id: 'tragaperras-premio', titulo: 'Premios de la tragaperras' },
+			{ id: 'tragaperras-gordo', titulo: 'Premio gordo (67-67-67)', marca: (n) => `el mayor, ${n} LP`, de: { id: 'tragaperras', que: 'tiradas' } },
 		],
 	},
 ];

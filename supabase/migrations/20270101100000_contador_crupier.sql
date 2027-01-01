@@ -1,5 +1,6 @@
--- Contador nuevo: cuántas veces ha hecho blackjack el crupier contra cada uno. Sale de las manos ya guardadas, así que
--- cuenta también las de antes. Es la vista de 20261231200000_contador_ruinas.sql con el bloque 'crupier-blackjack' añadido.
+-- Contadores nuevos del casino: cuántas veces ha hecho blackjack el crupier, cuántas ha salido el 67 en la ruleta y cuántas
+-- el premio gordo de la tragaperras. Salen de las jugadas ya guardadas, así que cuentan también las de antes. Es la vista de
+-- 20261231200000_contador_ruinas.sql con los bloques 'crupier-blackjack', 'ruleta-67' y 'tragaperras-gordo' añadidos.
 
 create or replace view privado.v_logros as
 select c.cosa as logro, c.invitado_id, sum(c.veces)::integer as veces, max(c.mejor) as mejor, max(c.ultima_en) as ultima
@@ -42,11 +43,19 @@ select 'ruleta', m.invitado_id, count(*)::integer, null, max(m.created_at) from 
 union all
 select 'ruleta-pleno', m.invitado_id, count(*)::integer, null, max(m.created_at)
 from public.liga_movimientos m where m.tipo = 'casino' and m.minijuego = 'ruleta-casino' and m.detalle ->> 'apuesta' = 'numero' and m.puntos > 0 group by 2
+-- Las veces que ha salido el 67 (la casilla de la banca), apostara a lo que apostara
+union all
+select 'ruleta-67', m.invitado_id, count(*)::integer, null, max(m.created_at)
+from public.liga_movimientos m where m.tipo = 'casino' and m.minijuego = 'ruleta-casino' and m.detalle ->> 'casilla' = '67' group by 2
 union all
 select 'tragaperras', m.invitado_id, count(*)::integer, null, max(m.created_at) from public.liga_movimientos m where m.tipo = 'casino' and m.minijuego = 'tragaperras' group by 2
 union all
 select 'tragaperras-premio', m.invitado_id, count(*)::integer, null, max(m.created_at)
 from public.liga_movimientos m where m.tipo = 'casino' and m.minijuego = 'tragaperras' and m.puntos > 0 group by 2
+-- El premio gordo: los tres 67 (`mejor`: lo más que ha ganado con uno)
+union all
+select 'tragaperras-gordo', m.invitado_id, count(*)::integer, max(m.puntos), max(m.created_at)
+from public.liga_movimientos m where m.tipo = 'casino' and m.minijuego = 'tragaperras' and m.detalle -> 'rodillos' = '["67", "67", "67"]'::jsonb group by 2
 -- Arruinarse: perder en el casino y quedarse a cero (`mejor`: los LP que se fueron en esa última apuesta). En el blackjack
 -- la apuesta se descuenta al repartir, así que solo cuenta si la mano acabó perdida.
 union all
