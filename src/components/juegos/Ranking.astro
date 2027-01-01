@@ -751,7 +751,7 @@ const campeones = Object.fromEntries(
 			q<HTMLImageElement>('[data-rango-emblema]').src = IMG.emblemas[rango.nombre].grande;
 			q('[data-rango-actual]').textContent = rango.nombre;
 			q('[data-rango-lp]').textContent = String(lp);
-			q('[data-rango-puesto]').textContent = `puesto ${estado.puesto}`;
+			q('[data-rango-puesto]').textContent = estado.puesto ? `puesto ${estado.puesto}` : 'fuera del ranking';
 			q('[data-rango-barra]').style.width = `${pct}%`;
 			q('[data-rango-barra]').parentElement!.setAttribute('aria-valuenow', String(pct));
 			q('[data-rango-falta]').textContent = sig ? `${falta} LP para ${sig.nombre}` : 'Rango máximo: eres Challenger';
@@ -795,7 +795,7 @@ const campeones = Object.fromEntries(
 		const fijo = q('[data-yo-fijo]');
 		observador?.disconnect();
 		fijo.hidden = true;
-		if (conEquipo) {
+		if (conEquipo && estado.puesto) {
 			const yo = filas.find((f) => f.yo);
 			const mia: FilaRanking = yo ?? { id: 'yo', nombre: 'Tú', equipo: estado.equipo!, puntos: estado.puntos, rango: estado.rango.nombre, yo: true };
 			fijo.replaceChildren(filaLadder(mia, estado.puesto));

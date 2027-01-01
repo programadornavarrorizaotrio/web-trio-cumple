@@ -1,0 +1,45 @@
+---
+// "Dar fichas" del admin (dentro de Liga): LP para quien se elija y, por defecto, para uno mismo. La lógica, en fichas.ts.
+interface Props {
+	/** Clases de los campos del panel (las pone Admin.astro) */
+	campo: string;
+}
+const { campo } = Astro.props;
+---
+
+<form data-fichas class="space-y-3 rounded-xl bg-white p-4 shadow-chapa">
+	<div>
+		<h3 class="text-lg text-granate">Dar fichas</h3>
+		<p class="text-sm text-tinta-suave">Las fichas del casino son los LP de la liga. Los nuestros no salen en el ranking ni cuentan para el equipo; los de los invitados, sí.</p>
+	</div>
+
+	<div class="flex items-center gap-3 rounded-lg bg-crema px-3 py-2.5">
+		<span class="min-w-0 flex-1">
+			<span data-fichas-quien class="block truncate font-black text-granate">…</span>
+			<span data-fichas-tiene class="block text-sm text-tinta-suave"></span>
+		</span>
+		<button type="button" data-fichas-yo hidden class="min-h-11 shrink-0 px-1 text-sm font-bold text-granate underline underline-offset-2">Volver a mí</button>
+	</div>
+
+	<div data-fichas-rapidas class="grid grid-cols-3 gap-2">
+		{
+			[50, 100, 500].map((n) => (
+				<button type="button" data-fichas-dar={n} disabled class="min-h-12 rounded-full bg-amarillo font-black text-granate shadow-chapa active:translate-y-px disabled:opacity-40">
+					+{n}
+				</button>
+			))
+		}
+	</div>
+	<div class="flex items-end gap-2">
+		<label class="min-w-0 flex-1 text-sm font-bold"
+			>Otra cantidad<input data-fichas-cantidad type="number" inputmode="numeric" min="1" max="500" step="1" required placeholder="De 1 a 500" class={campo} /></label
+		>
+		<button type="submit" data-fichas-otra disabled class="min-h-12 shrink-0 rounded-full border-2 border-granate px-5 font-bold text-granate disabled:opacity-40">Dar</button>
+	</div>
+
+	<div>
+		<label for="ad-fichas-buscar" class="text-sm font-bold">¿Para otra persona?</label>
+		<input id="ad-fichas-buscar" data-fichas-buscar type="search" placeholder="Nombre o apodo…" autocomplete="off" autocapitalize="off" spellcheck="false" class={campo} />
+		<ul data-fichas-sugerencias class="mt-1 divide-y-2 divide-crema-oscuro"></ul>
+	</div>
+</form>

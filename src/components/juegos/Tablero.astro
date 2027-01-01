@@ -456,7 +456,7 @@ const estilo = (t: Terreno) => `--fondo:${t.fondo};--borde:${t.borde};--texto:${
 		if (!estado.equipo) return hojaEquipo.showModal();
 		const { nombre, lema } = equipoPorId(estado.equipo);
 		const falta = estado.siguienteRango ? ` Te faltan ${estado.siguienteRango.desde - estado.puntos} puntos para ${estado.siguienteRango.nombre}.` : ' Has llegado al rango máximo.';
-		abrirHoja(`Equipo ${nombre}`, `${lema}. Rango ${estado.rango.nombre} con ${estado.puntos} puntos, puesto ${estado.puesto} de la liga.${falta}`);
+		abrirHoja(`Equipo ${nombre}`, `${lema}. Rango ${estado.rango.nombre} con ${estado.puntos} puntos, ${estado.puesto ? `puesto ${estado.puesto} de la liga` : 'fuera del ranking por ser organizador'}.${falta}`);
 	});
 
 	tablero.querySelector('[data-prueba-salir]')!.addEventListener('click', () => {
