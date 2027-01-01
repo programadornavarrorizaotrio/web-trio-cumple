@@ -78,6 +78,8 @@ export interface Enviado {
 	carbon: boolean;
 	/** Los que se dejaron a la vez (un cumpleañero a varios) comparten la hora */
 	creado: string;
+	/** Lo que le ha parecido a quien lo recibió: 6-7 (true) o no 6-7 (false). Null: aún no lo ha dicho */
+	gusta?: boolean | null;
 }
 export interface Recibido {
 	id: number;
@@ -89,6 +91,8 @@ export interface Recibido {
 	/** Null: anónimo («un paje-ro») */
 	de: Persona | null;
 	abierto: boolean;
+	/** Si le ha parecido 6-7. Null: aún no lo ha dicho (el de Enrique no se valora) */
+	gusta?: boolean | null;
 }
 export interface MisRegalos {
 	fase: Fase;
@@ -119,6 +123,7 @@ const CLAVE_DEMO = 'trio-demo-regalos';
 interface Demo {
 	enviados: Enviado[];
 	abiertos: number[];
+	gusta?: Record<number, boolean>;
 }
 function leerDemo(): Demo {
 	try {
@@ -179,7 +184,7 @@ export async function misRegalos(): Promise<MisRegalos> {
 		quedan: cumple ? null : Math.max(0, MAXIMO - deHoy(d)),
 		enviados: d.enviados,
 		cuantos_recibidos: recibidosDemo().length,
-		recibidos: f === 'abrir' ? recibidosDemo().map((r) => ({ ...r, abierto: d.abiertos.includes(r.id) })) : null,
+		recibidos: f === 'abrir' ? recibidosDemo().map((r) => ({ ...r, abierto: d.abiertos.includes(r.id), gusta: d.gusta?.[r.id] ?? null })) : null,
 	};
 }
 
@@ -218,6 +223,13 @@ export async function abrirRegalo(id: number): Promise<boolean> {
 	const d = leerDemo();
 	guardarDemo({ ...d, abiertos: [...new Set([...d.abiertos, id])] });
 	return id === 0 && (await import('./pegatinas')).darDemo('carbon-enrique', true);
+}
+
+/** RPC `valorar_regalo(clave, regalo, gusta)`: 6-7 o no 6-7. Lo ve quien lo dejó. Errores: 'fecha', 'no-existe' (o sin abrir). */
+export async function valorarRegalo(id: number, gusta: boolean) {
+	if (usaBD()) return rpcConClave<void>('valorar_regalo', { regalo: id, gusta });
+	const d = leerDemo();
+	guardarDemo({ ...d, gusta: { ...d.gusta, [id]: gusta } });
 }
 
 /**

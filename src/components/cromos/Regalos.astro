@@ -104,7 +104,10 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 					si te portas mejor.
 				</p>
 			</div>
-			<p data-rg-diste hidden class="rg-texto rg-diste"></p>
+			<div data-rg-diste hidden class="rg-diste">
+				<p data-rg-diste-texto class="rg-texto"></p>
+				<ul data-rg-diste-lista class="rg-diste-lista"></ul>
+			</div>
 		</div>
 	</div>
 </dialog>
@@ -703,6 +706,99 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 			opacity: 0;
 		}
 	}
+	/* ¿6-7 o no 6-7? */
+	.rg-valorar {
+		margin-top: 0.7rem;
+		text-align: center;
+	}
+	.rg-valorar-pregunta {
+		font-size: 0.82rem;
+		font-weight: 900;
+		color: #13235a;
+	}
+	.rg-valorar-botones {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.6rem;
+		margin-top: 0.4rem;
+	}
+	.rg-67 {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
+		min-height: 2.9rem;
+		border: 2px solid #13235a;
+		border-radius: 999px;
+		background: #fff;
+		color: #13235a;
+		font-weight: 900;
+	}
+	.rg-67[aria-pressed='true'] {
+		background: #f6d36b;
+	}
+	.rg-67.no[aria-pressed='true'] {
+		background: #2b2b2e;
+		border-color: #2b2b2e;
+		color: #fff;
+	}
+	.rg-67:not(.no)[aria-pressed='true'] .rg-67-manos {
+		animation: rg-seis-siete 0.45s ease-in-out 4;
+	}
+	.rg-valorar-dicho {
+		margin-top: 0.35rem;
+		min-height: 1.2rem;
+		font-size: 0.78rem;
+		font-weight: 700;
+		color: #5b628a;
+	}
+	@keyframes rg-seis-siete {
+		25% {
+			transform: translateY(-4px) rotate(-10deg);
+		}
+		75% {
+			transform: translateY(4px) rotate(10deg);
+		}
+	}
+	.rg-diste-lista {
+		margin-top: 0.5rem;
+		max-height: 16rem;
+		overflow-y: auto;
+		text-align: left;
+	}
+	.rg-diste-lista li {
+		display: flex;
+		justify-content: space-between;
+		gap: 0.8rem;
+		padding: 0.45rem 0;
+		border-top: 1px solid rgb(19 35 90 / 0.12);
+		font-size: 0.85rem;
+	}
+	.rg-diste-nombre {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-weight: 700;
+	}
+	.rg-diste-que {
+		flex-shrink: 0;
+		color: #5b628a;
+	}
+	.rg-diste-que.si {
+		font-weight: 900;
+		color: #8a5a00;
+	}
+	.rg-diste-que.no {
+		font-weight: 900;
+		color: #2b2b2e;
+	}
+	.rg-aviso-67 {
+		margin-top: 0.3rem;
+		font-size: 0.85rem;
+		font-weight: 900;
+		color: #f6d36b;
+	}
 	.rg-recibido.escondido {
 		background: repeating-linear-gradient(-45deg, #fff, #fff 10px, #f6f1e4 10px, #f6f1e4 20px);
 		box-shadow: inset 0 0 0 2px rgb(19 35 90 / 0.15);
@@ -789,6 +885,9 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
+		.rg-67-manos {
+			animation: none !important;
+		}
 		.rg-aviso-icono,
 		.rg-recibido:not(.abierto) .rg-caja,
 		.rg-carta {
@@ -801,7 +900,7 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 </style>
 
 <script>
-	import { abrirRegalo, dondeEsta, ENVOLTORIOS, fase, hayManana, MAX_LETRAS, MAXIMO, mensajeError, misRegalos, quitarRegalo, regalar, seVe, type Enviado, type MisRegalos, type Persona } from './regalos';
+	import { abrirRegalo, dondeEsta, ENVOLTORIOS, fase, hayManana, MAX_LETRAS, MAXIMO, mensajeError, misRegalos, quitarRegalo, regalar, seVe, valorarRegalo, type Enviado, type MisRegalos, type Persona, type Recibido } from './regalos';
 	import { leerSesion } from '../registro/sesion';
 
 	const dialogo = document.querySelector<HTMLDialogElement>('[data-regalos]')!;
@@ -888,9 +987,11 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 					? `Te han dejado ${recibidos === 1 ? 'un regalo' : `${recibidos} regalos`}. ${sinAbrir === recibidos ? '¡Ábrelos!' : `Te ${sinAbrir === 1 ? 'queda 1' : `quedan ${sinAbrir}`} por abrir.`}`
 					: `Ya has abierto tus ${recibidos === 1 ? 'regalo' : `${recibidos} regalos`}. Puedes volver a leerlos.`
 				: 'Mira a ver qué te han dejado…';
+		const gustan = enviar ? 0 : datos.enviados.filter((e) => e.gusta === true).length;
 		const fila = el('div', 'rg-aviso-fila');
 		const textos = el('div');
 		textos.append(el('p', 'rg-aviso-titulo', titulo), el('p', 'rg-aviso-texto', texto));
+		if (gustan) textos.append(el('p', 'rg-aviso-67', `🫴🫴 ${gustan === 1 ? 'Un regalo de los que dejaste ha sido' : `${gustan} regalos de los que dejaste han sido`} 6-7.`));
 		fila.append(el('span', 'rg-aviso-icono', enviar ? '🎁' : '👑'), textos);
 		const boton = el('button', 'rg-aviso-boton', enviar ? (datos.sin_limite || datos.quedan ? 'Hacer un regalo 🎁' : 'Ver mis regalos') : recibidos ? (escondidos ? '¿Dónde están? 🔍' : 'Abrir mis regalos 🎁') : 'Mirar');
 		boton.type = 'button';
@@ -1097,6 +1198,69 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 	});
 
 	// ── Abrirlos (desde el 6) ──
+	/** «¿6-7?»: lo que le ha parecido el regalo. Se lo decimos a quien lo dejó, aunque fuera anónimo (el de Enrique, no) */
+	function valorar(r: Recibido): HTMLElement[] {
+		if (r.enrique) return [];
+		const caja = el('div', 'rg-valorar');
+		const dicho = el('p', 'rg-valorar-dicho');
+		dicho.setAttribute('role', 'status');
+		const botones = ([true, false] as const).map((gusta) => {
+			const b = el('button', gusta ? 'rg-67' : 'rg-67 no');
+			b.type = 'button';
+			b.append(el('span', 'rg-67-manos', gusta ? '🫴🫴' : '🙅'), el('span', '', gusta ? '6-7' : 'No 6-7'));
+			b.setAttribute('aria-label', gusta ? '6-7: me ha gustado' : 'No 6-7: no me ha gustado');
+			b.addEventListener('click', async () => {
+				if (r.gusta === gusta) return;
+				const antes = r.gusta;
+				r.gusta = gusta;
+				pintar();
+				if (gusta) confeti(b);
+				navigator.vibrate?.(gusta ? [40, 60, 40] : 60);
+				try {
+					await valorarRegalo(r.id, gusta);
+				} catch (err) {
+					r.gusta = antes;
+					pintar();
+					dicho.textContent = mensajeError(err);
+				}
+			});
+			return { b, gusta };
+		});
+		function pintar() {
+			for (const { b, gusta } of botones) b.setAttribute('aria-pressed', String(r.gusta === gusta));
+			const quien = r.de ? r.de.apodo || r.de.nombre : 'El paje-ro';
+			dicho.textContent = r.gusta == null ? '' : r.gusta ? `Six seven. ${quien} ya lo sabe. 🫴🫴` : `Apuntado. ${quien} se va a enterar.`;
+		}
+		const fila = el('div', 'rg-valorar-botones');
+		fila.append(...botones.map((x) => x.b));
+		caja.append(el('p', 'rg-valorar-pregunta', '¿Ha sido 6-7?'), fila, dicho);
+		pintar();
+		return [caja];
+	}
+
+	/** Los que dejó y qué les ha parecido: primero, los que ya lo han dicho */
+	function pintarDiste() {
+		const enviados = datos?.enviados ?? [];
+		$('[data-rg-diste]').hidden = !enviados.length;
+		if (!enviados.length) return;
+		const si = enviados.filter((e) => e.gusta === true).length;
+		const no = enviados.filter((e) => e.gusta === false).length;
+		$('[data-rg-diste-texto]').textContent = `Tú dejaste ${enviados.length === 1 ? 'un regalo' : `${enviados.length} regalos`} 👑${si || no ? ` · ${si} ${si === 1 ? 'ha sido' : 'han sido'} 6-7${no ? ` y ${no}, no` : ''}` : '. Aquí verás si han sido 6-7.'}`;
+		const orden = (e: Enviado) => (e.gusta === true ? 0 : e.gusta === false ? 1 : 2);
+		$('[data-rg-diste-lista]').replaceChildren(
+			...[...enviados]
+				.sort((a, b) => orden(a) - orden(b))
+				.map((e) => {
+					const li = el('li');
+					li.append(
+						el('span', 'rg-diste-nombre', `${e.carbon ? '🪨' : '🎁'} ${nombre(e.para)}`),
+						el('span', `rg-diste-que${e.gusta === true ? ' si' : e.gusta === false ? ' no' : ''}`, e.gusta === true ? '6-7 🫴🫴' : e.gusta === false ? 'No 6-7 🙅' : 'aún no ha dicho nada'),
+					);
+					return li;
+				}),
+		);
+	}
+
 	function pintarRecibidos() {
 		if (!datos) return;
 		const recibidos = datos.recibidos ?? [];
@@ -1139,7 +1303,7 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 					} else c.append(textos);
 					return c;
 				};
-				if (r.abierto) li.append(boton, carta());
+				if (r.abierto) li.append(boton, carta(), ...valorar(r));
 				else {
 					li.append(boton);
 					boton.addEventListener('click', async () => {
@@ -1154,6 +1318,8 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 						li.append(carta());
 						abrirRegalo(r.id)
 							.then(async (pegatina) => {
+								// Abierto en la base: ya puede decir qué le ha parecido
+								li.append(...valorar(r));
 								if (!pegatina) return;
 								await new Promise((ok) => setTimeout(ok, 1800));
 								const { mostrarPegatinaNueva } = await import('./cartaNueva');
@@ -1168,10 +1334,7 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 				return li;
 			}),
 		);
-		const diste = $('[data-rg-diste]');
-		diste.hidden = !datos.enviados.length;
-		const nombres = [...new Set(datos.enviados.map((e) => nombre(e.para)))];
-		diste.textContent = nombres.length > 6 ? `Tú dejaste regalos a ${nombres.length} personas. 👑` : `Tú dejaste regalos a: ${nombres.join(', ')}.`;
+		pintarDiste();
 	}
 
 	async function recargar() {

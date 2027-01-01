@@ -26,12 +26,17 @@ export const deSanta = (texto: string) => (texto === BIENVENIDA_SANTA ? texto : 
 /** Le preguntan por la Subida, la santa, la romería… */
 export const preguntaSanta = (texto: string) => /santa|eulalia|subida|subir|romer[ií]a|km|kil[óo]metro|santuario|mantellina|totana|espu[ñn]a/i.test(texto);
 
+/** Le preguntan por la receta: no la dice, manda a quien la sabe (las pistas de los km, en santaEulalia.ts) */
+export const preguntaReceta = (texto: string) => /mantellina|receta|an[ií]s\b/i.test(texto);
+export const RECETA_SANTA =
+	'La receta de la mantellina no me la sé, {nombre}: yo solo me la bebo. 🍋 Pero subiendo, a la romera del km 2, al abuelo del km 4 y al de la guitarra del km 6 se les va la lengua. Y fría. Muy fría.';
+
 /** Cuánto lleva y qué le falta */
 export async function respuestaSanta(): Promise<string> {
 	const s = await estadoSubida().catch(() => null);
 	const todos = s ? ` Entre todos lleváis ${s.total.toLocaleString('es-ES')} km, y ${s.arriba} ya ${s.arriba === 1 ? 'ha llegado' : 'han llegado'} arriba.` : '';
 	if (!s || s.km === 0)
 		return `Todavía no has dado ni un paso, {nombre}. La Subida está en el botón de abajo a la izquierda ⛰️: 7 km de Totana al santuario, a tu ritmo.${todos}`;
-	if (s.km >= KM) return `¡Tú ya estás arriba, {nombre}! 7 de 7 km. Pegatina «Romero», carta «La Santa» y mantellina. 🍷${todos}`;
+	if (s.km >= KM) return `¡Tú ya estás arriba, {nombre}! 7 de 7 km. Ahora te queda la mantellina: si te sale de las buenas, hay carta. 🍷${todos}`;
 	return `Llevas ${s.km} de ${KM} km, {nombre}. ${KM - s.km === 1 ? 'Te queda uno: ya se ve la ermita.' : `Te quedan ${KM - s.km}: no te pares, que se enfría la mantellina.`}${todos}`;
 }

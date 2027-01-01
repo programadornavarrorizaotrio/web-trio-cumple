@@ -36,16 +36,27 @@ export function esSubida(): boolean {
 	return ahora >= DESDE && ahora < HASTA;
 }
 
-/** Lo que va pasando por el camino, al llegar a cada kilómetro (el 7, el santuario) */
-export const HITOS: { emoji: string; texto: string }[] = [
+/** Lo que va pasando por el camino, al llegar a cada kilómetro (el 7, el santuario). `receta`: lo que le cuenta un romero de
+ *  la mantellina; con las tres pistas se saca (BUENA, más abajo), pero sin decir las cantidades. */
+export const HITOS: { emoji: string; texto: string; receta?: { quien: string; dice: string } }[] = [
 	{ emoji: '⛪', texto: 'Salís de la iglesia de Santiago a las 9 de la mañana. La carretera de La Santa está cortada hasta la una: hoy se sube andando.' },
-	{ emoji: '📅', texto: 'La Santa bajó a Totana el 8 de diciembre y ha pasado allí un mes. Hoy vuelve a su casa.' },
+	{ emoji: '📅', texto: 'La Santa bajó a Totana el 8 de diciembre y ha pasado allí un mes. Hoy vuelve a su casa.', receta: { quien: '👵 Una romera', dice: 'La mantellina, la mitad agua. La otra mitad, arte.' } },
 	{ emoji: '🎸', texto: 'La romería sube con guitarras y panderetas. Tú tienes un botón. Algo es algo.' },
-	{ emoji: '📜', texto: 'Hay romerías a La Santa desde, por lo menos, 1606. Enrique no estuvo en la primera (que se sepa).' },
+	{ emoji: '📜', texto: 'Hay romerías a La Santa desde, por lo menos, 1606. Enrique no estuvo en la primera (que se sepa).', receta: { quien: '👴 Un abuelo', dice: 'La miel y el anís son gemelos: lo que le eches a uno, al otro.' } },
 	{ emoji: '🌹', texto: 'Santa Eulalia de Mérida es la patrona de Totana. Las rosas rojas, la cruz y el libro son suyos. Hoy, la cara de rana es de Enrique.' },
-	{ emoji: '🥾', texto: 'Se recomienda calzado cómodo. Enrique va descalzo: es una rana. Ya queda poco.' },
+	{ emoji: '🥾', texto: 'Se recomienda calzado cómodo. Enrique va descalzo: es una rana. Ya queda poco.', receta: { quien: '🎸 El de la guitarra', dice: 'El limón le gana a la miel. Pero por poco, que si no, pones cara de limón.' } },
 	{ emoji: '🔥', texto: '¡Santuario de La Santa! Arriba esperan la misa, los fuegos de alegría, la comida en el campo y la mantellina.' },
 ];
+
+// ── Entre todos ──
+/** Primera parada: 67 km entre todos */
+export const PARADA_KM = 67;
+/** La meta del día, en pasos de todos (unas 51 personas que lleguen arriba) */
+export const META_PASOS = 6767;
+/** Los pasos que hay en los kilómetros de todos */
+export const pasosDeTodos = (total: number) => Math.round((total * PASOS) / KM);
+/** «6.767»: en español, los números de cuatro cifras salen sin punto si no se pide */
+export const conPunto = (n: number) => n.toLocaleString('es-ES', { useGrouping: 'always' } as unknown as Intl.NumberFormatOptions);
 
 export interface Subida {
 	/** Kilómetros que lleva (0 a 7) */
@@ -187,6 +198,16 @@ export function notaMantellina(r: Receta, hielo: boolean): number {
 	return Math.max(0, Math.min(100, Math.round(100 - error * 1.25 - (hielo ? 0 : 10))));
 }
 
+/** Cuánto se aparta cada ingrediente de la buena, en puntos de la jarra (positivo: sobra) */
+const desvio = (r: Receta, k: Ingrediente) => (r[k] * 100) / Math.max(1, r.agua + r.limon + r.miel + r.anis) - BUENA[k];
+/** El ingrediente que más falta y cuánto (en puntos de la jarra) */
+export function loQueFalta(r: Receta): { que: Ingrediente; cuanto: number } {
+	const [que, d] = (Object.keys(BUENA) as Ingrediente[]).map((k) => [k, desvio(r, k)] as const).sort((a, b) => a[1] - b[1])[0];
+	return { que, cuanto: Math.max(0, -d) };
+}
+/** Solo anís, hasta arriba. La primera vez no desbloquea nada. O sí (nadaNuevo.ts) */
+export const soloAnis = (r: Receta) => r.anis === JARRA;
+
 /** Lo que más se ha pasado (para la cara de Enrique): el ingrediente que más sobra, o null si va bien */
 export function loQueSobra(r: Receta): Ingrediente | 'poca' | null {
 	const total = r.agua + r.limon + r.miel + r.anis;
@@ -194,7 +215,7 @@ export function loQueSobra(r: Receta): Ingrediente | 'poca' | null {
 	let peor: Ingrediente | null = null;
 	let mas = 6;
 	for (const k of Object.keys(BUENA) as Ingrediente[]) {
-		const sobra = (r[k] * 100) / total - BUENA[k];
+		const sobra = desvio(r, k);
 		if (sobra > mas) {
 			mas = sobra;
 			peor = k;
@@ -208,6 +229,8 @@ export interface Probada {
 	mejor: number;
 	/** Si con esta acaba de ganar la carta «La Santa» */
 	premio: boolean;
+	/** Su primera jarra entera de anís */
+	anis?: boolean;
 	ranking: Subida['ranking'];
 }
 
@@ -223,5 +246,5 @@ export async function hacerMantellina(r: Receta, hielo: boolean): Promise<Probad
 	const mejor = Math.max(antes ?? 0, nota);
 	localStorage.setItem(claveMantellinaDemo(), String(mejor));
 	const premio = nota >= NOTA_CARTA && (await import('./acabados')).darDemo('la-santa');
-	return { nota, mejor, premio, ranking: rankingDemo(mejor) };
+	return { nota, mejor, premio, anis: soloAnis(r), ranking: rankingDemo(mejor) };
 }
