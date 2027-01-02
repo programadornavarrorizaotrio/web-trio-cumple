@@ -131,7 +131,13 @@ const DEMO: Evento[] = [
 export async function miCalendario(): Promise<Calendario> {
 	if (esDemo()) return { hoy: '2027-03-01', admin: false, eventos: DEMO, planes: [] };
 	if (!usaBD()) return { hoy: enMadrid(Date.now()), admin: false, eventos: DEMO.filter((e) => Date.parse(e.desde) <= Date.now()), planes: [] };
-	const r = await rpcConClave<Calendario>('mis_entradas');
+	const pedir = () => rpcConClave<Calendario>('mis_entradas');
+	let r = await pedir();
+	// Hoy hay evento y no consta: su entrada se está apuntando en este momento (apuntarEntrada, en Layout)
+	if (r.eventos.some((e) => e.resguardo && e.abierto && !e.estuvo)) {
+		await new Promise((listo) => setTimeout(listo, 1500));
+		r = await pedir();
+	}
 	// Un evento que la base conoce y esta versión de la web todavía no: se salta
 	return { ...r, eventos: r.eventos.filter((e) => e.id in EVENTOS) };
 }

@@ -71,8 +71,9 @@ declare
 	es_admin boolean := exists (select 1 from public.invitados i where i.id = quien and i.rol = 'admin');
 	planes jsonb := '[]'::jsonb;
 begin
-	-- Quien ya estaba dentro al empezar un evento no apunta otra entrada hasta pasados unos minutos: se le apunta aquí
-	if exists (
+	-- Quien ya estaba dentro al empezar un evento no apunta otra entrada hasta pasados unos minutos: se le apunta aquí. La
+	-- primera del día no: esa es de apuntar_entrada, que es la que lleva la racha y da su pegatina
+	if privado.racha_hasta(quien, privado.hoy()) > 0 and exists (
 		select 1 from privado.eventos() v where v.resguardo and now() >= v.desde and now() < v.hasta
 			and not exists (select 1 from public.entradas e where e.invitado_id = quien and e.en >= v.desde)
 	) then
