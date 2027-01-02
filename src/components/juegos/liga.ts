@@ -137,14 +137,14 @@ export interface Minijuego {
 	libre?: boolean;
 	/** Lo corrige y lo puntúa el servidor, que guarda la partida a medias: no pasa por `empezarPartida` ni `registrarPartida` */
 	servidor?: boolean;
-	/** Si ya se puede jugar. Los que no, no entran en el reparto de cada día */
+	/** Si ya se puede jugar. Los que no, no entran en el reparto de números */
 	disponible: boolean;
 }
 
 /**
- * Los juegos que salen hoy y sus números: si la tirada saca uno, toca jugar a ese juego. Cada día salen seis, con los
- * números repartidos de nuevo, y los demás descansan; lo decide el servidor (tabla `liga_fichas`). Para añadir un
- * juego basta con ponerlo aquí abajo, en partida.ts y en la tabla `minijuegos`: los números se reparten solos.
+ * El número que tiene hoy cada juego: si la tirada lo saca, toca jugar a ese. Están todos todos los días y lo que cambia
+ * es el número; lo decide el servidor (tabla `liga_fichas`). Si dos juegos comparten número, al salir se sortea entre
+ * ellos. Para añadir un juego basta con ponerlo aquí abajo, en partida.ts y en la tabla `minijuegos`.
  */
 export type Fichas = Partial<Record<MinijuegoId, number[]>>;
 
@@ -163,10 +163,10 @@ export const MINIJUEGOS: Minijuego[] = [
 	{ id: 'torre-cajas', titulo: 'La torre de cajas', descripcion: 'Apila cajas de tabaco y de cerveza, cada vez más deprisa.', maxPuntos: 100, sinTope: true, recurso: 'Cartón', disponible: true },
 ];
 
-/** Seis grupos de números que salen igual: 5 de las 36 combinaciones de dos dados cada uno. El 7 es el diablillo */
-const GRUPOS_NUMEROS = [[6], [8], [2, 5], [3, 10], [9, 12], [4, 11]];
+/** Del que más sale al que menos. Si hay más juegos que números, se vuelve a empezar: se comparten los que más salen */
+const NUMEROS = [6, 8, 5, 9, 4, 10, 3, 11, 2, 12];
 
-/** Los números de antes de la rotación diaria. TODO: quitarlo cuando las dos bases devuelvan `fichasHoy` */
+/** Los números de antes de que cambiaran cada día. TODO: quitarlo cuando las dos bases devuelvan `fichasHoy` */
 const FICHAS_SIN_ROTACION: Fichas = {
 	'golpea-rana': [6],
 	'memory-cromos': [8],
@@ -181,9 +181,8 @@ function fichasLocales(): Fichas {
 	const azar = (texto: string) => [...texto].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
 	const delDia = MINIJUEGOS.filter((m) => m.disponible && !m.libre)
 		.map((m) => ({ id: m.id, orden: azar(`${hoy()} ${m.id} ${hoy()}`) }))
-		.sort((a, b) => a.orden - b.orden)
-		.slice(0, GRUPOS_NUMEROS.length);
-	return Object.fromEntries(delDia.map(({ id }, i) => [id, GRUPOS_NUMEROS[i]]));
+		.sort((a, b) => a.orden - b.orden);
+	return Object.fromEntries(delDia.map(({ id }, i) => [id, [NUMEROS[i % NUMEROS.length]]]));
 }
 
 // ───────────────────────── Estado simulado ─────────────────────────
@@ -447,7 +446,8 @@ const dado6 = () => 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 6);
 /**
  * RPC `tirar_dados(clave)`. Tira el SERVIDOR (si lo hace el navegador se podría elegir el resultado)
  * y devuelve todas las tiradas hasta dar con algo: el 7 es el diablillo (quita CONFIG.penalizacionDiablo,
- * sin bajar de 0) y cualquier otro número es el del juego que lo tiene hoy (`fichasHoy`), si no le ha tocado ya.
+ * sin bajar de 0) y cualquier otro número es el del juego que lo tiene hoy (`fichasHoy`), si no le ha tocado ya. Si lo
+ * tienen dos, uno al azar.
  * Si sale un número sin juego se vuelve a tirar sin gastar la tirada del día. En la primera tirada de cada uno, y el día del estreno, el 7 no sale. Debe fallar con 'sin-equipo' y 'sin-tiradas'.
  */
 export async function tirarDados(): Promise<ResultadoTirada> {
@@ -475,7 +475,8 @@ export async function tirarDados(): Promise<ResultadoTirada> {
 			guardarLocal(l);
 			return { tipo: 'diablo', perdidos, tiradas };
 		}
-		const juego = MINIJUEGOS.find((m) => fichas[m.id]?.includes(suma) && !dia.asignados.includes(m.id));
+		const posibles = MINIJUEGOS.filter((m) => fichas[m.id]?.includes(suma) && !dia.asignados.includes(m.id));
+		const juego = posibles[Math.floor(Math.random() * posibles.length)];
 		if (juego) {
 			dia.asignados.push(juego.id);
 			dia.tiradas++;
