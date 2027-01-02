@@ -1,0 +1,171 @@
+/* Mandar la carta a gradear en Personalizar (gradeoPanel.ts) */
+/* La carta llena la funda */
+.pz-tapete .gradeada[data-nivel] {
+	width: 11rem;
+}
+.gradeada[data-nivel] .pz-carta {
+	width: 100%;
+}
+@media (min-width: 48rem) {
+	.pz-tapete .gradeada[data-nivel] {
+		width: 17.5rem;
+	}
+}
+.gd {
+	display: grid;
+	justify-items: center;
+	gap: 0.6rem;
+	/* Al llegar con #gradear, que se vea también la carta de encima */
+	scroll-margin-top: 24rem;
+	padding: 0.9rem 1rem;
+	text-align: center;
+}
+.gd[hidden] {
+	display: none;
+}
+.gd-estado {
+	display: grid;
+	font-size: 0.9rem;
+	color: var(--cr-suave);
+}
+.gd-estado b {
+	font-size: 1.15rem;
+	color: var(--cr-tinta);
+}
+.gd .cr-boton[hidden],
+.gd-funda[hidden] {
+	display: none;
+}
+.gd-funda {
+	min-height: 2.75rem;
+	padding-inline: 0.8rem;
+	font-size: 0.85rem;
+	font-weight: 700;
+	color: var(--cr-suave);
+	text-decoration: underline;
+}
+.gd-aviso:empty {
+	display: none;
+}
+.gd-aviso {
+	font-size: 0.85rem;
+	font-weight: 700;
+}
+.gd-dialogo {
+	width: min(92vw, 24rem);
+	max-height: 96dvh;
+	margin: auto;
+	overflow: hidden auto;
+	border-radius: 1.1rem;
+	background: linear-gradient(#122a72, #3b6fd6);
+	padding: 1.2rem;
+	color: #12224d;
+	text-align: center;
+}
+.gd-dialogo::backdrop {
+	background: rgb(5 12 40 / 0.75);
+}
+.gd-dialogo p {
+	display: grid;
+	min-height: 4.6rem;
+	place-items: center;
+	border-radius: 1rem;
+	background: #fff;
+	padding: 0.6rem 0.9rem;
+	font-weight: 700;
+}
+.gd-enrique {
+	position: relative;
+	margin: 0.6rem 0 1rem;
+}
+.gd-enrique img {
+	width: 100%;
+	height: auto;
+}
+/* Las dos poses tienen el mismo encuadre: una encima de la otra y se cambia de golpe */
+.gd-enrique .gd-sellando {
+	position: absolute;
+	inset: 0;
+}
+.gd-dialogo:not(.sellado) .gd-sellando,
+.gd-dialogo.sellado .gd-enrique img:first-child {
+	visibility: hidden;
+}
+.gd-sello {
+	position: absolute;
+	top: 87%;
+	left: 50%;
+	border: 0.35rem solid #d3202b;
+	border-radius: 0.7rem;
+	background: rgb(255 255 255 / 0.92);
+	padding: 0.1rem 1rem;
+	font-size: 2.7rem;
+	font-weight: 900;
+	white-space: nowrap;
+	color: #d3202b;
+	opacity: 0;
+	transform: translate(-50%, -50%) rotate(-6deg) scale(3);
+}
+.sellado .gd-sello {
+	opacity: 1;
+	transform: translate(-50%, -50%) rotate(-6deg);
+	transition:
+		transform 0.22s ease-in,
+		opacity 0.1s;
+}
+.sellado .gd-enrique {
+	animation: gd-golpe 0.25s 0.2s;
+}
+@keyframes gd-golpe {
+	30% {
+		transform: translateY(6px);
+	}
+	60% {
+		transform: translateY(-3px);
+	}
+}
+.gd-dialogo .cr-boton {
+	width: 100%;
+}
+.gd-dialogo:not(.acabado) .cr-boton {
+	visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+	.sellado .gd-sello {
+		transition: none;
+	}
+	.sellado .gd-enrique {
+		animation: none;
+	}
+}
+/* Solo para los organizadores: ver cómo es cada nota */
+.gd .pz-solo-admins {
+	margin: 0;
+}
+.gd-ensayo {
+	display: grid;
+	width: 100%;
+	justify-items: center;
+	gap: 0.6rem;
+	border-bottom: 1px solid rgb(0 0 0 / 0.15);
+	padding-bottom: 0.8rem;
+	font-size: 0.85rem;
+}
+.gd-ensayo div {
+	display: grid;
+	width: 100%;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: 0.35rem;
+}
+.gd-ensayo div button {
+	min-height: 2.75rem;
+	border: 2px solid rgb(0 0 0 / 0.2);
+	border-radius: 0.6rem;
+	background: #fff;
+	font-weight: 800;
+	color: #12224d;
+}
+.gd-ensayo div button[aria-pressed='true'] {
+	border-color: #12224d;
+	background: #ffd84a;
+}

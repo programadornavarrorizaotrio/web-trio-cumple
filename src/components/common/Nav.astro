@@ -153,6 +153,9 @@ const actual = (href: string) => ruta === href;
 	}
 	void mostrarAdmin();
 
+	// Los avisos de la carta gradeada, para quien ya los pueda ver (cromos/gradeo.ts)
+	void import('../cromos/gradeo').then((m) => m.avisosGradeo()).catch(() => {});
+
 	const cabecera = document.querySelector<HTMLElement>('[data-nav]');
 	const boton = cabecera?.querySelector<HTMLButtonElement>('[data-menu-boton]');
 	const menu = cabecera?.querySelector<HTMLElement>('#menu-movil');
