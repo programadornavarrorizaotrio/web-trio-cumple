@@ -21,7 +21,6 @@ const MIRANDO = [
 
 function crear(admin: boolean) {
 	const panel = document.createElement('div');
-	panel.id = 'gradear';
 	panel.className = 'cr-panel gd';
 	panel.dataset.gradeo = '';
 	panel.innerHTML = `
@@ -31,17 +30,17 @@ function crear(admin: boolean) {
 		<button type="button" class="gd-funda" data-gd-funda hidden></button>
 		<p data-gd-aviso role="status" class="gd-aviso"></p>
 		<div data-gd-viajes hidden class="gd-viajes"></div>`;
-	// Los admins van fuera de concurso: con esto ven cómo es cada nota, sin guardar nada. Lo primero, para que en el móvil
-	// quepa a la vez que la carta
+	// Los admins van fuera de concurso: con esto ven cómo es cada nota, sin guardar nada. Plegado, que no estorbe
 	if (admin) {
 		const notas: Nota[] = [...NOTAS.keys(), 'juez'];
 		panel.insertAdjacentHTML(
-			'afterbegin',
-			`<div class="gd-ensayo" data-gd-ensayo>
-				<p>Solo para admins: prueba cada nota. No se guarda.</p>
+			'beforeend',
+			`<details class="gd-ensayo" data-gd-ensayo>
+				<summary>Solo para admins: probar cada nota</summary>
+				<p>No se guarda.</p>
 				<div>${notas.map((n) => `<button type="button" data-gd-probar="${n}" aria-pressed="false" aria-label="${n === 'juez' ? 'Fuera de concurso' : `Nota ${n}`}">${cifra(n)}</button>`).join('')}</div>
 				<button type="button" class="cr-boton azul" data-gd-ver hidden>▶ Ver a Enrique ponerla</button>
-			</div>`,
+			</details>`,
 		);
 	}
 	const dialogo = document.createElement('dialog');
@@ -59,10 +58,21 @@ function crear(admin: boolean) {
 	return { panel, dialogo };
 }
 
-/** Monta el panel debajo de la carta. Devuelve cómo volver a mirar si le puede subir la nota (al conseguir piezas nuevas ahí mismo) */
+/** Monta la pestaña «Funda». Devuelve cómo volver a mirar si le puede subir la nota (al conseguir piezas nuevas ahí mismo) */
 export function montarGradeo(raiz: HTMLElement, yo: Cromo, g: MiGradeo): () => Promise<void> {
 	const { panel, dialogo } = crear(g.admin);
-	raiz.querySelector('[data-pz-sin]')!.before(panel);
+	const caja = document.createElement('div');
+	caja.dataset.pz = 'gradear';
+	caja.hidden = true;
+	caja.append(panel);
+	raiz.querySelector('[data-pz="pegatinas"]')!.after(caja);
+	// El icono: una carta metida en su funda, con la etiqueta arriba
+	const pestana = document.createElement('button');
+	pestana.type = 'button';
+	pestana.dataset.pzIr = 'gradear';
+	pestana.setAttribute('aria-pressed', 'false');
+	pestana.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.500h14v19H5zM5 7.500h14M8 10.500h8v8H8z"/></svg>Funda';
+	raiz.querySelector('.pz-pestanas')!.append(pestana);
 	document.body.append(dialogo);
 	const carta = raiz.querySelector<HTMLElement>('[data-pz-girar]')!;
 	const $ = <T extends HTMLElement = HTMLElement>(sel: string) => panel.querySelector<T>(sel)!;
@@ -89,6 +99,7 @@ export function montarGradeo(raiz: HTMLElement, yo: Cromo, g: MiGradeo): () => P
 		$('[data-gd-nota]').textContent = g.nota === null ? 'Tu carta está sin gradear' : nombre(g.nota);
 		$('[data-gd-detalle]').textContent = detalle();
 		mandar.hidden = !g.puede;
+		pestana.classList.toggle('pz-punto', g.puede);
 		mandar.textContent = g.nota === null ? '🔍 Enviar a gradear' : '🔍 Volver a gradear';
 		quitar.hidden = g.nota === null;
 		quitar.textContent = g.puesta ? 'Quitarle la funda' : 'Ponerle la funda';
@@ -201,7 +212,5 @@ export function montarGradeo(raiz: HTMLElement, yo: Cromo, g: MiGradeo): () => P
 		}
 	}
 	pintar();
-	// Llega con #gradear: al cargar la página el panel aún no estaba y el navegador no pudo bajar hasta él
-	if (location.hash === '#gradear') panel.scrollIntoView();
 	return refrescar;
 }

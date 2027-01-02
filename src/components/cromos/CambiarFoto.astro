@@ -1,0 +1,40 @@
+---
+// «Cambiar mi foto», en Personalizar → Tu carta. Escondido hasta que cambiarFoto.ts sabe que puede: las cartas ex siempre; el resto, con el permiso de /admin. Hace falta <Encuadre />.
+interface Props {
+	/** Clases del botón */
+	class?: string;
+}
+const { class: clase } = Astro.props;
+---
+
+<div data-cambiar-foto hidden class="cambiar-foto">
+	<label class={clase}>
+		<input data-cambiar-foto-archivo type="file" accept="image/*" class="sr-only" />
+		<span data-cambiar-foto-texto>📷 Cambiar mi foto</span>
+	</label>
+	<p data-cambiar-foto-aviso hidden role="status" class="cambiar-foto-aviso"></p>
+</div>
+
+<style is:global>
+	.cambiar-foto[hidden] {
+		display: none;
+	}
+	.cambiar-foto label {
+		cursor: pointer;
+	}
+	.cambiar-foto label:has(input:focus-visible) {
+		outline: 3px solid #e3350d;
+		outline-offset: 2px;
+		border-radius: 9999px;
+	}
+	.cambiar-foto label[aria-disabled='true'] {
+		pointer-events: none;
+		opacity: 0.5;
+	}
+	.cambiar-foto-aviso {
+		margin-top: 0.5rem;
+		text-align: center;
+		font-size: 0.75rem;
+		font-weight: 700;
+	}
+</style>

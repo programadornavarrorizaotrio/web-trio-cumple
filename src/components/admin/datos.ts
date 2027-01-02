@@ -286,6 +286,12 @@ export interface GanadorChibi {
 	ganada: string;
 }
 export const chibis = () => rpcConClave<GanadorChibi[]>('admin_chibis');
+/** Cómo va cada invitado, de más a menos (…_chibi_progreso.sql) */
+export interface ProgresoChibi {
+	meta: number;
+	gente: { id: string; nombre: string; apodo: string | null; llevo: number; plaza: number | null }[];
+}
+export const chibisProgreso = () => rpcConClave<ProgresoChibi>('admin_chibis_progreso');
 
 // ── Ideas de los organizadores para la fiesta (supabase/migrations/…_ideas_e_inocentes.sql) ──
 export interface IdeaAdmin {
