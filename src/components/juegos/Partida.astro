@@ -1431,9 +1431,42 @@ const { src: crupierSrc } = await getImage({ src: crupier, width: 480, format: '
 	.bj-escena .casino-banca {
 		padding-block: 0.15rem;
 	}
+	/* Altos fijos en toda la mesa: nada se mueve de sitio en mitad de la partida */
 	.bj-escena .ruleta-resultado {
-		min-height: 1.5rem;
-		font-size: 0.9rem;
+		display: grid;
+		place-items: center;
+		height: 2.5rem;
+		font-size: 0.85rem;
+		line-height: 1.25rem;
+	}
+	.bj-escena .bj-etiqueta {
+		height: 1.6rem;
+		line-height: 1.6rem;
+	}
+	.bj-zona {
+		position: sticky;
+		bottom: 0;
+		z-index: 1;
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		gap: 0.5rem;
+		width: 100%;
+		height: 6.9rem;
+		padding-bottom: 0.55rem;
+		background: #1f5530;
+	}
+	/* Jugando, «Pedir carta» se queda en su sitio aunque desaparezcan los botones de doblar y separar */
+	.bj-zona:has(.casino-fichas[hidden]) {
+		justify-content: flex-start;
+	}
+	.bj-zona .casino-acciones {
+		position: static;
+		padding-block: 0;
+	}
+	.bj-zona .tirada-boton {
+		height: 2.75rem;
+		padding-block: 0;
 	}
 	.bj-escena .casino-ficha {
 		width: 2.9rem;
@@ -1442,13 +1475,30 @@ const { src: crupierSrc } = await getImage({ src: crupier, width: 480, format: '
 	.bj-escena .casino-fichas[hidden] {
 		display: none;
 	}
+	/* `--n`: cuántas cartas hay. Van en una sola fila; si no caben sueltas, se montan lo justo para no salirse */
 	.bj-mano {
+		--carta: 3.3rem;
+		--hueco: 0.4rem;
 		display: flex;
-		flex-wrap: wrap;
 		justify-content: center;
-		gap: 0.4rem;
-		min-height: 4.7rem;
+		height: 4.7rem;
 		margin-block: 0.2rem 0.4rem;
+	}
+	.bj-mano .bj-carta {
+		flex: none;
+		width: var(--carta);
+	}
+	.bj-mano .bj-carta + .bj-carta {
+		margin-left: min(var(--hueco), calc((100% - var(--n) * var(--carta)) / (var(--n) - 1)));
+	}
+	/* De las tapadas solo se ve el lado izquierdo: ahí van el número y el palo */
+	.bj-mano.montadas .bj-carta:not(:last-child) {
+		align-items: flex-start;
+		padding-left: 0.2rem;
+	}
+	.bj-mano.montadas .bj-rango {
+		font-size: 1.15rem;
+		letter-spacing: -0.08em;
 	}
 	.bj-total {
 		font-size: 1.1rem;
@@ -1461,11 +1511,13 @@ const { src: crupierSrc } = await getImage({ src: crupier, width: 480, format: '
 		grid-template-columns: 1fr 1fr;
 		gap: 0.5rem;
 	}
-	.separada .bj-jugador {
+	.bj-jugador {
 		min-width: 0;
-		padding-top: 0.2rem;
 		border: 2px solid transparent;
 		border-radius: 0.6rem;
+	}
+	.bj-jugador[hidden] {
+		display: none;
 	}
 	.separada .bj-jugador.activa {
 		border-color: var(--color-amarillo);
@@ -1475,33 +1527,15 @@ const { src: crupierSrc } = await getImage({ src: crupier, width: 480, format: '
 		letter-spacing: 0.1em;
 	}
 	.separada .bj-mano {
-		flex-wrap: nowrap;
-		gap: 0;
+		--carta: 2.6rem;
+		--hueco: 0.25rem;
 		margin-inline: 0.35rem;
-	}
-	/* `--n`: cuántas cartas hay. Hasta tres caben sueltas; con más, se montan lo justo para no salirse */
-	.separada .bj-carta {
-		flex: none;
-		width: 2.6rem;
-	}
-	.separada .bj-carta + .bj-carta {
-		margin-left: min(0.25rem, calc((100% - var(--n) * 2.6rem) / (var(--n) - 1)));
-	}
-	/* De las tapadas solo se ve el lado izquierdo: ahí van el número y el palo */
-	.separada .montadas .bj-carta:not(:last-child) {
-		align-items: flex-start;
-		padding-left: 0.2rem;
-	}
-	.separada .montadas .bj-rango {
-		font-size: 1.15rem;
-		letter-spacing: -0.08em;
 	}
 	.bj-carta {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		width: 3.3rem;
 		height: 4.7rem;
 		border-radius: 0.4rem;
 		background: var(--color-crema);

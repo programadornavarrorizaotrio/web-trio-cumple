@@ -38,6 +38,22 @@ function carta(c: Carta | null) {
 	return e;
 }
 
+/** Deja en `caja` esas cartas (null: boca abajo) sin tocar las que ya estaban: así solo se anima la que llega */
+function ponerCartas(caja: HTMLElement, cartas: (Carta | null)[]) {
+	cartas.forEach((c, i) => {
+		const clave = c ? c.rango + c.palo : 'oculta';
+		const puesta = caja.children[i] as HTMLElement | undefined;
+		if (puesta?.dataset.carta === clave) return;
+		const nueva = carta(c);
+		nueva.dataset.carta = clave;
+		if (puesta) puesta.replaceWith(nueva);
+		else caja.append(nueva);
+	});
+	while (caja.children.length > cartas.length) caja.lastElementChild!.remove();
+	caja.classList.toggle('montadas', cartas.length > (caja.closest('.separada') ? 3 : 5));
+	caja.style.setProperty('--n', String(cartas.length));
+}
+
 /** Texto del final de una mano a partir de las cartas y lo ganado */
 function desenlace(m: ManoBlackjack): string {
 	const mia = valorMano(m.jugador);
@@ -77,6 +93,9 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, ctx: Contexto
 		mensaje.setAttribute('aria-live', 'polite');
 		const fichas = crearFichas();
 		const acciones = el('div', 'casino-acciones');
+		// Fichas y botones comparten un hueco de alto fijo: la mesa mide lo mismo apostando que jugando
+		const zona = el('div', 'bj-zona');
+		zona.append(fichas.el, acciones);
 
 		const mesa = el('div', 'bj-mesa');
 		const casaEtiqueta = el('p', 'bj-etiqueta', 'Banca ');
@@ -93,27 +112,39 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, ctx: Contexto
 			return b;
 		}
 
+		const cajas = [1, 2].map(() => {
+			const caja = el('div', 'bj-jugador');
+			const nombre = el('span', '', 'Tú');
+			const total = el('strong', 'bj-total');
+			const etiqueta = el('p', 'bj-etiqueta');
+			etiqueta.append(nombre, ' ', total);
+			const cartas = el('div', 'bj-mano');
+			caja.append(etiqueta, cartas);
+			return { caja, nombre, total, cartas };
+		});
+		jugadorEl.append(...cajas.map((x) => x.caja));
+		let pintada: string | undefined;
+
 		/** Pinta las cartas. `casa` son las que se ven de la banca; `oculta` añade la que está boca abajo */
 		function pintar(m: ManoBlackjack | null, casa: Carta[], oculta: boolean) {
 			const manos = m ? (m.jugador2 ? [m.jugador, m.jugador2] : [m.jugador]) : [[]];
-			casaEl.replaceChildren(...casa.map((c) => carta(c)), ...(oculta ? [carta(null)] : []));
+			// Mano nueva: fuera las cartas de la anterior, para que se repartan todas
+			if (m?.id !== pintada) [casaEl, ...cajas.map((x) => x.cartas)].forEach((x) => x.replaceChildren());
+			pintada = m?.id;
 			jugadorEl.classList.toggle('separada', manos.length > 1);
-			jugadorEl.replaceChildren(
-				...manos.map((mano, i) => {
-					const caja = el('div', 'bj-jugador');
-					// Con dos manos, se marca la que se está jugando
-					const activa = manos.length > 1 && m?.estado === 'en-juego' && m.activa === i + 1;
-					caja.classList.toggle('activa', activa);
-					if (activa) caja.setAttribute('aria-current', 'true');
-					const etiqueta = el('p', 'bj-etiqueta', manos.length > 1 ? `Mano ${i + 1} ` : 'Tú ');
-					etiqueta.append(el('strong', 'bj-total', mano.length ? String(valorMano(mano)) : ''));
-					const cartas = el('div', mano.length > 3 ? 'bj-mano montadas' : 'bj-mano');
-					cartas.style.setProperty('--n', String(mano.length));
-					cartas.append(...mano.map((c) => carta(c)));
-					caja.append(etiqueta, cartas);
-					return caja;
-				}),
-			);
+			cajas.forEach(({ caja, nombre, total, cartas }, i) => {
+				const mano = manos[i] ?? [];
+				caja.hidden = i >= manos.length;
+				// Con dos manos, se marca la que se está jugando
+				const activa = manos.length > 1 && m?.estado === 'en-juego' && m.activa === i + 1;
+				caja.classList.toggle('activa', activa);
+				if (activa) caja.setAttribute('aria-current', 'true');
+				else caja.removeAttribute('aria-current');
+				nombre.textContent = manos.length > 1 ? `Mano ${i + 1}` : 'Tú';
+				total.textContent = mano.length ? String(valorMano(mano)) : '';
+				ponerCartas(cartas, mano);
+			});
+			ponerCartas(casaEl, oculta ? [...casa, null] : casa);
 			casaTotal.textContent = casa.length ? String(valorMano(casa)) : '';
 		}
 
@@ -134,8 +165,8 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, ctx: Contexto
 
 		/** Pantalla de entre manos: elegir apuesta y repartir, o salir */
 		function entreManos() {
+			zona.inert = false;
 			fichas.el.hidden = false;
-			fichas.bloquear(false);
 			fichas.refrescar(banca);
 			marcador.poner(banca, inicial.prueba);
 			const sinPuntos = fichas.valor() === 0;
@@ -148,7 +179,6 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, ctx: Contexto
 
 		/** Mano terminada: se destapa la banca carta a carta y se cuenta el resultado */
 		async function cerrar(m: ManoBlackjack) {
-			acciones.replaceChildren();
 			const cuentaBanca = m.banca.length > 2 || !!m.jugador2 || !esBlackjack(m.jugador);
 			const viva = [m.jugador, m.jugador2 ?? []].some((mano) => mano.length > 0 && valorMano(mano) <= 21);
 			if (viva && cuentaBanca) {
@@ -180,6 +210,7 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, ctx: Contexto
 			marcador.poner(banca, inicial.prueba);
 			fichas.el.hidden = true; // con la apuesta hecha no pintan nada, y quitan sitio a los botones
 			if (m.estado === 'terminada') {
+				acciones.replaceChildren();
 				pintar(m, m.banca.slice(0, 1), true);
 				await esperar(PAUSA_CARTA);
 				if (!terminada) await cerrar(m);
@@ -187,6 +218,7 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, ctx: Contexto
 			}
 			pintar(m, m.banca, true);
 			const puedeDoblar = m.puedeDoblar && banca >= m.apuesta;
+			zona.inert = false;
 			mensaje.className = 'ruleta-resultado';
 			const puedeSeparar = m.puedeSeparar && banca >= m.apuesta;
 			mensaje.textContent = m.jugador2 ? `Juega la mano ${m.activa}` : 'Tu turno';
@@ -200,7 +232,7 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, ctx: Contexto
 		}
 
 		async function jugada(accion: AccionBlackjack) {
-			acciones.querySelectorAll('button').forEach((b) => (b.disabled = true));
+			zona.inert = true; // sin apagar los botones: entre jugada y jugada parpadeaban
 			try {
 				await mostrar(await jugarBlackjack(accion));
 			} catch (e) {
@@ -214,8 +246,7 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, ctx: Contexto
 		async function repartir() {
 			const puntos = fichas.valor();
 			if (puntos === 0 || terminada) return;
-			fichas.bloquear(true);
-			acciones.replaceChildren();
+			zona.inert = true;
 			try {
 				await mostrar(await repartirBlackjack(puntos));
 			} catch (e) {
@@ -224,11 +255,10 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, ctx: Contexto
 			}
 		}
 
-		escena.append(crupier.el, crearMesa(marcador.el, mesa, mensaje, fichas.el, acciones));
+		escena.append(crupier.el, crearMesa(marcador.el, mesa, mensaje, zona));
 		area.replaceChildren(escena);
 		pintar(null, [], false);
 		if (abierta) {
-			fichas.bloquear(true);
 			void mostrar(abierta);
 		} else {
 			entreManos();
