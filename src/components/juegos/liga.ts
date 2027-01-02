@@ -82,7 +82,7 @@ export const CONFIG = {
 // ───────────────────────── Rangos ─────────────────────────
 // Los diez del LoL, del Hierro al Challenger. Gran Maestro es la meta de quien juega casi todos los días (1 juego
 // al día y 2 en fin de semana). A Challenger no se llega sin el casino: haría falta sacar más de 30 de media
-// en las 75 tiradas, y solo los dos juegos sin tope pasan de ahí. Los mismos valores están en la tabla `rangos`.
+// en las 75 tiradas, y solo los tres juegos sin tope pasan de ahí. Los mismos valores están en la tabla `rangos`.
 // TODO(admin): editables.
 
 export type Emblema = 'iron' | 'bronze' | 'silver' | 'gold' | 'platinum' | 'emerald' | 'diamond' | 'master' | 'grandmaster' | 'challenger';
@@ -155,7 +155,7 @@ export const MINIJUEGOS: Minijuego[] = [
 	{ id: 'blackjack', titulo: 'Blackjack', descripcion: 'Apuesta LP y acércate a 21 sin pasarte, más que la banca.', maxPuntos: 0, recurso: 'Casino', libre: true, disponible: true },
 	{ id: 'tragaperras', titulo: 'Tragaperras', descripcion: 'Tres rodillos: si salen tres iguales, premio. El gordo es el triple 67.', maxPuntos: 0, recurso: 'Casino', libre: true, disponible: true },
 	{ id: 'adivina-cromo', titulo: 'Adivina el cromo', descripcion: 'Una foto muy difuminada que se va aclarando: acierta quién es.', maxPuntos: 30, recurso: 'Tabaco', disponible: true },
-	{ id: 'conga-catan', titulo: 'La conga de Catan', descripcion: 'Guía a la rana: cada cosa que comes suma a un invitado a la conga. Esquiva al diablillo.', maxPuntos: 30, recurso: 'Cebada', disponible: true },
+	{ id: 'conga-catan', titulo: 'La conga de Catan', descripcion: 'Guía a la rana: cada cosa que comes suma a un invitado a la conga. Esquiva a los diablillos.', maxPuntos: 100, sinTope: true, recurso: 'Cebada', disponible: true },
 	{ id: 'wordle-trio', titulo: 'Wordle del trío', descripcion: 'Adivina la palabra del día en pocos intentos.', maxPuntos: 30, recurso: 'Cerveza', servidor: true, disponible: true },
 	{ id: 'rana-voladora', titulo: 'La rana voladora', descripcion: 'Aletea para colar a la rana por los huecos de las torres, cada vez más difíciles.', maxPuntos: 100, sinTope: true, recurso: 'Mineral', disponible: true },
 	{ id: 'rana-calle', titulo: 'La rana cruza la calle', descripcion: 'Salta entre coches y barriles, cada vez con más tráfico.', maxPuntos: 100, sinTope: true, recurso: 'Ladrillo', disponible: true },

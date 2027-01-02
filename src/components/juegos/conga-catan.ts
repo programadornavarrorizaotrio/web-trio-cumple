@@ -1,6 +1,7 @@
 // La conga de Catan: el juego de la serpiente. La rana va delante y su cola es una conga de invitados
 // (sus caras). Comes cervezas y recursos de Catan: cada uno suma a alguien a la conga. A partir de
 // cierto punto aparece el ladrón, que es una pared más. Se gira deslizando el dedo (o con las flechas).
+// 1 LP por comida, sin final: cada vez va más deprisa, hay más ladrones y acaban cambiando de sitio.
 //
 // TODO(DB): como en el resto de juegos en tiempo real, el servidor no puede comprobar la partida;
 // acepta las comidas que mande el navegador con el tope de puntos del minijuego.
@@ -9,19 +10,19 @@ import type { Cromo } from '../cromos/tipos';
 import { MINIJUEGOS } from './liga';
 import type { Contexto, Resultado } from './partida';
 
-export const instrucciones = 'Desliza el dedo para guiar a la rana. Cada cerveza o recurso que comas suma a un invitado a la conga. No choques con las paredes, con la conga ni con el diablillo ladrón.';
+export const instrucciones = 'Desliza el dedo para guiar a la rana. Cada cerveza o recurso que comas suma a un invitado a la conga. No choques con las paredes, con la conga ni con los diablillos ladrones. 1 LP por cosa, sin límite: cada vez va más deprisa y hay más diablillos.';
 
 const COLUMNAS = 11;
 const FILAS = 14;
 const MAX = MINIJUEGOS.find((m) => m.id === 'conga-catan')!.maxPuntos;
-const PUNTOS_POR_COMIDA = 2;
+const VICTORIA = 15; // comidas para que salga «Victoria»
 const COMIDAS = ['🍺', '🍺', '🍺', '🌲', '🧱', '🐑', '🌾', '⛰️'];
-const MS_INICIO = 210; // ms por casilla al empezar
-const MS_MINIMO = 100;
-const MS_MENOS_POR_COMIDA = 5;
+/** Ms por casilla: de 195 al empezar hacia 60, sin llegar nunca; a las 10 comidas lleva hechos dos tercios del camino */
+const ritmo = (comidas: number) => 60 + 135 * Math.exp(-comidas / 10);
 const LADRON_DESDE = 3; // primera aparición, tras estas comidas
 const LADRON_CADA = 3; // y uno nuevo cada tantas comidas
-const MAX_LADRONES = 6;
+const MAX_LADRONES = 10;
+const LADRON_SE_MUEVE = 10; // desde estas comidas, cada vez que se come uno cambia de sitio
 const FUENTE_EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
 interface Casilla {
@@ -95,18 +96,25 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc, la
 		let temporizador = 0;
 
 		const ocupada = (c: Casilla) => culebra.some((s) => iguales(s, c)) || ladrones.some((l) => iguales(l, c)) || (comida && iguales(comida.pos, c));
-		function casillaLibre(distanciaMinima = 0): Casilla | null {
+		/** Casillas de al lado sin pared ni ladrón. Con menos de dos no se puede entrar y salir */
+		const salidas = (c: Casilla, ladronNuevo?: Casilla) =>
+			[{ x: c.x + 1, y: c.y }, { x: c.x - 1, y: c.y }, { x: c.x, y: c.y + 1 }, { x: c.x, y: c.y - 1 }].filter(
+				(v) => v.x >= 0 && v.y >= 0 && v.x < COLUMNAS && v.y < FILAS && !ladrones.some((l) => iguales(l, v)) && !(ladronNuevo && iguales(ladronNuevo, v)),
+			).length;
+		function casillaLibre(distanciaMinima = 0, vale: (c: Casilla) => boolean = () => true): Casilla | null {
 			const libres: Casilla[] = [];
 			for (let y = 0; y < FILAS; y++) for (let x = 0; x < COLUMNAS; x++) {
 				const c = { x, y };
-				if (!ocupada(c) && Math.abs(x - culebra[0].x) + Math.abs(y - culebra[0].y) >= distanciaMinima) libres.push(c);
+				if (!ocupada(c) && Math.abs(x - culebra[0].x) + Math.abs(y - culebra[0].y) >= distanciaMinima && vale(c)) libres.push(c);
 			}
 			return libres.length ? libres[Math.floor(Math.random() * libres.length)] : null;
 		}
 		function nuevaComida() {
-			const pos = casillaLibre();
+			const pos = casillaLibre(0, (c) => salidas(c) >= 2) ?? casillaLibre();
 			if (pos) comida = { pos, emoji: COMIDAS[Math.floor(Math.random() * COMIDAS.length)] };
 		}
+		/** Un sitio para un ladrón: lejos de la cabeza, para no ser injusto, y sin encerrar la comida */
+		const sitioLadron = () => casillaLibre(4, (c) => salidas(comida.pos, c) >= 2);
 		nuevaComida();
 
 		// --- Dibujo ---
@@ -193,7 +201,7 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc, la
 				ctx.textBaseline = 'middle';
 				ctx.fillText(mensaje, (COLUMNAS * lado) / 2, (FILAS * lado) / 2);
 			}
-			marcadorComidas.textContent = `Comidas ${comidas}`;
+			marcadorComidas.textContent = `${Math.min(MAX, comidas)} LP`;
 			marcadorLargo.textContent = `Conga ${culebra.length}`;
 		}
 
@@ -210,9 +218,10 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc, la
 			}
 			const fin = () =>
 				resolve({
-					puntos: Math.min(MAX, comidas * PUNTOS_POR_COMIDA),
+					puntos: Math.min(MAX, comidas),
 					detalle: `${comidas} ${comidas === 1 ? 'cosa comida' : 'cosas comidas'} · conga de ${culebra.length}`,
 					marca: culebra.length,
+					victoria: comidas >= VICTORIA,
 				});
 			texto ? setTimeout(fin, 1200) : fin();
 		}
@@ -235,14 +244,17 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc, la
 					navigator.vibrate?.(15);
 					nuevaComida();
 					if (comidas >= LADRON_DESDE && (comidas - LADRON_DESDE) % LADRON_CADA === 0 && ladrones.length < MAX_LADRONES) {
-						// Lejos de la cabeza para no ser injusto
-						const pos = casillaLibre(4);
+						const pos = sitioLadron();
 						if (pos) ladrones.push(pos);
+					}
+					if (comidas >= LADRON_SE_MUEVE && ladrones.length) {
+						const pos = sitioLadron();
+						if (pos) ladrones[Math.floor(Math.random() * ladrones.length)] = pos;
 					}
 				}
 			}
 			dibujar();
-			temporizador = window.setTimeout(paso, Math.max(MS_MINIMO, MS_INICIO - culebra.length * MS_MENOS_POR_COMIDA));
+			temporizador = window.setTimeout(paso, ritmo(comidas));
 		}
 
 		// --- Controles: deslizar el dedo o flechas/WASD ---
