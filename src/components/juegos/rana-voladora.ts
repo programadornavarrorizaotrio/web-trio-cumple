@@ -3,6 +3,7 @@
 // 1 LP por torre, sin final: cada torre es más difícil que la anterior. La física y la dificultad están en rana-voladora-fisica.ts.
 import { MINIJUEGOS } from './liga';
 import { ALTO, ANCHO, ANCHO_TORRE, RADIO, RANA_X, SUELO, avanzar, crearVuelo, saltar, type Vuelo } from './rana-voladora-fisica';
+import { crearLienzo, escucharDedo } from './lienzo';
 import type { Contexto, Resultado } from './partida';
 
 const VUELOS = 3;
@@ -28,18 +29,7 @@ function cargar(src: string): Promise<HTMLImageElement | null> {
 export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc }: Contexto): Promise<Resultado> {
 	const rana = await cargar(ranaSrc);
 	return new Promise((resolve) => {
-		const escala = Math.min(area.clientWidth || 340, ANCHO) / ANCHO;
-		const dpr = window.devicePixelRatio || 1;
-		const lienzo = document.createElement('canvas');
-		lienzo.className = 'conga-lienzo';
-		lienzo.width = Math.round(ANCHO * escala * dpr);
-		lienzo.height = Math.round(ALTO * escala * dpr);
-		lienzo.style.width = `${ANCHO * escala}px`;
-		lienzo.style.height = `${ALTO * escala}px`;
-		lienzo.setAttribute('role', 'img');
-		lienzo.setAttribute('aria-label', 'La rana voladora. Toca para aletear.');
-		const ctx = lienzo.getContext('2d')!;
-		ctx.scale(escala * dpr, escala * dpr);
+		const { lienzo, ctx } = crearLienzo(area, ANCHO, ALTO, 'La rana voladora. Toca para aletear.');
 
 		const hud = document.createElement('div');
 		hud.className = 'memo-hud';
@@ -182,6 +172,7 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc }: 
 			cancelAnimationFrame(cuadro);
 			clearTimeout(temporizador);
 			removeEventListener('keydown', alTeclado);
+			soltarDedo();
 			resolve({ puntos: lpDe(mejor), detalle: `${mejor} ${mejor === 1 ? 'torre' : 'torres'} en tu mejor vuelo`, marca: mejor, victoria: mejor >= VICTORIA });
 		}
 
@@ -241,10 +232,7 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc }: 
 			ev.preventDefault();
 			if (!ev.repeat) tocar();
 		}
-		lienzo.addEventListener('pointerdown', (ev) => {
-			ev.preventDefault();
-			tocar();
-		});
+		const soltarDedo = escucharDedo(area, { bajar: tocar });
 		addEventListener('keydown', alTeclado);
 
 		dibujar();

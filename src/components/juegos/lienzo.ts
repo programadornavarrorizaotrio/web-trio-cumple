@@ -10,10 +10,15 @@ export function cargarImagen(src: string): Promise<HTMLImageElement | null> {
 	});
 }
 
-/** Un lienzo de `ancho` × `alto` unidades, ajustado al ancho de `area` y nítido en la pantalla del móvil */
+const pantallaDe = (area: HTMLElement): HTMLElement => area.closest('dialog') ?? area;
+
+/** Lo que puede ocupar un tablero: de borde a borde del móvil, dejando arriba sitio para el marcador y el botón de cerrar */
+export const hueco = (area: HTMLElement) => ({ ancho: Math.min(pantallaDe(area).clientWidth || 340, 460) - 6, alto: window.innerHeight - 140 });
+
+/** Un lienzo de `ancho` × `alto` unidades, lo más grande que quepa y nítido en la pantalla del móvil */
 export function crearLienzo(area: HTMLElement, ancho: number, alto: number, etiqueta: string) {
-	// También cabe a lo alto, dejando sitio para el marcador y el botón de cerrar
-	const escala = Math.min((area.clientWidth || 340) / ancho, (window.innerHeight - 150) / alto, 1);
+	const cabe = hueco(area);
+	const escala = Math.min(cabe.ancho / ancho, cabe.alto / alto);
 	const dpr = window.devicePixelRatio || 1;
 	const lienzo = document.createElement('canvas');
 	lienzo.className = 'conga-lienzo';
@@ -26,6 +31,50 @@ export function crearLienzo(area: HTMLElement, ancho: number, alto: number, etiq
 	const ctx = lienzo.getContext('2d')!;
 	ctx.scale(escala * dpr, escala * dpr);
 	return { lienzo, ctx };
+}
+
+/**
+ * Los gestos de un juego valen en toda la pantalla, no solo encima del tablero (menos en el botón de cerrar). Mientras
+ * tanto la página no se desplaza ni sale el menú de mantener pulsado. Devuelve cómo quitarlos: al acabar la partida.
+ */
+export function escucharDedo(area: HTMLElement, al: { bajar(ev: PointerEvent): void; mover?(ev: PointerEvent): void; levantar?(): void; cancelar?(): void }): () => void {
+	const zona = pantallaDe(area);
+	const control = new AbortController();
+	const opciones = { signal: control.signal };
+	/** Solo cuenta un dedo: el primero */
+	let dedo: number | null = null;
+	zona.classList.add('jugando');
+	zona.addEventListener(
+		'pointerdown',
+		(ev) => {
+			if (dedo !== null || (ev.target as Element).closest('button')) return;
+			ev.preventDefault();
+			dedo = ev.pointerId;
+			zona.setPointerCapture(ev.pointerId);
+			al.bajar(ev);
+		},
+		opciones,
+	);
+	zona.addEventListener('pointermove', (ev) => ev.pointerId === dedo && al.mover?.(ev), opciones);
+	for (const tipo of ['pointerup', 'pointercancel'] as const) {
+		zona.addEventListener(
+			tipo,
+			(ev) => {
+				if (ev.pointerId !== dedo) return;
+				dedo = null;
+				if (tipo === 'pointerup') al.levantar?.();
+				else al.cancelar?.();
+			},
+			opciones,
+		);
+	}
+	zona.addEventListener('contextmenu', (ev) => ev.preventDefault(), opciones);
+	// Que el navegador no lo tome por un desplazamiento: si no, se come el toque siguiente (p. ej. en el botón de cerrar)
+	zona.addEventListener('touchstart', (ev) => !(ev.target as Element).closest('button') && ev.preventDefault(), { ...opciones, passive: false });
+	return () => {
+		control.abort();
+		zona.classList.remove('jugando');
+	};
 }
 
 /** La cabeza de la rana mascota en un círculo, centrada en el origen */

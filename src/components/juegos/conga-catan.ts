@@ -8,6 +8,7 @@
 import { obtenerAlbum } from '../cromos/datos';
 import type { Cromo } from '../cromos/tipos';
 import { MINIJUEGOS } from './liga';
+import { escucharDedo, hueco } from './lienzo';
 import type { Contexto, Resultado } from './partida';
 
 export const instrucciones = 'Desliza el dedo para guiar a la rana. Cada cerveza o recurso que comas suma a un invitado a la conga. No choques con las paredes, con la conga ni con los diablillos ladrones. 1 LP por cosa, sin límite: cada vez va más deprisa y hay más diablillos.';
@@ -63,8 +64,9 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc, la
 	if (!invitados.length) invitados.push({ cromo: { id: '?', numero: 0, nombre: '?', apodo: '', frase: null, foto: null }, foto: null });
 
 	return new Promise((resolve) => {
-		// Tamaño: la cuadrícula ocupa el ancho disponible, con la nitidez de la pantalla
-		const lado = Math.floor(Math.min(area.clientWidth || 340, 360) / COLUMNAS);
+		// Tamaño: la cuadrícula llega de borde a borde, con la nitidez de la pantalla
+		const cabe = hueco(area);
+		const lado = Math.floor(Math.min(cabe.ancho / COLUMNAS, cabe.alto / FILAS));
 		const dpr = window.devicePixelRatio || 1;
 		const lienzo = document.createElement('canvas');
 		lienzo.className = 'conga-lienzo';
@@ -211,6 +213,7 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc, la
 			terminada = true;
 			clearTimeout(temporizador);
 			removeEventListener('keydown', alTeclado);
+			soltarDedo();
 			if (texto) {
 				mensaje = texto;
 				dibujar();
@@ -280,21 +283,20 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc, la
 
 		let origen: { x: number; y: number } | null = null;
 		const UMBRAL = 22; // px de deslizamiento para contar como giro
-		lienzo.addEventListener('pointerdown', (ev) => {
-			origen = { x: ev.clientX, y: ev.clientY };
-			lienzo.setPointerCapture(ev.pointerId);
-		});
-		lienzo.addEventListener('pointermove', (ev) => {
-			if (!origen) return;
-			const dx = ev.clientX - origen.x;
-			const dy = ev.clientY - origen.y;
-			if (Math.max(Math.abs(dx), Math.abs(dy)) < UMBRAL) return;
-			girar(Math.abs(dx) > Math.abs(dy) ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) });
-			origen = { x: ev.clientX, y: ev.clientY }; // permite encadenar giros sin levantar el dedo
-		});
 		const soltar = () => (origen = null);
-		lienzo.addEventListener('pointerup', soltar);
-		lienzo.addEventListener('pointercancel', soltar);
+		const soltarDedo = escucharDedo(area, {
+			bajar: (ev) => (origen = { x: ev.clientX, y: ev.clientY }),
+			mover(ev) {
+				if (!origen) return;
+				const dx = ev.clientX - origen.x;
+				const dy = ev.clientY - origen.y;
+				if (Math.max(Math.abs(dx), Math.abs(dy)) < UMBRAL) return;
+				girar(Math.abs(dx) > Math.abs(dy) ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) });
+				origen = { x: ev.clientX, y: ev.clientY }; // permite encadenar giros sin levantar el dedo
+			},
+			levantar: soltar,
+			cancelar: soltar,
+		});
 
 		// La partida espera al primer gesto; mientras, una pista
 		mensaje = 'Desliza para empezar';

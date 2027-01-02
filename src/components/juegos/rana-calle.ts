@@ -4,7 +4,7 @@
 // La física y la dificultad están en rana-calle-fisica.ts.
 import { MINIJUEGOS } from './liga';
 import { ANCHO, BARRIL, CELDA, VISTAS, avanzar, crearCruce, paciencia, saltar, type Cruce, type Fila } from './rana-calle-fisica';
-import { cabezaRana, cargarImagen, cartel, crearLienzo } from './lienzo';
+import { cabezaRana, cargarImagen, cartel, crearLienzo, escucharDedo } from './lienzo';
 import type { Contexto, Resultado } from './partida';
 
 const INTENTOS = 3;
@@ -234,6 +234,7 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc, la
 			cancelAnimationFrame(cuadro);
 			clearTimeout(temporizador);
 			removeEventListener('keydown', alTeclado);
+			soltarDedo();
 			resolve({ puntos: lpDe(mejor), detalle: `${mejor} ${mejor === 1 ? 'carril' : 'carriles'} en tu mejor intento`, marca: mejor, victoria: mejor >= VICTORIA });
 		}
 
@@ -301,26 +302,24 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc, la
 		addEventListener('keydown', alTeclado);
 
 		let origen: { x: number; y: number } | null = null;
-		lienzo.addEventListener('pointerdown', (ev) => {
-			ev.preventDefault();
-			origen = { x: ev.clientX, y: ev.clientY };
-			lienzo.setPointerCapture(ev.pointerId);
+		const soltarDedo = escucharDedo(area, {
+			bajar: (ev) => (origen = { x: ev.clientX, y: ev.clientY }),
+			// El salto sale en cuanto se desliza; si se levanta el dedo sin deslizar, es un toque
+			mover(ev) {
+				if (!origen) return;
+				const dx = ev.clientX - origen.x;
+				const dy = ev.clientY - origen.y;
+				if (Math.max(Math.abs(dx), Math.abs(dy)) < UMBRAL) return;
+				origen = null;
+				if (Math.abs(dx) > Math.abs(dy)) mover(Math.sign(dx), 0);
+				else mover(0, dy < 0 ? 1 : -1);
+			},
+			levantar() {
+				if (origen) mover(0, 1);
+				origen = null;
+			},
+			cancelar: () => (origen = null),
 		});
-		// El salto sale en cuanto se desliza; si se levanta el dedo sin deslizar, es un toque
-		lienzo.addEventListener('pointermove', (ev) => {
-			if (!origen) return;
-			const dx = ev.clientX - origen.x;
-			const dy = ev.clientY - origen.y;
-			if (Math.max(Math.abs(dx), Math.abs(dy)) < UMBRAL) return;
-			origen = null;
-			if (Math.abs(dx) > Math.abs(dy)) mover(Math.sign(dx), 0);
-			else mover(0, dy < 0 ? 1 : -1);
-		});
-		lienzo.addEventListener('pointerup', () => {
-			if (origen) mover(0, 1);
-			origen = null;
-		});
-		lienzo.addEventListener('pointercancel', () => (origen = null));
 
 		cuadro = requestAnimationFrame(bucle);
 		senal.addEventListener('abort', terminar, { once: true });

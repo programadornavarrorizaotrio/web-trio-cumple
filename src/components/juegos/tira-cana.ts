@@ -2,7 +2,7 @@
 // en la raya. Cinco vasos distintos, cada vez con más fuerza, y hasta 6 LP por cada uno.
 // Los vasos, lo deprisa que se llenan y la puntuación están en tira-cana-medidas.ts.
 import { MINIJUEGOS } from './liga';
-import { cartel, crearLienzo } from './lienzo';
+import { cartel, crearLienzo, escucharDedo } from './lienzo';
 import { anchoEn, crearRondas, puntuar, subida, type Nota, type Vaso } from './tira-cana-medidas';
 import type { Resultado } from './partida';
 
@@ -199,6 +199,7 @@ export async function jugar(area: HTMLElement, senal: AbortSignal): Promise<Resu
 			clearTimeout(temporizador);
 			removeEventListener('keydown', alPulsarTecla);
 			removeEventListener('keyup', alSoltarTecla);
+			soltarDedo();
 			resolve({
 				puntos: Math.min(MAX, puntos),
 				detalle: perfectas ? `${perfectas} ${perfectas === 1 ? 'perfecta' : 'perfectas'} de ${rondas.length}` : 'Ninguna perfecta: a practicar en el bar',
@@ -263,15 +264,7 @@ export async function jugar(area: HTMLElement, senal: AbortSignal): Promise<Resu
 		}
 		addEventListener('keydown', alPulsarTecla);
 		addEventListener('keyup', alSoltarTecla);
-		lienzo.addEventListener('pointerdown', (ev) => {
-			ev.preventDefault();
-			lienzo.setPointerCapture(ev.pointerId);
-			abrir();
-		});
-		lienzo.addEventListener('pointerup', cerrar);
-		lienzo.addEventListener('pointercancel', cerrar);
-		// Mantener pulsado abre el menú del navegador en algunos móviles
-		lienzo.addEventListener('contextmenu', (ev) => ev.preventDefault());
+		const soltarDedo = escucharDedo(area, { bajar: abrir, levantar: cerrar, cancelar: cerrar });
 
 		cuadro = requestAnimationFrame(bucle);
 		senal.addEventListener('abort', terminar, { once: true });
