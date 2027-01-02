@@ -1,0 +1,228 @@
+/* La ropa de Enrique y los reversos (armario.ts y reversosPanel.ts, que pintan el marcado) */
+.ar-intro {
+	font-size: 0.85rem;
+	color: var(--cr-suave);
+}
+
+/* El probador: cómo le queda, en el pedestal */
+.ar-escena {
+	scroll-margin-top: 4.5rem;
+	display: grid;
+	grid-template-columns: 10rem 1fr;
+	align-items: center;
+	gap: 0.75rem;
+	margin-bottom: 0;
+	padding: 0.6rem 0.75rem 0.6rem 0.9rem;
+}
+.ar-gema {
+	position: absolute;
+	top: 0;
+	left: 50%;
+	transform: translateX(-50%);
+}
+.ar-espejo .cr-foco {
+	top: -0.6rem;
+}
+.ar-espejo .cr-foco,
+.ar-disco {
+	width: 11rem;
+}
+.ar-disco {
+	bottom: 0.1rem;
+	height: 2.6rem;
+}
+
+.ar-espejo {
+	position: relative;
+	height: 16.6rem;
+}
+.ar-grande {
+	position: absolute;
+	z-index: 1;
+	left: 0;
+	bottom: 1.1rem;
+	width: 100%;
+	height: auto;
+	max-width: none;
+}
+
+.ar-nombre {
+	color: #b9f78a;
+	font-size: 1.15rem;
+	font-weight: 900;
+	line-height: 1.1;
+}
+.ar-frase {
+	margin-top: 0.4rem;
+	border-radius: 0.9rem;
+	background: #fff;
+	color: var(--cr-tinta);
+	box-shadow: 0 0 0 2px #17357f;
+	padding: 0.5rem 0.65rem;
+	font-size: 0.84rem;
+	font-weight: 700;
+	line-height: 1.25;
+}
+
+.ar-lista {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0.5rem;
+	margin: 0;
+	padding: 0.75rem 0 0;
+	list-style: none;
+}
+.ar-traje {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	height: 100%;
+	padding: 0.3rem 0.2rem 0.4rem;
+}
+/* Todas al mismo tamaño y con los pies en la misma línea (el de siempre es más bajo: no lleva hueco para gorro) */
+.ar-traje img {
+	width: 100%;
+	aspect-ratio: 597 / 838;
+	object-fit: contain;
+	object-position: 50% 100%;
+}
+.ar-traje span {
+	margin-top: 0.25rem;
+	font-size: 0.68rem;
+	font-weight: 800;
+	line-height: 1.1;
+	text-align: center;
+	text-wrap: balance;
+}
+
+.ar-traje {
+	position: relative;
+}
+.ar-traje em {
+	position: absolute;
+	top: -0.35rem;
+	right: -0.2rem;
+	border-radius: 999px;
+	background: var(--cr-gema-oscura);
+	padding: 0.1rem 0.4rem;
+	font-size: 0.62rem;
+	font-style: normal;
+	font-weight: 800;
+	color: #fff;
+}
+.ar-traje em[hidden] {
+	display: none;
+}
+.ar-humo {
+	position: absolute;
+	z-index: 2;
+	inset: 10% -10% auto;
+	aspect-ratio: 1;
+	border-radius: 50%;
+	background:
+		radial-gradient(circle at 35% 40%, rgb(255 255 255 / 0.95) 0 18%, transparent 30%),
+		radial-gradient(circle at 65% 35%, rgb(255 255 255 / 0.9) 0 16%, transparent 28%),
+		radial-gradient(circle at 50% 62%, rgb(235 245 255 / 0.95) 0 22%, transparent 34%),
+		radial-gradient(circle at 28% 66%, rgb(225 238 255 / 0.85) 0 14%, transparent 26%),
+		radial-gradient(circle at 72% 64%, rgb(225 238 255 / 0.85) 0 14%, transparent 26%);
+	opacity: 0;
+	pointer-events: none;
+}
+.ar-acciones {
+	display: flex;
+	gap: 0.75rem;
+	margin: 0.9rem 0.25rem 1.5rem;
+}
+.ar-poner {
+	flex: 1;
+}
+@media (min-width: 48rem) {
+	.ar {
+		display: grid;
+		grid-template-columns: 20rem minmax(0, 1fr);
+		align-items: start;
+		gap: 1.5rem;
+	}
+	.ar-probador {
+		position: sticky;
+		top: 4.75rem;
+	}
+	.ar-lista {
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+	}
+}
+
+.rv-frase {
+	margin-bottom: 0.6rem;
+	min-height: 2.5em;
+	font-size: 0.9rem;
+	color: var(--cr-suave);
+}
+.rv-lista {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.6rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.rv-uno {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	padding: 0.4rem 0.4rem 0.5rem;
+	font-size: 0.78rem;
+	font-weight: 700;
+	line-height: 1.15;
+}
+
+.rv-mini {
+	display: block;
+	overflow: hidden;
+	margin-bottom: 0.35rem;
+	aspect-ratio: 63 / 88;
+	border-radius: 4.2% / 3.01%;
+	box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
+}
+.rv-mini img {
+	width: 100%;
+	height: 100%;
+}
+
+/* Lo que aún no tiene: la silueta con un candado */
+.ar-traje.pz-bloqueado img {
+	filter: brightness(0);
+	opacity: 0.4;
+}
+/* De un reverso no hay silueta: se adivina, borroso y sin color */
+.pz-bloqueado .rv-mini > * {
+	filter: grayscale(1) blur(3px);
+	opacity: 0.6;
+}
+.pz-candado {
+	position: absolute;
+	top: 0.3rem;
+	right: 0.35rem;
+	font-size: 0.8rem;
+	font-style: normal;
+}
+.ar-grande.pz-silueta {
+	filter: brightness(0);
+	opacity: 0.55;
+}
+/* Mientras no se abra a todos, se les recuerda a los admins */
+.pz-solo-admins {
+	margin-bottom: 0.9rem;
+	border-radius: 0.8rem;
+	background: #fff3c4;
+	padding: 0.6rem 0.8rem;
+	font-size: 0.85rem;
+	font-weight: 700;
+	color: #4a3500;
+}
+/* Para los admins: verlo sin desbloquear nada */
+.pz-ensayo {
+	width: 100%;
+	margin-bottom: 1.25rem;
+}

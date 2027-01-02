@@ -96,13 +96,15 @@ const avatarSanta = (await getImage({ src: caraSanta, width: 128, height: 128, f
 				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
 			</button>
 		</form>
-		<p class="eq-aviso">enriquIA puede cometer errores. Comprueba la información importante con el trío.</p>
+		<p class="eq-aviso">enriquIA puede cometer errores. Comprueba la información importante con el trío, que puede leer algunos mensajes.</p>
 	</section>
 </div>
 
 <script>
 	import { leerSesion } from '../registro/sesion';
 	import { vomitarRana, cotillear, esNavidad } from '../cromos/acabados';
+	import { contar } from '../cromos/contadores';
+	import { esIngles, esInsulto } from './deteccion';
 	import {
 		alAzar,
 		BIENVENIDA,
@@ -141,6 +143,7 @@ const avatarSanta = (await getImage({ src: caraSanta, width: 128, height: 128, f
 	import { BIENVENIDA_SANTA, deSanta, PENSANDO_SANTA, preguntaSanta, respuestaSanta } from './santa';
 	import { enviarSugerencia, GANADA_BUZON } from '../common/sugerencias';
 	import { rachaGuardada, rachaPerdidaAvisada } from '../cromos/racha';
+	import { CAMBIA_TRAJE, CLAVE_TRAJE } from '../personalizar/secreto';
 
 	type Mensaje = { de: 'yo' | 'ia'; texto: string };
 
@@ -166,9 +169,11 @@ const avatarSanta = (await getImage({ src: caraSanta, width: 128, height: 128, f
 		const anoNuevo = modoEnrique();
 		const resaca = anoNuevo === 'resaca';
 		const fiesta = anoNuevo === 'fiesta';
-		const AVATAR = santa ? raiz.dataset.avatarSanta! : resaca ? raiz.dataset.avatarResaca! : fiesta ? raiz.dataset.avatarFiesta! : navidad ? raiz.dataset.avatarNavidad! : raiz.dataset.avatar!;
+		const CARA_DEL_DIA = santa ? raiz.dataset.avatarSanta! : resaca ? raiz.dataset.avatarResaca! : fiesta ? raiz.dataset.avatarFiesta! : navidad ? raiz.dataset.avatarNavidad! : raiz.dataset.avatar!;
 		const AVATAR_67 = navidad ? raiz.dataset.avatarMaloNavidad! : raiz.dataset.avatarMalo!;
 		const PERJUDICADO = navidad ? raiz.dataset.perjudicadoNavidad! : raiz.dataset.perjudicado!;
+		/** Su cara fuera del modo six seven: la del día o la del traje que le haya puesto quien mira (vestir) */
+		let AVATAR = CARA_DEL_DIA;
 		let avatar = AVATAR;
 		const boton = $<HTMLButtonElement>('[data-eq-abrir]');
 		const panel = $('[data-eq-panel]');
@@ -493,6 +498,27 @@ const avatarSanta = (await getImage({ src: caraSanta, width: 128, height: 128, f
 		if (modo67) ponerModo67();
 		else if (navidad || anoNuevo || santa) cambiarCara(AVATAR);
 
+		// Con el traje que le han puesto a Enrique en Personalizar, si lo pueden cambiar (personalizar/secreto.ts). Como en Inicio,
+		// manda sobre el disfraz del día. Se espera a que cargue: si esa imagen ya no está, se queda la cara que tenía
+		function vestir() {
+			let cara: string | undefined;
+			try {
+				cara = JSON.parse(localStorage.getItem(CLAVE_TRAJE) ?? 'null')?.cara;
+			} catch {
+				// sin almacenamiento: la del día
+			}
+			const src = cara || CARA_DEL_DIA;
+			if (src === AVATAR) return;
+			const img = new Image();
+			img.onload = () => {
+				AVATAR = src;
+				if (!modo67) cambiarCara(src);
+			};
+			img.src = src;
+		}
+		vestir();
+		document.addEventListener(CAMBIA_TRAJE, vestir);
+
 		let mentiras = 0;
 		const mentidas: string[] = [];
 		async function preguntar(texto: string) {
@@ -503,6 +529,8 @@ const avatarSanta = (await getImage({ src: caraSanta, width: 128, height: 128, f
 			guardar();
 			entrada.value = '';
 			abajo();
+			if (esInsulto(texto)) contar('insulto', undefined, texto);
+			if (esIngles(texto)) contar('ingles', undefined, texto);
 
 			// Buzón de sugerencias: lo que se escribe después de pedirla (o «sugerencia: …» de una vez) va a los organizadores
 			const directa = sugerenciaDirecta(texto);

@@ -13,25 +13,11 @@ import ninja from '../../assets/mascota/greninja.png';
 import reloj from '../../assets/mascota/reloj.png';
 import mapa from '../../assets/mascota/mapa.png';
 import Contador from './Contador.astro';
-import { ABIERTO } from '../personalizar/secreto';
-import { altTraje, CLAVE_TRAJE, SIEMPRE, TRAJES } from '../personalizar/trajes';
+import { CLAVE_TRAJE } from '../personalizar/secreto';
 
 const navidad = await getImage({ src: saludaNavidad, widths: [300, 460, 640], format: 'webp' });
 const paje = await getImage({ src: saludaPaje, widths: [300, 460, 640], format: 'webp' });
 const pajeMojado = await getImage({ src: saludaPajeMojado, widths: [300, 460, 640], format: 'webp' });
-
-// El traje que cada uno le ha puesto en Personalizar (personalizar/trajes.ts): los de todos van en data-trajes.
-// Mientras sea secreto (personalizar/secreto.ts), no va ninguno
-const ropa = import.meta.glob<{ default: ImageMetadata }>('../../assets/mascota/ropa/*.webp', { eager: true });
-const trajes = Object.fromEntries(
-	await Promise.all(
-		TRAJES.filter((t) => ABIERTO.enrique && t.id !== SIEMPRE).map(async (t) => {
-			const src = ropa[`../../assets/mascota/ropa/${t.id}.webp`].default;
-			const i = await getImage({ src, widths: [300, 460, 640], format: 'webp' });
-			return [t.id, { src: i.src, srcset: i.srcSet.attribute, alt: altTraje(t), frase: t.frase }];
-		}),
-	),
-);
 
 // La portada son TRES SECCIONES normales, una debajo de otra, con el scroll de siempre (nada de
 // páginas fijas ni scroll secuestrado):
@@ -99,7 +85,6 @@ const luciernagas = [
 				data-paje-srcset={paje.srcSet.attribute}
 				data-paje-mojado-src={pajeMojado.src}
 				data-paje-mojado-srcset={pajeMojado.srcSet.attribute}
-				data-trajes={JSON.stringify(trajes)}
 			>
 				<div class="flota">
 					<Image
@@ -131,23 +116,21 @@ const luciernagas = [
 			<p data-cta="antes" class="bocadillo der">Estoy bastante seguro de que no tienes nada mejor que hacer ese día... <br />Pasa, pasa… y no toques el nenúfar.</p>
 			<p data-cta="fiesta" hidden class="bocadillo der">¡Hoy es! Saca el móvil, anda, que no se hacen fotos solas.</p>
 			<p data-huevo-texto hidden class="bocadillo der"></p>
-			{
-				ABIERTO.enrique && (
-					<a href="/personalizar#enrique" class="cambiar-ropa">
-						<span aria-hidden="true">👔</span> Cambiar ropa
-					</a>
-				)
-			}
 			<!-- Con su traje y su frase desde el primer momento, sin que se vea antes el de siempre. Lo elegido manda siempre,
-			     también los días en los que Enrique va disfrazado: `data-traje` le dice a los demás que no lo cambien. -->
+			     también los días en los que Enrique va disfrazado: `data-traje` le dice a los demás que no lo cambien. Lo guarda
+			     personalizar/ponerTraje.ts con sus imágenes; si ya no están (la web ha cambiado), el de siempre. -->
 			<script is:inline define:vars={{ CLAVE_TRAJE }}>
 				try {
-					const rana = document.querySelector('.rana[data-trajes]');
-					const id = localStorage.getItem(CLAVE_TRAJE);
-					const traje = JSON.parse(rana.dataset.trajes)[id];
-					if (traje) {
+					const rana = document.querySelector('.rana[data-navidad-src]');
+					const traje = JSON.parse(localStorage.getItem(CLAVE_TRAJE));
+					if (traje && traje.src) {
 						const img = rana.querySelector('img:not(.ninja)');
-						rana.dataset.traje = id;
+						const { srcset, src, alt } = img;
+						img.onerror = () => {
+							img.onerror = null;
+							Object.assign(img, { srcset, src, alt });
+						};
+						rana.dataset.traje = traje.id;
 						img.srcset = traje.srcset;
 						img.src = traje.src;
 						img.alt = traje.alt;
@@ -520,7 +503,7 @@ const luciernagas = [
 		opacity: 0;
 	}
 	/* A la derecha del nenúfar, sobre el agua, debajo de lo que dice */
-	.cambiar-ropa {
+	:global(.cambiar-ropa) {
 		position: absolute;
 		left: 100%;
 		bottom: 0.35rem;
@@ -540,11 +523,11 @@ const luciernagas = [
 		white-space: nowrap;
 		box-shadow: 0 3px 0 #0a2217;
 	}
-	.cambiar-ropa:active {
+	:global(.cambiar-ropa:active) {
 		transform: translateY(3px);
 		box-shadow: none;
 	}
-	.cambiar-ropa:focus-visible {
+	:global(.cambiar-ropa:focus-visible) {
 		outline: 3px solid #fff;
 		outline-offset: 2px;
 	}
@@ -1289,8 +1272,20 @@ const luciernagas = [
 			).finished;
 		}
 
+		// Con el traje de Santa Eulalia puesto no se la tira al agua ningún día: pide respeto y el toque no cuenta
+		const RESPETO = [
+			'Quieto. Voy de patrona: a la santa no se la tira al agua. Un respeto. 🙏',
+			'Ni se te ocurra. Estas andas no se mueven.',
+			'Que llevo el manto de brocado y no se puede mojar. 🌹',
+		];
+		let respetos = 0;
+
 		function tocar() {
 			if (ocupado) return;
+			if (ranaEl.dataset.traje === 'santa-eulalia') {
+				decir(RESPETO[respetos++ % RESPETO.length], 3500);
+				return;
+			}
 			const r = rondas[Math.min(ronda, rondas.length - 1)];
 			toques++;
 			// Si dejas de tocar un rato, se le pasa el susto
@@ -1308,6 +1303,7 @@ const luciernagas = [
 				return;
 			}
 			ronda++;
+			contar('caida', ronda);
 			const tercera = ronda === CAIDAS_EMPAPADO;
 			// Secreto: seguir tirándola después de la carta «Empapada», hasta seis veces, da la pegatina «Pesado»
 			if (ronda === CAIDAS_PESADO) {
@@ -1341,10 +1337,14 @@ const luciernagas = [
 	import { CAIDAS_CARBON, diaPaje, FRASES_PAJE, NENUFAR_PAJE, vueltaPaje } from '../cromos/reyes';
 	import { pendiente as inocentadaPendiente } from '../cromos/inocentadas';
 	import { ganarPegatina } from '../cromos/pegatinas';
+	import { contar } from '../cromos/contadores';
 	import { mostrarPegatinaNueva } from '../cromos/cartaNueva';
+	import { personalizar } from '../personalizar/secreto';
 
 	// Navidad: hoy la rana que saluda va de Papá Noel
 	const conTraje = Boolean(rec?.querySelector('.rana[data-traje]'));
+	// Quien lo puede cambiar (de momento, solo los admins: personalizar/secreto.ts) tiene aquí el atajo al armario
+	void personalizar().then(async (p) => p && rec && (await import('../personalizar/enInicio')).enInicio(rec, p)).catch(() => {});
 	if (esNavidad() && !conTraje) {
 		const rana = rec?.querySelector<HTMLElement>('.rana[data-navidad-src]');
 		const img = rana?.querySelector<HTMLImageElement>('img:not(.ninja)');

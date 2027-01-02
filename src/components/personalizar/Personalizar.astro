@@ -2,28 +2,25 @@
 // Personalizar: todo lo que cada uno puede cambiar a su gusto, en cuatro pestañas: la versión de su carta, el
 // reverso, sus pegatinas y la ropa del Enrique de Inicio. Las tres primeras enseñan arriba su carta tal y como queda (se
 // toca y se da la vuelta); la pestaña va en la dirección (#carta, #reverso, #pegatinas, #enrique), para enlazar directo.
-// Lo que aún es secreto (secreto.ts) sale como «???» y no deja rastro en la página.
+// La segunda y la cuarta salen como «???» para todo el mundo. Si la base de datos dice que quien mira las puede ver (de
+// momento, solo los admins: secreto.ts), abrirSecretos.ts las destapa. En la página no hay nada que dé pistas.
 import Cromo from '../cromos/Cromo.astro';
 import FotosDemo from '../cromos/FotosDemo.astro';
 import Acabados from '../cromos/Acabados.astro';
 import Pegatinas from '../cromos/Pegatinas.astro';
 import Sobre from '../cromos/Sobre.astro';
 import ReversoClasico from '../cromos/ReversoClasico.astro';
-import Armario from './Armario.astro';
-import Reversos from './Reversos.astro';
 import Gema from './Gema.astro';
-import Gradeo from './Gradeo.astro';
-import Funda from '../cromos/Funda.astro';
-import { ABIERTO } from './secreto';
 import './crear.css';
+import './armario.css';
 
 const pestanas = [
-	// Los iconos: una carta, su vuelta, una pegatina a medio despegar y una percha
+	// Los iconos: una carta y una pegatina a medio despegar
 	{ id: 'carta', texto: 'Tu carta', icono: 'M6 3h12v18H6zM9 6.500h6v5H9zM9 15h6M9 18h4' },
-	{ id: 'reverso', texto: 'Reverso', icono: 'M7 6h10v12H7zM3.500 9v6M20.500 9v6M12 9.500l2 2.500-2 2.500-2-2.500z' },
+	{ id: 'secreto-1', texto: '???', icono: null },
 	{ id: 'pegatinas', texto: 'Pegatinas', icono: 'M20.500 12.500A8.500 8.500 0 1 1 11.500 3.500zM11.500 3.500c0 5.500 3.500 9 9 9M8 14.500c1.500 2 4 2.500 6 1.200' },
-	{ id: 'enrique', texto: 'Enrique', icono: 'M9.500 6.500a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .8-1 1.700L3 17.500h18l-9-7' },
-].map((p, i) => ((p.id === 'reverso' || p.id === 'enrique') && !ABIERTO[p.id] ? { id: `secreto-${i}`, texto: '???', icono: null } : p));
+	{ id: 'secreto-3', texto: '???', icono: null },
+];
 ---
 
 <FotosDemo />
@@ -49,38 +46,29 @@ const pestanas = [
 		<div class="pz-tapete cr-escena">
 			<i class="cr-foco" aria-hidden="true"></i>
 			<Gema />
-			<Funda>
 			<button type="button" data-pz-girar class="pz-carta" aria-label="Dar la vuelta a la carta">
 				<span class="pz-caras">
 					<span class="pz-frente"><Cromo /></span>
 					<span data-pz-dorso class="pz-dorso"><ReversoClasico /><img data-reverso alt="" hidden /></span>
 				</span>
 			</button>
-			</Funda>
 			<i class="cr-disco pz-disco" aria-hidden="true"></i>
 			<p class="pz-pista">Tócala para darle la vuelta · <a href="/participantes" class="pz-enlace">Verla en el álbum →</a></p>
 		</div>
 		<div class="min-w-0">
-			{ABIERTO.funda && <Gradeo />}
 			<p data-pz-sin hidden class="pz-sin">Cuando tu carta esté en el álbum, podrás cambiarla aquí.</p>
 			<div data-pz="carta"><Acabados /></div>
-			{ABIERTO.reverso && <div data-pz="reverso" hidden><Reversos /></div>}
 			<div data-pz="pegatinas" hidden><Pegatinas /></div>
 		</div>
 	</div>
 
-	{ABIERTO.enrique && <div data-pz="enrique" hidden><Armario /></div>}
-	{
-		(!ABIERTO.reverso || !ABIERTO.enrique) && (
-			<div data-pz="secreto" hidden class="cr-escena pz-secreto">
-				<i class="cr-foco" aria-hidden="true" />
-				<Gema />
-				<span class="pz-pregunta" aria-hidden="true">?</span>
-				<i class="cr-disco" aria-hidden="true" />
-				<p>Aquí hay algo, pero todavía no.<br />Y no, no te vamos a decir qué.</p>
-			</div>
-		)
-	}
+	<div data-pz="secreto" hidden class="cr-escena pz-secreto">
+		<i class="cr-foco" aria-hidden="true"></i>
+		<Gema />
+		<span class="pz-pregunta" aria-hidden="true">?</span>
+		<i class="cr-disco" aria-hidden="true"></i>
+		<p>Aquí hay algo, pero todavía no.<br />Y no, no te vamos a decir qué.</p>
+	</div>
 </div>
 
 <Sobre />
@@ -116,7 +104,7 @@ const pestanas = [
 		font-weight: 700;
 		color: #dbe8ff;
 	}
-	.pz-pestanas svg,
+	.pz-pestanas :global(svg),
 	.pz-incognita {
 		width: 3.4rem;
 		height: 3.4rem;
@@ -144,7 +132,7 @@ const pestanas = [
 		line-height: 1;
 		color: #fff;
 	}
-	.pz-pestanas button[aria-pressed='true'] :is(svg, .pz-incognita) {
+	.pz-pestanas button[aria-pressed='true'] :global(:is(svg, .pz-incognita)) {
 		background: linear-gradient(#a4f25c, #7fe02f 49%, #62c714 50%, #7fe02f);
 		stroke: #123002;
 		color: #123002;
@@ -204,13 +192,6 @@ const pestanas = [
 		display: block;
 		perspective: 900px;
 		text-align: left;
-	}
-	/* Con la funda gradeada, la carta la llena */
-	.pz-tapete :global(.gradeada[data-nivel]) {
-		width: 11rem;
-	}
-	:global(.gradeada[data-nivel]) .pz-carta {
-		width: 100%;
 	}
 	.pz-caras {
 		position: relative;
@@ -301,9 +282,6 @@ const pestanas = [
 		.pz-carta {
 			width: 15.5rem;
 		}
-		.pz-tapete :global(.gradeada[data-nivel]) {
-			width: 17.5rem;
-		}
 	}
 </style>
 
@@ -313,9 +291,9 @@ const pestanas = [
 	import { montarAcabados } from '../cromos/acabadosPanel';
 	import { montarPegatinas } from '../cromos/pegatinasPanel';
 	import { pintarPegatinas } from '../cromos/pegatinas';
-	import { montarReversos } from './reversosPanel';
-	import { pintarReverso } from './reversos';
-	import { montarGradeo } from './gradeoPanel';
+	import { pintarEnrique } from '../cromos/enriqueCarta';
+	import { personalizar } from './secreto';
+	import { miGradeo } from '../cromos/gradeo';
 	import { invitadoActual } from '../registro/sesion';
 	import { precargar } from '../../lib/rpc';
 
@@ -323,6 +301,8 @@ const pestanas = [
 	const cartas = raiz.querySelector<HTMLElement>('[data-pz-cartas]')!;
 	const tarjeta = raiz.querySelector<HTMLElement>('[data-cromo]')!;
 	const botones = [...raiz.querySelectorAll<HTMLButtonElement>('[data-pz-ir]')];
+	// Lo que aún es secreto, solo para quien lo pueda ver
+	const secretos = personalizar().then(async (p) => (p ? (await import('./abrirSecretos')).abrirSecretos(raiz, p) : null));
 
 	const carta = raiz.querySelector<HTMLButtonElement>('[data-pz-girar]')!;
 	carta.addEventListener('click', () => carta.classList.toggle('vuelta'));
@@ -343,6 +323,7 @@ const pestanas = [
 		});
 	addEventListener('hashchange', () => ir(location.hash.slice(1)));
 	ir(location.hash.slice(1));
+	void secretos.then((s) => s && ir(location.hash.slice(1))).catch(() => {});
 
 	// ── Su carta ──
 	precargar('mis_acabados', 'mis_pegatinas');
@@ -351,16 +332,25 @@ const pestanas = [
 	if (!yo) {
 		raiz.querySelector<HTMLElement>('.pz-tapete')!.hidden = true;
 		raiz.querySelector<HTMLElement>('[data-pz-sin]')!.hidden = false;
-		raiz.querySelector<HTMLElement>('[data-reversos]')?.setAttribute('hidden', '');
 	} else {
 		pintarCromo(tarjeta, yo, total);
-		// La nota de la carta: ya, y otra vez al final, por si ha estrenado algo (así cuenta lo recién conseguido)
-		const mirarGradeo = montarGradeo(yo);
-		void mirarGradeo();
-		montarReversos((r) => {
-			pintarReverso(raiz.querySelector<HTMLElement>('[data-pz-dorso]')!, r);
-			if (!cartas.hidden && !raiz.querySelector<HTMLElement>('[data-pz="reverso"]')!.hidden) carta.classList.add('vuelta');
-		});
+		void secretos
+			.then((s) =>
+				s?.alCambiar({
+					traje: (t) => {
+						yo.enrique = t;
+						pintarEnrique(tarjeta, yo);
+					},
+					reverso: () => {
+						if (carta.checkVisibility() && raiz.querySelector('[data-pz="reverso"]:not([hidden])')) carta.classList.add('vuelta');
+					},
+				}),
+			)
+			.catch(() => {});
+		// La nota de su carta, si ya lo puede ver. Se mira ya, y otra vez al final por si ha estrenado algo (así cuenta)
+		const gradeo = miGradeo()
+			.then(async (g) => g && (await import('./gradeoPanel')).montarGradeo(raiz, yo, g))
+			.catch(() => null);
 		const acabadosListos = montarAcabados({
 			yo,
 			probar: (acabado) => {
@@ -382,7 +372,7 @@ const pestanas = [
 		});
 		void Promise.all([pegatinasListas, acabadosListos])
 			.then(([refrescar]) => refrescar())
-			.then(mirarGradeo)
+			.then(async () => (await gradeo)?.())
 			.catch(() => {});
 	}
 </script>

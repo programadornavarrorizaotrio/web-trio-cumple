@@ -2,6 +2,7 @@
 // Cada minijuego es un módulo que exporta `instrucciones` y `jugar`; aquí solo se registra cuál es cuál.
 import { empezarPartida, registrarPartida, modoPrueba, type MinijuegoId, type Rango, MINIJUEGOS } from './liga';
 import { premioLudopata } from '../cromos/acabados';
+import { contar } from '../cromos/contadores';
 import { REGALOS_RANGO } from '../cromos/regalosRango';
 import { mostrarCartaNueva } from '../cromos/cartaNueva';
 
@@ -10,6 +11,8 @@ export interface Resultado {
 	puntos: number;
 	/** Línea de resumen para la pantalla final, p. ej. "23 ranas" */
 	detalle?: string;
+	/** Lo que mide el juego, sin el tope de LP (torres, ranas, largo de la conga…): se guarda la mejor marca */
+	marca?: number;
 	/** El servidor ya ha apuntado la partida (juegos que corrige el servidor, como el Wordle): no se llama a registrarPartida */
 	registrada?: { puntos: number; rango: Rango; subeDeRango: boolean };
 	/** Si es victoria o derrota (pantalla del LoL). Si el juego no lo dice, lo decide `desenlace`. */
@@ -131,6 +134,7 @@ export async function lanzar(id: MinijuegoId) {
 			try {
 				const r = await registrarPartida(id, resultado.puntos);
 				puntos = r.puntos;
+				if (resultado.marca !== undefined && !modoPrueba()) contar(`marca-${id}`, resultado.marca);
 				if (r.subeDeRango) subida = textoSubida(r.rango.nombre);
 			} catch (e) {
 				// El tablero ya comprueba antes de abrir si toca; si aun así falla, no suma y se avisa

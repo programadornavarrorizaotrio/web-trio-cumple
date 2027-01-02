@@ -1,4 +1,4 @@
-/* Funda gradeada (Funda.astro). Medidas en cqw (ancho de la funda), como las de la carta. Seis aspectos según la nota:
+/* Funda gradeada (funda.ts). Medidas en cqw (ancho de la funda), como las de la carta. Seis aspectos según la nota:
  * bolsa (0), rayada (1–3), limpia (4–6), plata (7–8), oro (9) y gema (10); y el de los organizadores (juez). */
 
 /* Sin nota: como si la funda no estuviera */
@@ -312,4 +312,21 @@
 	z-index: 3;
 	right: -0.35rem;
 	bottom: -0.35rem;
+}
+
+/* En grande, la carta con funda es más alta (100×158, más o menos). El ancho normal, en Cromos.astro */
+.zoom-carta.con-funda.con-funda {
+	width: min(92vw, calc(88dvh * 100 / 160));
+}
+.y-la-tuya {
+	display: block;
+	width: fit-content;
+	margin-inline: auto;
+	padding: 0.7rem 1rem;
+	font-size: 0.9rem;
+	font-weight: 700;
+	text-decoration: underline;
+}
+.y-la-tuya[hidden] {
+	display: none;
 }

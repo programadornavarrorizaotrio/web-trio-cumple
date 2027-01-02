@@ -4,6 +4,7 @@ import type { AcabadoId } from './acabados';
 import type { Huecos } from './pegatinas';
 import type { CartaElegida } from './tiposCarta';
 import type { Nota } from './funda';
+import type { TrajeWeb } from '../../pages/personalizar/ropa.json';
 
 // Un cromo activado: invitado ya registrado.
 export interface Cromo {
@@ -21,12 +22,14 @@ export interface Cromo {
 	acabado?: AcabadoId | null;
 	/** Las pegatinas que lleva, por sitio de la carta (ver pegatinas.ts) */
 	pegatinas?: Huecos | null;
+	/** La ropa que le ha puesto a Enrique, si quien mira la puede ver (personalizar/secreto.ts). No viene con el cromo: la añade el álbum (datos.ts) */
+	enrique?: TrajeWeb | null;
 	/** Los minijuegos en los que va primero (medalla de campeón). No viene con el cromo: lo añade el álbum (datos.ts) */
 	campeon?: string[];
 	/** Con quién hace dúo (duos.ts), si también está en el álbum. No viene con el cromo: lo añade el álbum (datos.ts) */
 	duo?: { id: string; apodo: string } | null;
-	/** La nota de su funda gradeada (gradeo.ts), si la lleva puesta. No viene con el cromo: lo añade el álbum (datos.ts) */
-	nota?: Nota | null;
+	/** La nota de su funda gradeada (gradeo.ts), si la lleva puesta y quien mira lo puede ver. Lo añade el álbum (datos.ts) */
+	nota?: Nota;
 	/** Lo que ha cambiado él mismo de su carta (tipo, PS, ataque…). Null: todo al azar */
 	carta?: CartaElegida | null;
 }

@@ -1,0 +1,111 @@
+---
+// El Enrique de cada uno en grande: se abre al tocar su cara en la carta (enriqueCarta.ts) o el botón de debajo. Lo rellena
+// verEnrique.ts; los data-ve-* son el contrato. Va vacío: quien no lo puede ver (personalizar/secreto.ts), no lo abre nunca.
+---
+
+<dialog data-ver-enrique class="ve" aria-labelledby="ver-enrique-titulo">
+	<form method="dialog"><button class="ve-cerrar" aria-label="Cerrar">✕</button></form>
+	<p data-ve-de class="ve-de"></p>
+	<h2 id="ver-enrique-titulo" data-ve-nombre class="ve-nombre"></h2>
+	<div class="ve-escena">
+		<i class="ve-suelo" aria-hidden="true"></i>
+		<img data-ve-img alt="" width="776" height="1089" />
+	</div>
+	<p data-ve-frase class="ve-frase"></p>
+	<a data-ve-cambiar hidden href="/personalizar#enrique" class="ve-cambiar"></a>
+</dialog>
+
+<style>
+	.ve {
+		width: min(100% - 1.5rem, 24rem);
+		max-height: calc(100dvh - 1.5rem);
+		margin: auto;
+		padding: 1.25rem 1.25rem 1.5rem;
+		overflow-y: auto;
+		border-radius: 1.25rem;
+		background: linear-gradient(180deg, #14432c, #1d6b45 60%, #14432c);
+		color: #fff;
+		text-align: center;
+	}
+	.ve::backdrop {
+		background: rgb(5 20 12 / 0.8);
+	}
+	.ve-cerrar {
+		position: absolute;
+		top: 0.4rem;
+		right: 0.4rem;
+		width: 2.75rem;
+		height: 2.75rem;
+		font-size: 1.1rem;
+	}
+	.ve-de {
+		padding-inline: 2.25rem;
+		font-size: 0.9rem;
+		font-weight: 600;
+		color: #d9f0c4;
+		overflow-wrap: anywhere;
+	}
+	.ve-nombre {
+		font-size: 1.8rem;
+		font-weight: 800;
+		line-height: 1.1;
+		color: #c6f26b;
+	}
+	.ve-escena {
+		position: relative;
+		display: grid;
+		justify-items: center;
+		margin-top: 0.5rem;
+	}
+	.ve-escena img {
+		position: relative;
+		width: auto;
+		height: min(24rem, 52dvh);
+	}
+	.ve[open] .ve-escena img {
+		animation: ve-llega 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.2);
+	}
+	@keyframes ve-llega {
+		from {
+			opacity: 0;
+			transform: translateY(12%) scale(0.85);
+		}
+	}
+	.ve-suelo {
+		position: absolute;
+		bottom: -0.4rem;
+		width: 15rem;
+		height: 2.6rem;
+		border-radius: 50%;
+		background: #4fae5f;
+		box-shadow: 0 0.35rem 0 #2f8a50;
+	}
+	.ve-frase {
+		position: relative;
+		margin-top: 1.5rem;
+		padding: 0.7rem 0.9rem;
+		border-radius: 0.9rem;
+		background: #fffaf0;
+		color: #14251b;
+		font-weight: 700;
+	}
+	.ve-cambiar {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		margin-top: 0.9rem;
+		padding-inline: 1.25rem;
+		border-radius: 9999px;
+		background: #c6f26b;
+		color: #14251b;
+		font-weight: 700;
+	}
+	.ve-cambiar[hidden] {
+		display: none;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.ve[open] .ve-escena img {
+			animation: none;
+		}
+	}
+</style>

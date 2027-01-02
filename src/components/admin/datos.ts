@@ -296,6 +296,31 @@ export const ideaHecha = (idea: number, hecha: boolean) => rpcConClave<void>('ad
 /** Error: 'no-existe'. */
 export const borrarIdea = (idea: number) => rpcConClave<void>('admin_borrar_idea', { idea });
 
+// ── Calendario: qué se lanza cada día (…_calendario.sql) ──
+export interface LanzamientoAdmin {
+	id: number;
+	/** "2027-01-06" */
+	dia: string;
+	/** "18:30", o null si no se ha decidido */
+	hora: string | null;
+	titulo: string;
+	detalle: string | null;
+	/** Quién lo apuntó. Null si ya no está. */
+	autor: string | null;
+	/** Lo apuntó quien está mirando */
+	mio: boolean;
+	lanzado: boolean;
+}
+/** Por día y hora; los que no tienen hora, al final de su día */
+export const lanzamientos = () => rpcConClave<LanzamientoAdmin[]>('admin_lanzamientos');
+/** Con id null, uno nuevo. Errores: 'datos', 'no-existe'. */
+export const guardarLanzamiento = ({ id, ...l }: { id: number | null; dia: string; hora: string | null; titulo: string; detalle: string }) =>
+	rpcConClave<void>('admin_guardar_lanzamiento', { lanzamiento: id, ...l });
+/** Error: 'no-existe'. */
+export const lanzamientoLanzado = (lanzamiento: number, lanzado: boolean) => rpcConClave<void>('admin_lanzamiento_lanzado', { lanzamiento, lanzado });
+/** Error: 'no-existe'. */
+export const borrarLanzamiento = (lanzamiento: number) => rpcConClave<void>('admin_borrar_lanzamiento', { lanzamiento });
+
 // ── Regalos de Reyes (…_regalos_reyes.sql) ──
 export interface RegaloAdmin {
 	id: number;
@@ -393,6 +418,49 @@ export interface TotalEntradas {
 }
 /** Las de los últimos `dias` días, de la más nueva a la más vieja, y cuántas lleva cada uno en total */
 export const entradas = (dias = 14) => rpcConClave<{ entradas: EntradaAdmin[]; totales: TotalEntradas[] }>('admin_entradas', { dias });
+
+// ── Contadores: qué hace cada uno y cuántas veces (supabase/migrations/…_contadores.sql) ──
+export interface LogroAdmin {
+	id: string;
+	nombre: string;
+	apodo: string | null;
+	admin: boolean;
+	veces: number;
+	/** Su mejor marca, en lo que la tiene (caídas seguidas, segundos, torres…) */
+	mejor: number | null;
+	ultima: string;
+}
+/** `desde`: qué día se empezó a contar lo que antes no se guardaba. `logros`: por logro, de más a menos veces. */
+/** `mensajes`: lo que le han dicho a enriquIA, del más nuevo al más viejo (`id`: el invitado). Falta si la base va por detrás. */
+export const contadores = () =>
+	rpcConClave<{ desde: string | null; logros: Record<string, LogroAdmin[]>; mensajes?: Partial<Record<'insulto' | 'ingles', { id: string; texto: string; en: string }[]>> }>('admin_contadores');
+
+// ── Skins de Enrique y reversos (supabase/migrations/…_personalizar.sql) ──
+export interface CosaAdmin {
+	tipo: 'enrique' | 'reverso';
+	id: string;
+	nombre: string;
+	/** Cómo se consigue */
+	condicion: string;
+	/** Antes de ese momento no se da (ISO) */
+	desde: string | null;
+	/** false: todavía no se puede conseguir */
+	listo: boolean;
+	/** Hay que cumplirlos todos */
+	requisitos: { que: string; meta: number }[];
+	/** Solo los que llevan algo. `lleva`, por requisito. `cumple`: la tiene o la tendría. `en`: desde cuándo la tiene de verdad */
+	quienes: { invitado: string; lleva: number[]; cumple: boolean; en: string | null }[];
+}
+export interface PersonalizablesAdmin {
+	/** Las skins de Enrique ya las ve todo el mundo. Mientras no, no se reparte ninguna */
+	abierto: boolean;
+	/** Y los reversos también */
+	reversos?: boolean;
+	/** Los registrados, sin los admins */
+	gente: { id: string; nombre: string; apodo: string | null }[];
+	cosas: CosaAdmin[];
+}
+export const personalizables = () => rpcConClave<PersonalizablesAdmin>('admin_personalizables');
 
 /** Mensaje para los errores de las RPC */
 // ── Recuerdos (supabase/migrations/…_recuerdos.sql) ──

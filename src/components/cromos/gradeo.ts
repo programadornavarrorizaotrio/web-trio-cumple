@@ -1,11 +1,16 @@
 // Mandar la carta a gradear: la nota de cada uno (0–10) y si lleva puesta la funda. La base (…_gradeo.sql) cuenta las
-// piezas y pone la nota; el aspecto de la funda, en funda.ts. Con ABIERTO.funda apagado, aquí no se llama a nada.
-import { rpcConClave, usaBD } from '../../lib/rpc';
+// piezas, pone la nota y decide quién lo ve: MIENTRAS NO SE ABRA (ajuste `funda_abierta`) SOLO LOS ADMINS. A los demás les
+// contesta {ve: false} y aquí sale null, igual que si falla. El aspecto, los textos y los dibujos (funda.ts, gradeoPanel.ts,
+// avisosGradeo.ts) se cargan con `import()`, solo para quien lo puede ver.
+import { hayBD, rpcConClave, usaBD } from '../../lib/rpc';
 import { leerSesion } from '../registro/sesion';
-import { ABIERTO } from '../personalizar/secreto';
-import { ESCALA, notaDe, type Nota } from './funda';
+import type { Nota } from './funda';
 
 export interface MiGradeo {
+	ve: true;
+	admin: boolean;
+	/** Lo ve todo el mundo, y no solo los admins */
+	abierto: boolean;
 	/** Null: todavía no la ha mandado */
 	nota: Nota | null;
 	/** Si se ve la funda (se la puede quitar sin perder la nota) */
@@ -18,85 +23,68 @@ export interface MiGradeo {
 	puede: boolean;
 }
 
-/** Cambia si tiene algo que mandar (`detail`: boolean). Lo escucha el punto del menú (Nav.astro) */
+/** Cambia si tiene algo que mandar (`detail`: boolean). Lo escucha el punto del menú (avisosGradeo.ts) */
 export const EVENTO_GRADEO = 'trio-gradeo';
 
-// ── Sin base de datos: se guarda en el navegador ──
-const CLAVE_DEMO = 'trio-demo-gradeo';
-type Demo = { nota: number; puesta: boolean } | null;
-function leerDemo(): Demo {
-	try {
-		return JSON.parse(localStorage.getItem(CLAVE_DEMO) ?? 'null');
-	} catch {
-		return null;
-	}
-}
-const guardarDemo = (d: Demo) => localStorage.setItem(CLAVE_DEMO, JSON.stringify(d));
-async function estadoDemo(): Promise<MiGradeo> {
-	const [{ misAcabados }, { misPegatinas }] = await Promise.all([import('./acabados'), import('./pegatinas')]);
-	const [{ casillas }, pegatinas] = await Promise.all([misAcabados(), misPegatinas()]);
-	const piezas = casillas.filter((c) => !c.oculto && c.conseguido).length + pegatinas.filter((c) => !c.oculta).length;
-	const d = leerDemo();
-	return {
-		nota: d?.nota ?? null,
-		puesta: d?.puesta ?? false,
-		piezas,
-		faltan: d && d.nota < 10 ? Math.max(0, ESCALA[d.nota + 1] - piezas) : null,
-		puede: !d || notaDe(piezas) > d.nota,
-	};
-}
-
-// Si tiene algo que mandar, recordado unos minutos: el menú lo mira en todas las páginas
-const CLAVE_AVISO = 'trio-gradeo-puede';
+// Cómo va la suya (o que no lo puede ver), recordado unos minutos: el menú lo mira en todas las páginas
+const CLAVE_ESTADO = 'trio-gradeo-estado';
 const CADUCA = 5 * 60_000;
 const quien = () => leerSesion()?.id ?? 'demo';
-function recordar(g: MiGradeo) {
+function recordar(g: MiGradeo | null) {
 	try {
-		sessionStorage.setItem(CLAVE_AVISO, JSON.stringify({ quien: quien(), cuando: Date.now(), puede: g.puede }));
+		sessionStorage.setItem(CLAVE_ESTADO, JSON.stringify({ quien: quien(), cuando: Date.now(), g }));
 	} catch {
 		// Sin almacenamiento: se preguntará en cada página
 	}
-	window.dispatchEvent(new CustomEvent(EVENTO_GRADEO, { detail: g.puede }));
+	window.dispatchEvent(new CustomEvent(EVENTO_GRADEO, { detail: Boolean(g?.puede) }));
 	return g;
 }
 
-/** RPC `mi_gradeo(clave)`: cómo va la suya */
-export async function miGradeo(): Promise<MiGradeo> {
-	return recordar(usaBD() ? await rpcConClave<MiGradeo>('mi_gradeo') : await estadoDemo());
+// Sin base de datos (solo al programar): con ?funda=admin o ?funda=abierto. En la web de verdad no existe
+const demo = () => import('./gradeoDemo');
+
+let pedido: Promise<MiGradeo | null> | undefined;
+/** RPC `mi_gradeo(clave)`: cómo va la suya. Null si no lo puede ver. Si lo piden varios a la vez, va una sola vez. */
+export const miGradeo = () => (pedido ??= pedir().then(recordar).finally(() => (pedido = undefined)));
+async function pedir(): Promise<MiGradeo | null> {
+	if (!hayBD) return (await demo()).estado();
+	if (!usaBD()) return null;
+	const g = await rpcConClave<MiGradeo | { ve: false }>('mi_gradeo');
+	return g.ve ? g : null;
 }
 
-/** Si tiene algo que mandar. Nunca falla: sin conexión, que no. */
-export async function tieneQueMandar(): Promise<boolean> {
-	if (!ABIERTO.funda) return false;
+/** Lo mismo, pero vale lo de hace unos minutos. Nunca falla: sin conexión, null. */
+export async function estadoGradeo(): Promise<MiGradeo | null> {
 	try {
-		const r = JSON.parse(sessionStorage.getItem(CLAVE_AVISO) ?? 'null');
-		if (r?.quien === quien() && Date.now() - r.cuando < CADUCA) return r.puede;
+		const r = JSON.parse(sessionStorage.getItem(CLAVE_ESTADO) ?? 'null');
+		// Sin base de datos no se recuerda: así `?funda=` cambia al momento
+		if (hayBD && r?.quien === quien() && Date.now() - r.cuando < CADUCA) return r.g;
 	} catch {
 		// Se pregunta
 	}
-	return miGradeo().then((g) => g.puede, () => false);
+	return miGradeo().catch(() => recordar(null));
 }
 
-/** RPC `mandar_a_gradear(clave)`: le pone nota y funda. Devuelve cómo queda. Error: 'sin-cambios'. */
+/** Los avisos de todas las páginas (Nav.astro), si los puede ver */
+export async function avisosGradeo() {
+	const g = await estadoGradeo();
+	if (g) (await import('../personalizar/avisosGradeo')).avisar(g);
+}
+
+/** RPC `mandar_a_gradear(clave)`: le pone nota y funda. Devuelve cómo queda. Errores: 'sin-cambios', 'cerrado'. */
 export async function mandarAGradear(): Promise<MiGradeo> {
-	if (usaBD()) return recordar(await rpcConClave<MiGradeo>('mandar_a_gradear'));
-	const antes = await estadoDemo();
-	if (!antes.puede) throw new Error('sin-cambios');
-	guardarDemo({ nota: notaDe(antes.piezas), puesta: true });
-	return miGradeo();
+	const g = hayBD ? await rpcConClave<MiGradeo>('mandar_a_gradear') : await (await demo()).mandar();
+	recordar(g);
+	return g;
 }
 
-/** RPC `poner_funda(clave, puesta)`: ponérsela o quitársela */
+/** RPC `poner_funda(clave, puesta)`: ponérsela o quitársela. Error: 'cerrado'. */
 export async function ponerFunda(puesta: boolean): Promise<void> {
-	if (usaBD()) return rpcConClave<void>('poner_funda', { puesta });
-	const d = leerDemo();
-	if (d) guardarDemo({ ...d, puesta });
+	return hayBD ? rpcConClave<void>('poner_funda', { puesta }) : (await demo()).poner(puesta);
 }
 
-/** RPC `gradeos(clave)`: la nota de cada uno que lleva funda, por id. Si falla, nadie: el álbum sale igual, sin fundas. */
+/** RPC `gradeos(clave)`: la nota de cada uno que lleva funda, por id. Si no lo puede ver o falla, nadie: el álbum sale igual. */
 export async function notasDelAlbum(): Promise<Record<string, Nota>> {
-	if (!ABIERTO.funda) return {};
-	if (usaBD()) return rpcConClave<Record<string, Nota>>('gradeos').catch(() => ({}));
-	const mia = leerDemo();
-	return { pencho: 'juez', d5: 2, d6: 5, d7: 8, d9: 10, ...(mia?.puesta && { [quien() === 'demo' ? 'd4' : quien()]: mia.nota }) };
+	if (!hayBD) return (await demo()).notas(quien());
+	return usaBD() ? rpcConClave<Record<string, Nota>>('gradeos').catch(() => ({})) : {};
 }

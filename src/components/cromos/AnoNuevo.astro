@@ -646,6 +646,7 @@ const resaca = (await getImage({ src: resacoso, width: 360, format: 'webp' })).s
 <script>
 	import { campanada, hayMoscas, montarAnoNuevo, modoEnrique, moscasCompletas } from './anoNuevo';
 	import { activo, pillar } from './retos';
+	import { contar as contarCosa } from './contadores';
 	import { ABREN } from '../juegos/apertura';
 	import { dibujoPegatina } from './pegatinas';
 	import { leerSesion } from '../registro/sesion';
@@ -677,6 +678,32 @@ const resaca = (await getImage({ src: resacoso, width: 360, format: 'webp' })).s
 	};
 	const hola = recordar('hola');
 	const fin = recordar('fin');
+
+	// Los brindis se cuentan en el móvil; con 67, la carta «Brindis 20267» (reto «brindis»). A la base va el total
+	// (contadores.ts), para que /admin vea por cuántos va cada uno: al parar de tocar y al abrir cualquier página, también
+	// cuando ya ha pasado Año Nuevo, por quien no volviera a entrar. Una vez por visita si no ha brindado más.
+	const claveBrindis = `trio-anonuevo-brindis:${leerSesion()?.id ?? 'demo'}`;
+	function leerBrindis() {
+		try {
+			return Number(localStorage.getItem(claveBrindis)) || 0;
+		} catch {
+			// Sin almacenamiento: empieza de cero
+			return 0;
+		}
+	}
+	let mandarEn = 0;
+	function mandarBrindis(total: number) {
+		clearTimeout(mandarEn);
+		mandarEn = 0;
+		try {
+			if (!total || sessionStorage.getItem(claveBrindis) === String(total)) return;
+			sessionStorage.setItem(claveBrindis, String(total));
+		} catch {
+			// Nada: se manda igual
+		}
+		contarCosa('brindis', total);
+	}
+	mandarEn = window.setTimeout(() => mandarBrindis(leerBrindis()), 1500);
 
 	function fuegos(cosas: string[], cuantas: number) {
 		const capa = $('[data-an-fuegos]');
@@ -764,19 +791,15 @@ const resaca = (await getImage({ src: resacoso, width: 360, format: 'webp' })).s
 		const boton = cartel.querySelector<HTMLButtonElement>('[data-an-brindar]')!;
 		const dice = cartel.querySelector<HTMLElement>('[data-an-brindis-dice]')!;
 		const pista = cartel.querySelector<HTMLElement>('[data-an-brindis-pista]')!;
-		// Los brindis se cuentan en el móvil; con 67, la carta «Brindis 20267» (reto «brindis»)
-		const claveBrindis = `trio-anonuevo-brindis:${leerSesion()?.id ?? 'demo'}`;
-		let brindis = 0;
-		try {
-			brindis = Number(localStorage.getItem(claveBrindis)) || 0;
-		} catch {
-			// Sin almacenamiento: empieza de cero
-		}
+		let brindis = leerBrindis();
 		const contar = () => {
 			if (!brindis) return;
 			pista.textContent = `🥂 ${brindis}`;
 		};
 		contar();
+		document.addEventListener('visibilitychange', () => {
+			if (document.hidden && mandarEn) mandarBrindis(brindis);
+		});
 		let vez = 0;
 		boton.addEventListener('click', () => {
 			chinChin();
@@ -789,6 +812,8 @@ const resaca = (await getImage({ src: resacoso, width: 360, format: 'webp' })).s
 					// Nada
 				}
 				contar();
+				clearTimeout(mandarEn);
+				mandarEn = window.setTimeout(() => mandarBrindis(brindis), 1500);
 			}
 			dice.textContent = conResaca
 				? brindis === 6

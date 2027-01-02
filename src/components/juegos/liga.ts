@@ -287,8 +287,8 @@ export interface EstadoLiga {
 	diablosHoy: number;
 	tiradasHoy: number;
 	tiradasMax: number;
-	/** Puesto individual (1 = primero) */
-	puesto: number;
+	/** Puesto individual (1 = primero). Null si es organizador: no entran en el ranking */
+	puesto: number | null;
 }
 
 export interface FilaRanking {
@@ -349,6 +349,7 @@ export interface MarcadorEquipo {
 	equipo: Equipo;
 	/** Media de los que han jugado alguna partida, con un decimal como mucho */
 	puntos: number;
+	/** Sin los organizadores: se pueden dar fichas, así que no cuentan para su equipo */
 	miembros: number;
 	/** Los que han jugado alguna partida: los que cuentan para la media */
 	activos: number;
@@ -834,8 +835,8 @@ export type EstadoPremio = 'conseguido' | 'bloqueado' | 'en-juego' | 'perdido';
 
 export interface PremioEstado extends Premio {
 	estado: EstadoPremio;
-	/** Texto de progreso: "Te faltan 40 puntos para Plata", "Vas el 4º", etc. */
-	detalle: string;
+	/** Texto de progreso: "Te faltan 40 puntos para Plata", "Vas el 4º", etc. Null en el podio de un organizador: no entran en el ranking */
+	detalle: string | null;
 	/** Código para enseñar en la fiesta; solo si está conseguido */
 	codigo: string | null;
 	/** Ya se lo han dado en la fiesta */

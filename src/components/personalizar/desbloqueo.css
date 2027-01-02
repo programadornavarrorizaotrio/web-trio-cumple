@@ -1,0 +1,310 @@
+/* La pantalla de «has desbloqueado» (desbloqueo.ts), con el azul y el pedestal de Personalizar (crear.css) */
+.db {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	max-width: none;
+	height: 100dvh;
+	max-height: none;
+	margin: 0;
+	border: 0;
+	overflow: clip;
+	background: radial-gradient(circle at 50% 38%, #3b6fd6, #122a72 55%, #0a1844);
+	padding: max(1rem, env(safe-area-inset-top)) 1.25rem max(1.5rem, env(safe-area-inset-bottom));
+	color: #fff;
+	text-align: center;
+}
+.db[open] {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+.db-arriba {
+	position: relative;
+	z-index: 4;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	min-height: 2.75rem;
+}
+.db-saltar {
+	min-height: 2.75rem;
+	padding-inline: 0.5rem;
+	font-size: 0.85rem;
+	font-weight: 700;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	color: #dbe8ff;
+}
+.db-saltar[hidden] {
+	display: none;
+}
+.db-cuenta {
+	font-size: 0.85rem;
+	font-weight: 800;
+	color: #dbe8ff;
+}
+.db-escena {
+	position: relative;
+	isolation: isolate;
+	flex: 1;
+	display: grid;
+	justify-items: center;
+	align-items: end;
+	width: min(100%, 26rem);
+	min-height: 0;
+	padding-bottom: 1.6rem;
+}
+.db-escena .cr-foco {
+	inset: -2rem auto 1.5rem 50%;
+	width: 19rem;
+}
+.db-escena .cr-disco {
+	bottom: 0.4rem;
+	width: 17rem;
+}
+.db-cosa {
+	position: relative;
+	display: grid;
+	place-items: center;
+}
+.db-cosa img {
+	display: block;
+	width: auto;
+	max-width: none;
+	height: min(24rem, 48dvh);
+}
+.db-tapada,
+.db-brillo {
+	display: none;
+}
+
+/* ── Enrique: cae la silueta, tiembla y se enciende ── */
+.db[data-tipo='enrique']:not(.abierta) img {
+	filter: brightness(0) drop-shadow(0 0 10px rgb(185 247 138 / 0.9));
+}
+.db[data-tipo='enrique'] .espera {
+	animation:
+		db-cae 0.55s cubic-bezier(0.5, 0, 0.7, 1) both,
+		db-tiembla 1.3s 0.6s ease-in both;
+	transform-origin: 50% 95%;
+}
+
+/* ── El reverso: una carta tapada que gira cada vez más deprisa ── */
+.db[data-tipo='reverso'] .db-escena {
+	align-items: center;
+	padding-bottom: 1rem;
+	perspective: 60rem;
+}
+.db[data-tipo='reverso'] .db-cosa {
+	overflow: hidden;
+	border-radius: 0.8rem;
+	box-shadow: 0 1rem 2rem rgb(5 15 50 / 0.55);
+}
+.db[data-tipo='reverso'] img {
+	height: min(20rem, 42dvh);
+	aspect-ratio: 63 / 88;
+}
+.db[data-tipo='reverso']:not(.abierta) .db-tapada {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	border: 4px solid #b9f78a;
+	border-radius: inherit;
+	background: repeating-linear-gradient(45deg, #17357f 0 12px, #1f479f 12px 24px);
+	font-size: 6rem;
+	font-weight: 900;
+	color: #b9f78a;
+}
+.db[data-tipo='reverso'] .espera {
+	animation: db-gira 1.9s cubic-bezier(0.7, 0, 0.9, 0.6) both;
+}
+.db[data-tipo='reverso'].abierta .db-brillo {
+	position: absolute;
+	inset: 0;
+	display: block;
+	background: linear-gradient(115deg, transparent 40%, rgb(255 255 255 / 0.75) 50%, transparent 60%);
+	animation: db-brillo 0.9s 0.45s ease-out both;
+}
+
+/* ── Lo que era ── */
+.db.abierta .db-cosa {
+	animation: db-sale 0.6s cubic-bezier(0.2, 1.7, 0.4, 1) both;
+}
+.db-destello {
+	position: absolute;
+	z-index: 3;
+	inset: -60%;
+	background: radial-gradient(closest-side, #fff 35%, rgb(255 255 255 / 0));
+	opacity: 0;
+	pointer-events: none;
+}
+.db.abierta .db-destello {
+	animation: db-destello 0.7s ease-out both;
+}
+.db-rayos {
+	position: absolute;
+	z-index: -2;
+	left: 50%;
+	top: 50%;
+	width: 48rem;
+	aspect-ratio: 1;
+	margin: -24rem 0 0 -24rem;
+	border-radius: 50%;
+	background: repeating-conic-gradient(rgb(185 247 138 / 0.42) 0 8deg, transparent 8deg 24deg);
+	-webkit-mask-image: radial-gradient(#000 15%, transparent 62%);
+	mask-image: radial-gradient(#000 15%, transparent 62%);
+	opacity: 0;
+	transition: opacity 0.5s;
+	animation: db-rayos 22s linear infinite;
+}
+.db.abierta .db-rayos {
+	opacity: 1;
+}
+.db-confeti {
+	position: absolute;
+	z-index: 2;
+	left: 50%;
+	top: 45%;
+	width: 0.5rem;
+	height: 0.8rem;
+	border-radius: 1px;
+	pointer-events: none;
+}
+
+.db-pie {
+	width: min(100%, 24rem);
+}
+.db-ante {
+	font-size: 0.75rem;
+	font-weight: 800;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: #dbe8ff;
+}
+.db-pie h2 {
+	margin-top: 0.2rem;
+	font-size: 2rem;
+	line-height: 1.1;
+	color: #b9f78a;
+}
+.db-frase {
+	min-height: 2.8em;
+	margin-top: 0.4rem;
+	font-size: 0.95rem;
+	font-weight: 600;
+	line-height: 1.4;
+	text-wrap: balance;
+}
+.db-botones {
+	display: flex;
+	gap: 0.9rem;
+	margin-top: 0.9rem;
+	visibility: hidden;
+}
+.db.abierta .db-botones {
+	visibility: visible;
+}
+.db-botones > * {
+	flex: 1;
+}
+.db-botones > [hidden] {
+	display: none;
+}
+.db .db-escena {
+	outline: none;
+}
+.db button:focus-visible {
+	outline: 3px solid #fff;
+	outline-offset: 3px;
+}
+
+@keyframes db-cae {
+	from {
+		opacity: 0;
+		transform: translateY(-60dvh);
+	}
+	80% {
+		opacity: 1;
+		transform: translateY(0) scale(1.06, 0.92);
+	}
+	to {
+		transform: none;
+	}
+}
+@keyframes db-tiembla {
+	0% {
+		transform: none;
+	}
+	15% {
+		transform: rotate(-1deg);
+	}
+	30% {
+		transform: rotate(1.5deg);
+	}
+	45% {
+		transform: rotate(-2.5deg) scale(1.02);
+	}
+	60% {
+		transform: rotate(3deg) scale(1.03);
+	}
+	70% {
+		transform: rotate(-4deg) scale(1.05);
+	}
+	80% {
+		transform: rotate(4.5deg) scale(1.06);
+	}
+	90% {
+		transform: rotate(-5.5deg) scale(1.08);
+	}
+	to {
+		transform: scale(0.9);
+	}
+}
+@keyframes db-gira {
+	from {
+		opacity: 0;
+		transform: translateY(40dvh) rotateY(0);
+	}
+	18% {
+		opacity: 1;
+		transform: translateY(0) rotateY(0);
+	}
+	to {
+		transform: rotateY(1800deg);
+	}
+}
+@keyframes db-sale {
+	from {
+		transform: scale(0.75);
+	}
+}
+@keyframes db-destello {
+	from {
+		opacity: 1;
+	}
+}
+@keyframes db-brillo {
+	from {
+		transform: translateX(-100%);
+	}
+	to {
+		transform: translateX(100%);
+	}
+}
+@keyframes db-rayos {
+	to {
+		rotate: 360deg;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.db *,
+	.db.abierta .db-cosa {
+		animation: none;
+	}
+	.db.abierta .db-brillo {
+		display: none;
+	}
+}

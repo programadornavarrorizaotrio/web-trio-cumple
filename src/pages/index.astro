@@ -4,8 +4,6 @@ import Portada from '../components/landing/Portada.astro';
 import Ventanas from '../components/landing/Ventanas.astro';
 import Asistencia from '../components/rsvp/Asistencia.astro';
 import Trio from '../components/trio/Trio.astro';
-import EstrenoGradeo from '../components/personalizar/EstrenoGradeo.astro';
-import { ABIERTO } from '../components/personalizar/secreto';
 
 // Home: portada, el trío, accesos a las secciones (cada una tiene su página) y asistencia.
 ---
@@ -24,5 +22,4 @@ import { ABIERTO } from '../components/personalizar/secreto';
 		<!-- rsvp: Persona B (escena a sangre, lleva su propio <section id="asistencia">) -->
 		<Asistencia />
 	</main>
-	{ABIERTO.funda && <EstrenoGradeo />}
 </Layout>
