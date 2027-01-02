@@ -12,6 +12,7 @@ const enlaces = [
 	{ href: '/canciones', texto: 'Canciones', detalle: 'La playlist de la fiesta' },
 	{ href: '/juegos', texto: 'Juegos', detalle: 'Propón a qué jugamos' },
 	{ href: '/fotos', texto: 'Fotos', detalle: 'El carrete de la fiesta' },
+	{ href: '/entradas', texto: 'Entradas', detalle: 'El calendario, con tus resguardos' },
 ];
 
 interface Props {
@@ -27,7 +28,7 @@ const actual = (href: string) => ruta === href;
 	<nav class="mx-auto flex h-14 max-w-6xl items-center justify-between px-4" aria-label="Principal">
 		<a href="/" aria-label="Trio Feliz, inicio"><Marca tema={tema} /></a>
 
-		<ul class="hidden gap-6 text-sm font-bold uppercase tracking-wider lg:flex">
+		<ul class="hidden gap-6 text-sm font-bold uppercase tracking-wider xl:flex">
 			{
 				enlaces.map((e) => (
 					<li>
@@ -59,7 +60,7 @@ const actual = (href: string) => ruta === href;
 			aria-expanded="false"
 			aria-controls="menu-movil"
 			aria-label="Menú"
-			class="group -mr-2 flex size-11 items-center justify-center rounded-full text-crema active:bg-granate-oscuro lg:hidden"
+			class="group -mr-2 flex size-11 items-center justify-center rounded-full text-crema active:bg-granate-oscuro xl:hidden"
 		>
 			<svg viewBox="0 0 24 24" class="size-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
 				<path class="origin-center transition-transform duration-200 group-aria-expanded:translate-y-[5px] group-aria-expanded:rotate-45" d="M4 7h16" />
@@ -73,7 +74,7 @@ const actual = (href: string) => ruta === href;
 	<div
 		id="menu-movil"
 		hidden
-		class="menu absolute inset-x-0 top-full max-h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] overflow-y-auto overscroll-contain border-t-2 border-amarillo/40 bg-granate-oscuro shadow-[0_12px_24px_rgb(0_0_0/0.35)] lg:hidden"
+		class="menu absolute inset-x-0 top-full max-h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] overflow-y-auto overscroll-contain border-t-2 border-amarillo/40 bg-granate-oscuro shadow-[0_12px_24px_rgb(0_0_0/0.35)] xl:hidden"
 	>
 		<ul class="mx-auto max-w-lg space-y-1.5 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
 			{
@@ -176,6 +177,6 @@ const actual = (href: string) => ruta === href;
 			}
 		});
 		document.addEventListener('click', (ev) => !cabecera.contains(ev.target as Node) && abrir(false));
-		matchMedia('(min-width: 1024px)').addEventListener('change', (e) => e.matches && abrir(false));
+		matchMedia('(min-width: 1280px)').addEventListener('change', (e) => e.matches && abrir(false));
 	}
 </script>
