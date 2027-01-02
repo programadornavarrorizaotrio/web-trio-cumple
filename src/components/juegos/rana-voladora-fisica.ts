@@ -7,19 +7,24 @@ export const SUELO = 36; // franja de hierba de abajo: tocarla es caerse
 export const RANA_X = 96;
 export const RADIO = 15; // algo menos que el dibujo, para que los roces no maten
 export const ANCHO_TORRE = 56;
-/** Torres hasta la meta */
-export const META = 15;
 
 const GRAVEDAD = 1350;
 const SALTO = -395;
 const CAIDA_MAXIMA = 520;
-const SEPARACION = 220; // entre torre y torre
 const PRIMERA = 420;
 const MARGEN = 48; // lo mínimo de torre que asoma arriba y abajo
 const SALTO_MAXIMO_HUECO = 130; // entre un hueco y el siguiente, para que siempre se llegue
-// De la primera torre a la última
-const HUECO = [210, 112] as const;
-const VELOCIDAD = [105, 195] as const;
+
+// No hay meta: cada torre es algo más difícil que la anterior. Va de `al empezar` hacia `al final` sin llegar nunca; a
+// las `ritmo` torres lleva hechos dos tercios del camino.
+const curva = (alEmpezar: number, alFinal: number, ritmo: number) => (torre: number) => alFinal + (alEmpezar - alFinal) * Math.exp(-torre / ritmo);
+const hueco = curva(174, 94, 18);
+const velocidad = curva(125, 270, 30);
+const separacion = curva(215, 265, 30);
+/** Desde esta torre, algunas suben y bajan: cada vez más, y cada vez más lejos */
+const VAIVEN_DESDE = 10;
+const conVaiven = curva(0.2, 0.75, 20);
+const vaiven = curva(12, 42, 25);
 
 export interface Torre {
 	x: number;
@@ -27,6 +32,10 @@ export interface Torre {
 	centro: number;
 	hueco: number;
 	pasada: boolean;
+	/** Las que se mueven: el centro va y viene `lejos` a cada lado de `base` */
+	base: number;
+	lejos: number;
+	fase: number;
 }
 
 export interface Vuelo {
@@ -34,22 +43,34 @@ export interface Vuelo {
 	v: number;
 	torres: Torre[];
 	pasadas: number;
-	estado: 'volando' | 'caida' | 'meta';
+	/** Cuántas se han puesto ya, contando las que han salido por la izquierda */
+	puestas: number;
+	reloj: number;
+	azar: () => number;
+	estado: 'volando' | 'caida';
 }
 
-const entre = ([a, b]: readonly [number, number], p: number) => a + (b - a) * Math.min(1, p);
+/** Pone torres por la derecha hasta que no quepan más a la vista */
+function ponerTorres(vuelo: Vuelo) {
+	const { torres, azar } = vuelo;
+	for (let ultima = torres.at(-1); !ultima || ultima.x < ANCHO * 1.5; ultima = torres.at(-1)) {
+		const n = vuelo.puestas++;
+		const alto = hueco(n);
+		const lejos = n >= VAIVEN_DESDE && azar() < conVaiven(n - VAIVEN_DESDE) ? vaiven(n - VAIVEN_DESDE) : 0;
+		const anterior = ultima?.base ?? (ALTO - SUELO) / 2;
+		// Las que se mueven dejan sitio para moverse, y cerca de la anterior para que siempre se llegue
+		const salto = SALTO_MAXIMO_HUECO - lejos - (ultima?.lejos ?? 0) / 2;
+		const min = Math.max(MARGEN + alto / 2 + lejos, anterior - salto);
+		const max = Math.min(ALTO - SUELO - MARGEN - alto / 2 - lejos, anterior + salto);
+		const base = Math.min(max, min + azar() * Math.max(0, max - min));
+		torres.push({ x: ultima ? ultima.x + separacion(n) : PRIMERA, centro: base, hueco: alto, pasada: false, base, lejos, fase: azar() * Math.PI * 2 });
+	}
+}
 
 export function crearVuelo(azar: () => number = Math.random): Vuelo {
-	const torres: Torre[] = [];
-	let anterior = (ALTO - SUELO) / 2;
-	for (let i = 0; i < META; i++) {
-		const hueco = entre(HUECO, i / (META - 1));
-		const min = Math.max(MARGEN + hueco / 2, anterior - SALTO_MAXIMO_HUECO);
-		const max = Math.min(ALTO - SUELO - MARGEN - hueco / 2, anterior + SALTO_MAXIMO_HUECO);
-		anterior = min + azar() * (max - min);
-		torres.push({ x: PRIMERA + i * SEPARACION, centro: anterior, hueco, pasada: false });
-	}
-	return { y: (ALTO - SUELO) / 2, v: 0, torres, pasadas: 0, estado: 'volando' };
+	const vuelo: Vuelo = { y: (ALTO - SUELO) / 2, v: 0, torres: [], pasadas: 0, puestas: 0, reloj: 0, azar, estado: 'volando' };
+	ponerTorres(vuelo);
+	return vuelo;
 }
 
 export function saltar(vuelo: Vuelo) {
@@ -74,14 +95,17 @@ export function avanzar(vuelo: Vuelo, dt: number) {
 		vuelo.y = RADIO;
 		vuelo.v = Math.max(0, vuelo.v);
 	}
-	const avance = entre(VELOCIDAD, vuelo.pasadas / (META - 1)) * dt;
+	const avance = velocidad(vuelo.pasadas) * dt;
+	vuelo.reloj += dt;
 	for (const t of vuelo.torres) {
 		t.x -= avance;
+		if (t.lejos) t.centro = t.base + t.lejos * Math.sin(vuelo.reloj * 1.9 + t.fase);
 		if (!t.pasada && t.x + ANCHO_TORRE < RANA_X - RADIO) {
 			t.pasada = true;
 			vuelo.pasadas++;
 		}
 	}
+	if (vuelo.torres[0].x < -ANCHO_TORRE * 2) vuelo.torres.shift();
+	ponerTorres(vuelo);
 	if (vuelo.y + RADIO >= ALTO - SUELO || vuelo.torres.some((t) => choca(vuelo.y, t))) vuelo.estado = 'caida';
-	else if (vuelo.pasadas >= META) vuelo.estado = 'meta';
 }

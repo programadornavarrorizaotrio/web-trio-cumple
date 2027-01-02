@@ -81,8 +81,9 @@ export const CONFIG = {
 
 // ───────────────────────── Rangos ─────────────────────────
 // Los diez del LoL, del Hierro al Challenger. Gran Maestro es la meta de quien juega casi todos los días (1 juego
-// al día y 2 en fin de semana). A Challenger no se llega sin el casino: lo máximo sin apostar es 2250 (75 tiradas
-// de 30 y ningún diablillo). Los mismos valores están en la tabla `rangos`. TODO(admin): editables.
+// al día y 2 en fin de semana). A Challenger no se llega sin el casino: haría falta sacar más de 30 de media
+// en las 75 tiradas, y solo los juegos sin tope pasan de ahí. Los mismos valores están en la tabla `rangos`.
+// TODO(admin): editables.
 
 export type Emblema = 'iron' | 'bronze' | 'silver' | 'gold' | 'platinum' | 'emerald' | 'diamond' | 'master' | 'grandmaster' | 'challenger';
 
@@ -117,7 +118,7 @@ export const esVip = (puntos: number) => puntos >= RANGOS.find((r) => r.nombre =
 
 // ───────────────────────── Minijuegos ─────────────────────────
 
-export type MinijuegoId = 'memory-cromos' | 'golpea-rana' | 'ruleta-casino' | 'blackjack' | 'tragaperras' | 'adivina-cromo' | 'conga-catan' | 'wordle-trio' | 'rana-voladora';
+export type MinijuegoId = 'memory-cromos' | 'golpea-rana' | 'ruleta-casino' | 'blackjack' | 'tragaperras' | 'adivina-cromo' | 'conga-catan' | 'wordle-trio' | 'rana-voladora' | 'rana-calle' | 'tira-cana';
 
 export interface Minijuego {
 	id: MinijuegoId;
@@ -125,32 +126,63 @@ export interface Minijuego {
 	descripcion: string;
 	/** Máximo de puntos por partida (0 en los de casino, donde se apuestan los puntos propios) */
 	maxPuntos: number;
+	/**
+	 * Partida sin final, 1 LP por obstáculo y cada uno más difícil. `maxPuntos` no es una meta: está muy por encima de lo
+	 * que se puede sacar, para que nadie mande al servidor una cifra inventada.
+	 */
+	sinTope?: boolean;
 	/** Recurso de Catan que da el hexágono en el tablero */
 	recurso: string;
-	/**
-	 * Fichas del hexágono: si la tirada del día saca uno de estos números, toca jugar a este juego. Vacío en los
-	 * libres. Repartidas para que los seis salgan igual (5 de las 36 combinaciones de dos dados cada uno).
-	 */
-	numeros: number[];
 	/** Juego de casino: sin tirada ni ficha, se puede jugar siempre y se apuestan puntos propios (ver `girarRuleta` y `repartirBlackjack`) */
 	libre?: boolean;
 	/** Lo corrige y lo puntúa el servidor, que guarda la partida a medias: no pasa por `empezarPartida` ni `registrarPartida` */
 	servidor?: boolean;
-	/** Si ya se puede jugar. Los que no, no producen: si sale su número se vuelve a tirar */
+	/** Si ya se puede jugar. Los que no, no entran en el reparto de números */
 	disponible: boolean;
 }
 
+/**
+ * El número que tiene hoy cada juego: si la tirada lo saca, toca jugar a ese. Están todos todos los días y lo que cambia
+ * es el número; lo decide el servidor (tabla `liga_fichas`). Si dos juegos comparten número, al salir se sortea entre
+ * ellos. Para añadir un juego basta con ponerlo aquí abajo, en partida.ts y en la tabla `minijuegos`.
+ */
+export type Fichas = Partial<Record<MinijuegoId, number[]>>;
+
 export const MINIJUEGOS: Minijuego[] = [
-	{ id: 'memory-cromos', titulo: 'Memory de cromos', descripcion: 'Encuentra las parejas de caras.', maxPuntos: 30, recurso: 'Papel', numeros: [8], disponible: true },
-	{ id: 'golpea-rana', titulo: 'Golpea la rana', descripcion: 'La rana asoma por los agujeros: tócala antes de que se esconda.', maxPuntos: 30, recurso: 'Filtros', numeros: [6], disponible: true },
-	{ id: 'ruleta-casino', titulo: 'Ruleta de casino', descripcion: 'Apuesta LP a colores, pares o números, a varias cosas a la vez si quieres, y gira. Si sale el 67, la banca se lo queda todo.', maxPuntos: 0, recurso: 'Casino', numeros: [], libre: true, disponible: true },
-	{ id: 'blackjack', titulo: 'Blackjack', descripcion: 'Apuesta LP y acércate a 21 sin pasarte, más que la banca.', maxPuntos: 0, recurso: 'Casino', numeros: [], libre: true, disponible: true },
-	{ id: 'tragaperras', titulo: 'Tragaperras', descripcion: 'Tres rodillos: si salen tres iguales, premio. El gordo es el triple 67.', maxPuntos: 0, recurso: 'Casino', numeros: [], libre: true, disponible: true },
-	{ id: 'adivina-cromo', titulo: 'Adivina el cromo', descripcion: 'Una foto muy difuminada que se va aclarando: acierta quién es.', maxPuntos: 30, recurso: 'Tabaco', numeros: [9, 12], disponible: true },
-	{ id: 'conga-catan', titulo: 'La conga de Catan', descripcion: 'Guía a la rana: cada cosa que comes suma a un invitado a la conga. Esquiva al diablillo.', maxPuntos: 30, recurso: 'Cebada', numeros: [2, 5], disponible: true },
-	{ id: 'wordle-trio', titulo: 'Wordle del trío', descripcion: 'Adivina la palabra del día en pocos intentos.', maxPuntos: 30, recurso: 'Cerveza', numeros: [3, 10], servidor: true, disponible: true },
-	{ id: 'rana-voladora', titulo: 'La rana voladora', descripcion: 'Aletea para colar a la rana por los huecos de las torres.', maxPuntos: 30, recurso: 'Mineral', numeros: [4, 11], disponible: true },
+	{ id: 'memory-cromos', titulo: 'Memory de cromos', descripcion: 'Encuentra las parejas de caras.', maxPuntos: 30, recurso: 'Papel', disponible: true },
+	{ id: 'golpea-rana', titulo: 'Golpea la rana', descripcion: 'La rana asoma por los agujeros: tócala antes de que se esconda.', maxPuntos: 30, recurso: 'Filtros', disponible: true },
+	{ id: 'ruleta-casino', titulo: 'Ruleta de casino', descripcion: 'Apuesta LP a colores, pares o números, a varias cosas a la vez si quieres, y gira. Si sale el 67, la banca se lo queda todo.', maxPuntos: 0, recurso: 'Casino', libre: true, disponible: true },
+	{ id: 'blackjack', titulo: 'Blackjack', descripcion: 'Apuesta LP y acércate a 21 sin pasarte, más que la banca.', maxPuntos: 0, recurso: 'Casino', libre: true, disponible: true },
+	{ id: 'tragaperras', titulo: 'Tragaperras', descripcion: 'Tres rodillos: si salen tres iguales, premio. El gordo es el triple 67.', maxPuntos: 0, recurso: 'Casino', libre: true, disponible: true },
+	{ id: 'adivina-cromo', titulo: 'Adivina el cromo', descripcion: 'Una foto muy difuminada que se va aclarando: acierta quién es.', maxPuntos: 30, recurso: 'Tabaco', disponible: true },
+	{ id: 'conga-catan', titulo: 'La conga de Catan', descripcion: 'Guía a la rana: cada cosa que comes suma a un invitado a la conga. Esquiva a los diablillos.', maxPuntos: 100, sinTope: true, recurso: 'Cebada', disponible: true },
+	{ id: 'wordle-trio', titulo: 'Wordle del trío', descripcion: 'Adivina la palabra del día en pocos intentos.', maxPuntos: 30, recurso: 'Cerveza', servidor: true, disponible: true },
+	{ id: 'rana-voladora', titulo: 'La rana voladora', descripcion: 'Aletea para colar a la rana por los huecos de las torres, cada vez más difíciles.', maxPuntos: 100, sinTope: true, recurso: 'Mineral', disponible: true },
+	{ id: 'rana-calle', titulo: 'La rana cruza la calle', descripcion: 'Salta entre coches y barriles, cada vez con más tráfico.', maxPuntos: 100, sinTope: true, recurso: 'Ladrillo', disponible: true },
+	{ id: 'tira-cana', titulo: 'Tira la caña', descripcion: 'El bar se llena: sirve una caña a cada cliente antes de que se canse.', maxPuntos: 100, sinTope: true, recurso: 'Trigo', disponible: true },
 ];
+
+/** Del que más sale al que menos. Si hay más juegos que números, se vuelve a empezar: se comparten los que más salen */
+const NUMEROS = [6, 8, 5, 9, 4, 10, 3, 11, 2, 12];
+
+/** Los números de antes de que cambiaran cada día. TODO: quitarlo cuando las dos bases devuelvan `fichasHoy` */
+const FICHAS_SIN_ROTACION: Fichas = {
+	'golpea-rana': [6],
+	'memory-cromos': [8],
+	'conga-catan': [2, 5],
+	'wordle-trio': [3, 10],
+	'adivina-cromo': [9, 12],
+	'rana-voladora': [4, 11],
+};
+
+/** El reparto de hoy con los datos simulados: un orden al azar, pero el mismo durante todo el día */
+function fichasLocales(): Fichas {
+	const azar = (texto: string) => [...texto].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+	const delDia = MINIJUEGOS.filter((m) => m.disponible && !m.libre)
+		.map((m) => ({ id: m.id, orden: azar(`${hoy()} ${m.id} ${hoy()}`) }))
+		.sort((a, b) => a.orden - b.orden);
+	return Object.fromEntries(delDia.map(({ id }, i) => [id, [NUMEROS[i % NUMEROS.length]]]));
+}
 
 // ───────────────────────── Estado simulado ─────────────────────────
 
@@ -283,6 +315,8 @@ export interface EstadoLiga {
 	jugadosHoy: MinijuegoId[];
 	/** Juegos que le han tocado hoy con la tirada de dados (jugados o no) */
 	asignadosHoy: MinijuegoId[];
+	/** Los juegos que salen hoy, con sus números */
+	fichasHoy: Fichas;
 	/** Veces que le ha salido el diablillo hoy */
 	diablosHoy: number;
 	tiradasHoy: number;
@@ -312,7 +346,7 @@ function filas(): FilaRanking[] {
 
 // RPC `estado_liga(clave)`
 export async function estadoLiga(): Promise<EstadoLiga> {
-	if (usaBD()) return rpcConClave<EstadoLiga>('estado_liga');
+	if (usaBD()) return { fichasHoy: FICHAS_SIN_ROTACION, ...(await rpcConClave<Omit<EstadoLiga, 'fichasHoy'> & { fichasHoy?: Fichas }>('estado_liga')) };
 	const l = leerLocal();
 	const puntos = puntosPropios(l);
 	const { actual, siguiente } = rangoDe(puntos);
@@ -324,6 +358,7 @@ export async function estadoLiga(): Promise<EstadoLiga> {
 		siguienteRango: siguiente,
 		jugadosHoy: Object.keys(l.partidas[hoy()] ?? {}).filter((k) => MINIJUEGOS.some((m) => m.id === k)) as MinijuegoId[],
 		asignadosHoy: l.dias[hoy()]?.asignados ?? [],
+		fichasHoy: fichasLocales(),
 		diablosHoy: l.dias[hoy()]?.diablos ?? 0,
 		tiradasHoy: l.dias[hoy()]?.tiradas ?? 0,
 		tiradasMax: tiradasDelDia(),
@@ -410,7 +445,8 @@ const dado6 = () => 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 6);
 /**
  * RPC `tirar_dados(clave)`. Tira el SERVIDOR (si lo hace el navegador se podría elegir el resultado)
  * y devuelve todas las tiradas hasta dar con algo: el 7 es el diablillo (quita CONFIG.penalizacionDiablo,
- * sin bajar de 0) y cualquier otro número que sea de un juego disponible no asignado ya hoy es el juego del día.
+ * sin bajar de 0) y cualquier otro número es el del juego que lo tiene hoy (`fichasHoy`), si no le ha tocado ya. Si lo
+ * tienen dos, uno al azar.
  * Si sale un número sin juego se vuelve a tirar sin gastar la tirada del día. En la primera tirada de cada uno, y el día del estreno, el 7 no sale. Debe fallar con 'sin-equipo' y 'sin-tiradas'.
  */
 export async function tirarDados(): Promise<ResultadoTirada> {
@@ -421,6 +457,7 @@ export async function tirarDados(): Promise<ResultadoTirada> {
 	if (dia.tiradas >= tiradasDelDia()) throw new Error('sin-tiradas');
 
 	const sinDiablillo = esEstreno() || !Object.values(l.dias).some((d) => d.tiradas > 0);
+	const fichas = fichasLocales();
 	const tiradas: Tirada[] = [];
 	for (let i = 0; i < 200; i++) {
 		const a = dado6();
@@ -437,7 +474,8 @@ export async function tirarDados(): Promise<ResultadoTirada> {
 			guardarLocal(l);
 			return { tipo: 'diablo', perdidos, tiradas };
 		}
-		const juego = MINIJUEGOS.find((m) => m.numeros.includes(suma) && m.disponible && !dia.asignados.includes(m.id));
+		const posibles = MINIJUEGOS.filter((m) => fichas[m.id]?.includes(suma) && !dia.asignados.includes(m.id));
+		const juego = posibles[Math.floor(Math.random() * posibles.length)];
 		if (juego) {
 			dia.asignados.push(juego.id);
 			dia.tiradas++;

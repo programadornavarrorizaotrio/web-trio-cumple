@@ -15,6 +15,8 @@ const ICONOS: Partial<Record<MinijuegoId, string>> = {
 	'conga-catan': '🐍',
 	'wordle-trio': '🔤',
 	'rana-voladora': '☁️',
+	'rana-calle': '🚗',
+	'tira-cana': '🍺',
 };
 
 const plantilla = `
@@ -48,7 +50,7 @@ export function partidaEncontrada(opciones: { dialogo: HTMLDialogElement; area: 
 	const q = <T extends Element>(sel: string) => caja.querySelector<T>(sel)!;
 	q('.encontrada-icono').textContent = ICONOS[info.id] ?? '🎲';
 	q('.encontrada-juego').textContent = info.titulo;
-	q('.encontrada-dato').textContent = `Con el ${numero} · hasta ${info.maxPuntos} LP`;
+	q('.encontrada-dato').textContent = `Con el ${numero} · ${info.sinTope ? 'sin límite de LP' : `hasta ${info.maxPuntos} LP`}`;
 	q('.encontrada-descripcion').textContent = `${info.descripcion} Un intento al día.`;
 	area.replaceChildren(caja);
 
