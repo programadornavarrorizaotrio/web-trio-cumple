@@ -72,8 +72,6 @@ export interface Fichas {
 	valor(): number;
 	/** Habilita solo las fichas que se pueden pagar con `banca` puntos */
 	refrescar(banca: number): void;
-	/** Apuesta a un número de la ruleta: solo la ficha pequeña */
-	aNumero(si: boolean): void;
 	bloquear(bloqueadas: boolean): void;
 }
 
@@ -85,8 +83,7 @@ export function crearFichas(propias?: number[]): Fichas {
 	let elegida = 0;
 	let banca = 0;
 	let bloqueadas = false;
-	let numero = false;
-	const botones = (propias ?? [CONFIG.apuestaMaximaNumero, ...CONFIG.fichasCasino, ...CONFIG.fichasVip]).map((valor) => {
+	const botones = (propias ?? [...CONFIG.fichasCasino, ...CONFIG.fichasVip]).map((valor) => {
 		const vip = !propias && CONFIG.fichasVip.includes(valor);
 		const b = el('button', vip ? 'casino-ficha vip' : 'casino-ficha', String(valor));
 		b.type = 'button';
@@ -100,7 +97,7 @@ export function crearFichas(propias?: number[]): Fichas {
 	caja.append(...botones.map((x) => x.b));
 
 	function pintar() {
-		const enMesa = (x: (typeof botones)[number]) => !!propias || (numero ? x.valor <= CONFIG.apuestaMaximaNumero : x.valor !== CONFIG.apuestaMaximaNumero && (!x.vip || esVip(banca)));
+		const enMesa = (x: (typeof botones)[number]) => !x.vip || esVip(banca);
 		const pagables = botones.filter((x) => enMesa(x) && x.valor <= banca);
 		// Si la elegida ya no vale, la mayor que se pueda pagar. Las de la mesa VIP nunca se eligen solas
 		if (!pagables.some((x) => x.valor === elegida)) elegida = pagables.filter((x) => !x.vip).at(-1)?.valor ?? 0;
@@ -119,10 +116,6 @@ export function crearFichas(propias?: number[]): Fichas {
 		valor: () => elegida,
 		refrescar(nueva) {
 			banca = nueva;
-			pintar();
-		},
-		aNumero(si) {
-			numero = si;
 			pintar();
 		},
 		bloquear(b) {
