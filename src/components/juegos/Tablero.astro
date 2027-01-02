@@ -64,7 +64,6 @@ const zonas: Record<string, Zona> = {
 	'rana-voladora': juego('rana-voladora', 'montana', '☁️', 'Vuelo'),
 	'rana-calle': juego('rana-calle', 'colinas', '🚗', 'Calle'),
 	'tira-cana': juego('tira-cana', 'campos', '🍺', 'Caña'),
-	'quien-lo-dijo': juego('quien-lo-dijo', 'bosque', '💬', 'Frases'),
 	'torre-cajas': juego('torre-cajas', 'colinas', '📦', 'Torre'),
 	ranking: { terreno: 'oro', icono: '🏆', corto: 'Ranking', titulo: 'Ranking', texto: 'Marcador por equipos y clasificación de todos.' },
 	premios: { terreno: 'puerto', icono: '🎁', corto: 'Premios', titulo: 'Premios', texto: 'Lo que se llevan los mejores de la liga.' },
@@ -75,7 +74,7 @@ type Celda = { z: string } | { r: string; ladron?: boolean };
 const mapa: Celda[][] = [
 	[{ z: 'premios' }, { r: 'pasto' }, { z: 'tira-cana' }],
 	[{ z: 'rana-calle' }, { z: 'memory-cromos' }, { z: 'golpea-rana' }, { z: 'ruleta-casino' }],
-	[{ r: 'pasto' }, { z: 'rana-voladora' }, { z: 'ranking' }, { z: 'adivina-cromo' }, { z: 'quien-lo-dijo' }],
+	[{ r: 'pasto' }, { z: 'rana-voladora' }, { z: 'ranking' }, { z: 'adivina-cromo' }, { r: 'bosque' }],
 	[{ r: 'desierto', ladron: true }, { z: 'wordle-trio' }, { z: 'conga-catan' }, { z: 'torre-cajas' }],
 	[{ z: 'tragaperras' }, { r: 'bosque' }, { z: 'blackjack' }],
 ];

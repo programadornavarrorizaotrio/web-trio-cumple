@@ -126,22 +126,26 @@ export async function jugar(area: HTMLElement, senal: AbortSignal): Promise<Resu
 			ctx.rect(c.x, y, c.ancho, ALTO_CAJA);
 			ctx.clip();
 			if (c.carga === 'cerveza') {
-				// Caja de plástico con los botellines asomando por los huecos
-				ctx.fillStyle = '#e8a91c';
-				ctx.fillRect(x, y, w, ALTO_CAJA);
-				const huecos = Math.max(1, Math.round(w / 21));
-				const paso = (w - 6) / huecos;
-				for (let i = 0; i < huecos; i++) {
-					const hx = x + 3 + i * paso;
-					ctx.fillStyle = '#8a5a10';
-					ctx.fillRect(hx + 1.5, y + 7, paso - 3, 16);
+				// Caja de plástico: los botellines asoman por arriba y debajo va el letrero
+				ctx.fillStyle = '#8a5a10';
+				ctx.fillRect(x, y, w, 13);
+				for (let i = 9; i < w - 4; i += 16.5) {
 					ctx.fillStyle = '#5a3413';
-					ctx.fillRect(hx + paso / 2 - 4, y + 9, 8, 14);
+					ctx.fillRect(x + i - 3.5, y + 4, 7, 10);
 					ctx.fillStyle = '#f4f0e6';
-					ctx.fillRect(hx + paso / 2 - 4, y + 15, 8, 5);
+					ctx.fillRect(x + i - 3.5, y + 2, 7, 3);
 				}
-				ctx.fillStyle = '#ffd05a';
-				ctx.fillRect(x, y, w, 4);
+				ctx.fillStyle = '#f0b12a';
+				ctx.fillRect(x, y + 12, w, ALTO_CAJA - 12);
+				ctx.fillStyle = '#c4861a';
+				ctx.fillRect(x, y + ALTO_CAJA - 4, w, 4);
+				if (w > 62) {
+					ctx.textAlign = 'center';
+					ctx.textBaseline = 'middle';
+					ctx.fillStyle = '#4a2a0c';
+					ctx.font = '900 9px Georgia, serif';
+					ctx.fillText('CERVEZA', x + w / 2, y + 19.5);
+				}
 			} else {
 				// Cartón de tabaco: blanco y granate, con su aviso
 				ctx.fillStyle = '#f4f0e6';
