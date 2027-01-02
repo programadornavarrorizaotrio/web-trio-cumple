@@ -356,7 +356,6 @@ export interface RegaloAdmin {
 	de: { id: string; nombre: string; apodo: string | null };
 	para: { id: string; nombre: string; apodo: string | null };
 	envoltorio: number;
-	mensaje: string;
 	/** Lo ha mandado anónimo (el que lo recibe no sabe de quién es) */
 	anonimo: boolean;
 	/** Carbón en vez de regalo */
@@ -364,7 +363,7 @@ export interface RegaloAdmin {
 	creado: string;
 	abierto: string | null;
 }
-/** Todos, los últimos arriba */
+/** Todos, los últimos arriba. Lo que se escriben es privado: la base no lo manda */
 export const regalos = () => rpcConClave<RegaloAdmin[]>('admin_regalos');
 /** Error: 'no-existe'. */
 export const borrarRegalo = (regalo: number) => rpcConClave<void>('admin_borrar_regalo', { regalo });

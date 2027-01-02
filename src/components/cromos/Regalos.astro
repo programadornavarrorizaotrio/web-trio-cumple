@@ -44,6 +44,7 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 						<span data-rg-cuantos class="rg-cuantos">Nadie elegido</span>
 						<button type="button" data-rg-todos class="rg-todos">Todos</button>
 					</div>
+					<div data-rg-equipos hidden class="rg-equipos" role="group" aria-label="Elegir un equipo entero"></div>
 					<input data-rg-filtro type="search" placeholder="Busca su nombre…" autocomplete="off" class="rg-campo" aria-label="Busca a quién regalar" />
 					<ul data-rg-gente class="rg-gente"></ul>
 				</div>
@@ -346,6 +347,28 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 		font-size: 0.85rem;
 		font-weight: 900;
 		color: #f6d36b;
+	}
+	.rg-equipos {
+		margin-top: 0.5rem;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+	.rg-equipos[hidden] {
+		display: none;
+	}
+	.rg-equipo {
+		min-height: 2.75rem;
+		border: 2px solid #13235a;
+		border-radius: 999px;
+		background: #fff;
+		padding: 0 0.85rem;
+		font-size: 0.82rem;
+		font-weight: 800;
+		color: #13235a;
+	}
+	.rg-equipo[aria-pressed='true'] {
+		background: #f6d36b;
 	}
 	.rg-gente button[aria-pressed='true'] {
 		background: #fff3c4;
@@ -803,6 +826,8 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 <script>
 	import { abrirRegalo, dondeEsta, ENVOLTORIOS, fase, hayManana, MAX_LETRAS, MAXIMO, mensajeError, misRegalos, quitarRegalo, regalar, seVe, type Enviado, type MisRegalos, type Persona } from './regalos';
 	import { leerSesion } from '../registro/sesion';
+	import { usaBD } from '../../lib/rpc';
+	import type { EquipoId } from '../juegos/liga';
 
 	const dialogo = document.querySelector<HTMLDialogElement>('[data-regalos]')!;
 	const $ = <T extends HTMLElement = HTMLElement>(sel: string) => dialogo.querySelector<T>(sel)!;
@@ -921,6 +946,39 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 			.map((c) => ({ id: c.id, nombre: c.nombre, apodo: c.apodo || null, foto: c.foto }))
 			.sort((a, b) => (a.apodo || a.nombre).localeCompare(b.apodo || b.nombre, 'es'));
 	}
+	// Los admins pueden elegir de golpe a los de un equipo de la liga (el suyo, el primero). Lo dice la lista del panel
+	let equipos: { id: EquipoId; nombre: string; gente: Gente[]; mio: boolean }[] = [];
+	async function cargarEquipos() {
+		if (!varios() || !gente || equipos.length || !usaBD()) return;
+		const [{ invitados }, { EQUIPOS }] = await Promise.all([import('../admin/datos'), import('../juegos/liga')]);
+		const de = new Map((await invitados()).map((i) => [i.id, i.equipo]));
+		const mio = de.get(leerSesion()?.id ?? '');
+		equipos = EQUIPOS.map((e) => ({ id: e.id, nombre: e.nombre, gente: gente!.filter((p) => de.get(p.id) === e.id), mio: e.id === mio }))
+			.filter((e) => e.gente.length)
+			.sort((a, b) => Number(b.mio) - Number(a.mio));
+		pintarEquipos();
+	}
+	function pintarEquipos() {
+		const caja = $('[data-rg-equipos]');
+		caja.hidden = !varios() || !equipos.length;
+		caja.replaceChildren(
+			...equipos.map((e) => {
+				const todos = e.gente.every((p) => elegidos.has(p.id));
+				const b = el('button', 'rg-equipo', `${e.mio ? 'Mi equipo' : `Equipo ${e.nombre}`} · ${e.gente.length}`);
+				b.type = 'button';
+				b.setAttribute('aria-pressed', String(todos));
+				b.addEventListener('click', () => {
+					for (const p of e.gente) {
+						if (todos) elegidos.delete(p.id);
+						else elegidos.set(p.id, p);
+					}
+					pintarGente();
+					pintarBoton();
+				});
+				return b;
+			}),
+		);
+	}
 	const sinAcentos = (t: string) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 	function pintarGente() {
 		const lista = $('[data-rg-gente]');
@@ -931,6 +989,7 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 		const q = sinAcentos(filtro.value.trim());
 		const ya = new Set(varios() ? [] : datos?.enviados.map((e) => e.para.id));
 		$('[data-rg-varios]').hidden = !varios();
+		pintarEquipos();
 		if (varios()) {
 			$('[data-rg-cuantos]').textContent = elegidos.size
 				? elegidos.size === gente.length
@@ -1193,6 +1252,8 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 		if (enviar) {
 			pintarGente();
 			await cargarGente().catch(() => {});
+			// Sin esperarlo: si falla, se elige uno a uno
+			void cargarEquipos().catch(() => {});
 			pintarGente();
 		}
 	}

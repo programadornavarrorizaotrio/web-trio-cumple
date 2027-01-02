@@ -1,5 +1,6 @@
 // «Enrique» en Personalizar: el armario. Se elige qué lleva puesto el Enrique que saluda en Inicio (Recorrido.astro) y el de la
 // esquina de su carta (cromos/enriqueCarta.ts). Los que no tiene, en silueta. Los trajes vienen de /personalizar/ropa.json.
+import { vaDisfrazado } from '../cromos/disfraz';
 import { invitadoActual } from '../registro/sesion';
 import type { TrajeWeb } from '../../pages/personalizar/ropa.json';
 import { guardarTraje, ponerTraje, SIEMPRE } from './ponerTraje';
@@ -30,7 +31,7 @@ export async function montarArmario(caja: HTMLElement, gema: Element, p: Persona
 		</div>
 		<div class="cr-panel">
 			<div class="cr-cab"><h2 id="ar-titulo">El armario de Enrique</h2></div>
-			<p class="ar-intro">Así te saluda en Inicio, así sale en la esquina de tu carta y así te contesta enriquIA. Se queda puesto hasta que lo cambies.</p>
+			<p class="ar-intro">Así te saluda en Inicio, así sale en la esquina de tu carta y así te contesta enriquIA. Se queda puesto hasta que lo cambies.${vaDisfrazado() ? ' <b>Estos días Enrique va disfrazado en Inicio y en enriquIA: lo que le pongas se verá ahí cuando acabe.</b>' : ''}</p>
 			<ul class="ar-lista" aria-label="Trajes"></ul>
 		</div>
 	</section>`;
