@@ -32,6 +32,7 @@ export async function estado(): Promise<MiGradeo | null> {
 		piezas,
 		faltan: !admin && d && d.nota < 10 ? Math.max(0, ESCALA[d.nota + 1] - piezas) : null,
 		puede: !d || (!admin && notaDe(piezas) > d.nota),
+		viajes: (await import('./viajeDemo')).estadoViajes(admin),
 	};
 }
 

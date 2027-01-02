@@ -1,6 +1,7 @@
 // Acabados del cromo: versiones especiales que se consiguen por rango de la liga o por easter egg, y entre las que
 // cada invitado elige la que luce en el álbum. Los estilos, en acabados.css; la base, en …_acabados.sql.
 import { rpcConClave, usaBD } from '../../lib/rpc';
+import { viajando } from './viaje';
 
 export type AcabadoId = 'dorado' | 'holo' | 'arcoiris' | 'challenger' | 'empapado' | 'n67' | 'fantasma' | 'ahumado' | 'vomitado' | 'registro67' | 'vinilo' | 'dados' | 'flash' | 'ludopata' | 'cotilla' | 'navidad' | 'romantico' | 'n6767' | 'ex' | 'ano-nuevo' | 'reyes' | 'la-santa';
 
@@ -151,8 +152,9 @@ export async function cotillear(): Promise<boolean> {
 	return usaBD() ? rpcConClave<boolean>('cotillear') : darDemo('cotilla');
 }
 
-/** Hoy es Navidad (25 de diciembre, en Madrid) */
-export function esNavidad(): boolean {
+/** Hoy es Navidad (25 de diciembre, en Madrid), o está de viaje en ella (viaje.ts) */
+export const esNavidad = () => esDiaNavidad() || Boolean(viajando('navidad'));
+function esDiaNavidad(): boolean {
 	return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', month: '2-digit', day: '2-digit' }).format(new Date()) === '12-25';
 }
 
@@ -162,7 +164,7 @@ export function esNavidad(): boolean {
  */
 export async function premioNavidad(): Promise<boolean> {
 	if (usaBD()) return rpcConClave<boolean>('premio_navidad');
-	return esNavidad() ? darDemo('navidad') : false;
+	return esDiaNavidad() ? darDemo('navidad') : false;
 }
 
 /**

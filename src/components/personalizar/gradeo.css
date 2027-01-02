@@ -169,3 +169,38 @@
 	border-color: #12224d;
 	background: #ffd84a;
 }
+/* Viajes en el tiempo */
+.gd-viajes {
+	display: grid;
+	width: 100%;
+	gap: 0.6rem;
+	border-top: 1px solid rgb(0 0 0 / 0.15);
+	padding-top: 0.9rem;
+	font-size: 0.9rem;
+}
+.gd-viajes[hidden] {
+	display: none;
+}
+.gd-viajes > b {
+	font-size: 1.1rem;
+	color: var(--cr-tinta);
+}
+.gd-destino {
+	display: grid;
+	min-height: 3.4rem;
+	grid-template-columns: 2.5rem 1fr;
+	align-items: center;
+	border: 2px solid #b79be8;
+	border-radius: 0.9rem;
+	background: #f4ecff;
+	padding: 0.4rem 0.8rem;
+	color: #2a1c40;
+	text-align: left;
+}
+.gd-destino span {
+	grid-row: span 2;
+	font-size: 1.6rem;
+}
+.gd-destino small {
+	opacity: 0.8;
+}

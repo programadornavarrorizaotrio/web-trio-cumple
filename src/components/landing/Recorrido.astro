@@ -1358,7 +1358,7 @@ const luciernagas = [
 	// Del 2 de enero (12:01) al día de Reyes: la rana va de paje real y dice cosas de paje (el 2, que ya se le ha pasado
 	// la resaca de Año Nuevo)
 	const dia = diaPaje();
-	if (dia && !conTraje) {
+	if (dia && !conTraje && !esNavidad()) {
 		const rana = rec?.querySelector<HTMLElement>('.rana[data-paje-src]');
 		const img = rana?.querySelector<HTMLImageElement>('img:not(.ninja)');
 		if (rana && img) {

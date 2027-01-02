@@ -136,6 +136,7 @@ const avatarSanta = (await getImage({ src: caraSanta, width: 128, height: 128, f
 	} from './respuestas';
 	import { pendiente as inocentadaPendiente, pillada as inocentadaPillada } from '../cromos/inocentadas';
 	import { modoEnrique, pistaMoscas } from '../cromos/anoNuevo';
+	import { viajando } from '../cromos/viaje';
 	import { BIENVENIDA_FIESTA, BIENVENIDA_RESACA, conResaca, deFiesta, PENSANDO_FIESTA, PENSANDO_RESACA } from './resaca';
 	import { diaPaje, esPaje } from '../cromos/reyes';
 	import { respuestaReyes } from './reyes';
@@ -598,6 +599,11 @@ const avatarSanta = (await getImage({ src: caraSanta, width: 128, height: 128, f
 			if (/mosca|uva|campanada|a[ñn]o nuevo|pista/i.test(texto)) {
 				const pista = pistaMoscas(texto);
 				if (pista) return responder(pista, SUGERENCIAS);
+			}
+
+			// De viaje en Navidad: pistas de los regalos que se le han caído
+			if (viajando('navidad') && /regalo|navidad|pista|pap[aá] noel/i.test(texto)) {
+				return responder((await import('../cromos/regalosPerdidos')).pistaRegalos(), SUGERENCIAS);
 			}
 
 			// Del 2 de enero al día de Reyes: hace de paje real (y reparte carbón)

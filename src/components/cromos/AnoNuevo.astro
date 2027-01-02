@@ -650,6 +650,7 @@ const resaca = (await getImage({ src: resacoso, width: 360, format: 'webp' })).s
 	import { ABREN } from '../juegos/apertura';
 	import { dibujoPegatina } from './pegatinas';
 	import { leerSesion } from '../registro/sesion';
+	import { viajando } from './viaje';
 
 	const dialogo = document.querySelector<HTMLDialogElement>('[data-ano-nuevo]')!;
 	const $ = <T extends HTMLElement = HTMLElement>(sel: string) => dialogo.querySelector<T>(sel)!;
@@ -682,10 +683,15 @@ const resaca = (await getImage({ src: resacoso, width: 360, format: 'webp' })).s
 	// Los brindis se cuentan en el móvil; con 67, la carta «Brindis 20267» (reto «brindis»). A la base va el total
 	// (contadores.ts), para que /admin vea por cuántos va cada uno: al parar de tocar y al abrir cualquier página, también
 	// cuando ya ha pasado Año Nuevo, por quien no volviera a entrar. Una vez por visita si no ha brindado más.
-	const claveBrindis = `trio-anonuevo-brindis:${leerSesion()?.id ?? 'demo'}`;
+	// De viaje en el tiempo (viaje.ts), cuenta aparte: sigue por donde se quedó ese día, o de cero si ya llegó a 67
+	const viaje = viajando('ano-nuevo');
+	const claveDelDia = `trio-anonuevo-brindis:${leerSesion()?.id ?? 'demo'}`;
+	const claveBrindis = viaje ? `${claveDelDia}:${viaje.desde}` : claveDelDia;
 	function leerBrindis() {
 		try {
-			return Number(localStorage.getItem(claveBrindis)) || 0;
+			const suyos = localStorage.getItem(claveBrindis);
+			if (suyos === null && viaje) return Number(localStorage.getItem(claveDelDia)) % 67 || 0;
+			return Number(suyos) || 0;
 		} catch {
 			// Sin almacenamiento: empieza de cero
 			return 0;
@@ -696,7 +702,7 @@ const resaca = (await getImage({ src: resacoso, width: 360, format: 'webp' })).s
 		clearTimeout(mandarEn);
 		mandarEn = 0;
 		try {
-			if (!total || sessionStorage.getItem(claveBrindis) === String(total)) return;
+			if (!total || viaje || sessionStorage.getItem(claveBrindis) === String(total)) return;
 			sessionStorage.setItem(claveBrindis, String(total));
 		} catch {
 			// Nada: se manda igual
@@ -922,6 +928,6 @@ const resaca = (await getImage({ src: resacoso, width: 360, format: 'webp' })).s
 		cartelSixSeven();
 		montarAnoNuevo({ enrique: dialogo.dataset.enrique!, celebrar: () => void celebrar() });
 		if (moscasCompletas() && !fin.visto()) void celebrar();
-		else if (!hola.visto() && !moscasCompletas()) setTimeout(() => void bienvenida(), 1500);
+		else if (!viaje && !hola.visto() && !moscasCompletas()) setTimeout(() => void bienvenida(), 1500);
 	}
 </script>
