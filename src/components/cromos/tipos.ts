@@ -22,6 +22,8 @@ export interface Cromo {
 	acabado?: AcabadoId | null;
 	/** Las pegatinas que lleva, por sitio de la carta (ver pegatinas.ts) */
 	pegatinas?: Huecos | null;
+	/** Su plaza del premio chibi, si lleva el chibi en la carta: cuando está dibujado, tapa la foto y la versión */
+	chibi?: number | null;
 	/** La ropa que le ha puesto a Enrique, si quien mira la puede ver (personalizar/secreto.ts). No viene con el cromo: la añade el álbum (datos.ts) */
 	enrique?: TrajeWeb | null;
 	/** Los minijuegos en los que va primero (medalla de campeón). No viene con el cromo: lo añade el álbum (datos.ts) */

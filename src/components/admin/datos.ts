@@ -276,6 +276,17 @@ export const sugerencias = () => rpcConClave<SugerenciaAdmin[]>('admin_sugerenci
 /** Error: 'no-existe'. */
 export const sugerenciaLeida = (sugerencia: number, leida: boolean) => rpcConClave<void>('admin_sugerencia_leida', { sugerencia, leida });
 
+// ── Premio chibi (supabase/migrations/…_premio_chibi.sql) ──
+export interface GanadorChibi {
+	plaza: number;
+	nombre: string;
+	apodo: string | null;
+	/** Ruta en el bucket `cromos`, o null si no ha subido ninguna */
+	foto: string | null;
+	ganada: string;
+}
+export const chibis = () => rpcConClave<GanadorChibi[]>('admin_chibis');
+
 // ── Ideas de los organizadores para la fiesta (supabase/migrations/…_ideas_e_inocentes.sql) ──
 export interface IdeaAdmin {
 	id: number;

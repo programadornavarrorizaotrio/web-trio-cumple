@@ -1,0 +1,172 @@
+---
+// El expositor de chibis, debajo del trío: un corro que se gira (arrastrando o con las flechas) con los ganadores del
+// premio por orden de llegada. Escondido mientras la base de datos no diga que se puede ver (personalizar/premioChibi.ts).
+---
+
+<section data-expositor hidden class="expo" aria-labelledby="expo-titulo">
+	<h2 id="expo-titulo">Nuestros favoritos</h2>
+	<p class="expo-sub">Por orden de llegada · <a href="/personalizar">consigue el tuyo</a></p>
+	<div data-expo-escena class="expo-escena">
+		<i class="expo-peana" aria-hidden="true"></i>
+		<ol data-expo-corro class="expo-corro"></ol>
+	</div>
+	<div class="expo-mandos">
+		<button type="button" data-expo-girar="-1" aria-label="Chibi anterior">‹</button>
+		<p data-expo-quien aria-live="polite"></p>
+		<button type="button" data-expo-girar="1" aria-label="Chibi siguiente">›</button>
+	</div>
+</section>
+
+<style>
+	.expo {
+		overflow: hidden;
+		background: linear-gradient(#12327a, #2a58be 60%, #17357f);
+		padding: 1.5rem 1rem;
+		text-align: center;
+		color: #fff;
+	}
+	.expo h2 {
+		font-size: 1.5rem;
+	}
+	.expo-sub {
+		font-size: 0.85rem;
+		color: #dbe8ff;
+	}
+	.expo-sub a {
+		font-weight: 800;
+		text-decoration: underline;
+	}
+	.expo-escena {
+		position: relative;
+		height: 14rem;
+		perspective: 900px;
+		cursor: grab;
+		/* El dedo en horizontal gira el corro; en vertical, la página sigue bajando */
+		touch-action: pan-y;
+		user-select: none;
+	}
+	.expo-peana {
+		position: absolute;
+		left: 50%;
+		bottom: 0.4rem;
+		width: 19rem;
+		height: 4.5rem;
+		translate: -50% 0;
+		border-radius: 50%;
+		background: radial-gradient(#fff, #9cc2ff 40%, #2f61c6 72%);
+		box-shadow: 0 8px 0 #17357f;
+	}
+	.expo-corro {
+		position: absolute;
+		inset: 0;
+		transform-style: preserve-3d;
+	}
+	.expo-corro :global(li) {
+		position: absolute;
+		left: 50%;
+		bottom: 2.2rem;
+		display: grid;
+		place-items: end center;
+		width: 7rem;
+		height: 9.5rem;
+		margin-left: -3.5rem;
+		font-size: 3rem;
+		font-weight: 900;
+		transition:
+			transform 0.5s ease-out,
+			opacity 0.5s;
+	}
+	.expo-corro :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		pointer-events: none;
+	}
+	.expo-mandos {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.75rem;
+		margin-top: 0.9rem;
+	}
+	.expo-mandos button {
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 50%;
+		background: linear-gradient(#a4f25c, #62c714);
+		font-size: 1.6rem;
+		font-weight: 900;
+		line-height: 1;
+		color: #123002;
+	}
+	.expo-mandos p {
+		min-width: 11rem;
+		font-weight: 800;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.expo-corro :global(li) {
+			transition: none;
+		}
+	}
+</style>
+
+<script>
+	import { dibujoChibi } from '../personalizar/dibujoChibi';
+	import { chibisGanadores } from '../personalizar/premioChibi';
+
+	const PLAZAS = 10;
+	const PASO = 360 / PLAZAS;
+	const caja = document.querySelector<HTMLElement>('[data-expositor]')!;
+
+	void chibisGanadores().then((ganadores) => {
+		if (!ganadores) return;
+		const escena = caja.querySelector<HTMLElement>('[data-expo-escena]')!;
+		const quien = caja.querySelector<HTMLElement>('[data-expo-quien]')!;
+		const plazas = Array.from({ length: PLAZAS }, (_, i) => ganadores.find((g) => g.plaza === i + 1));
+		const sitios = plazas.map((g) => {
+			const li = document.createElement('li');
+			const dibujo = dibujoChibi(g?.plaza);
+			if (g && dibujo) li.append(Object.assign(document.createElement('img'), { src: dibujo, alt: `Chibi de ${g.apodo}`, draggable: false }));
+			else li.textContent = g ? '✏️' : '?';
+			return li;
+		});
+		caja.querySelector('[data-expo-corro]')!.replaceChildren(...sitios);
+
+		// `giro`: cuántas plazas se ha girado (sin tope, para dar vueltas)
+		let giro = 0;
+		function colocar() {
+			const frente = ((giro % PLAZAS) + PLAZAS) % PLAZAS;
+			sitios.forEach((li, i) => {
+				const angulo = (i - giro) * PASO;
+				const cerca = Math.cos((angulo * Math.PI) / 180);
+				// Cada uno a su sitio del corro, pero siempre de cara
+				li.style.transform = `translateZ(-140px) rotateY(${angulo}deg) translateZ(140px) rotateY(${-angulo}deg)`;
+				// Los de atrás no se ven: taparían a los de delante
+				li.style.opacity = cerca > 0.7 ? '1' : cerca > 0.25 ? '0.6' : '0';
+			});
+			const g = plazas[frente];
+			quien.textContent = `${frente + 1}. ${g ? g.apodo + (dibujoChibi(g.plaza) ? '' : ' (dibujándose)') : 'Libre'}`;
+		}
+		const girar = (cuanto: number) => {
+			giro += cuanto;
+			colocar();
+		};
+		for (const b of caja.querySelectorAll<HTMLButtonElement>('[data-expo-girar]')) b.addEventListener('click', () => girar(Number(b.dataset.expoGirar)));
+
+		// Arrastrar: una plaza cada 45 px
+		let desde: number | null = null;
+		escena.addEventListener('pointerdown', (e) => {
+			desde = e.clientX;
+			escena.setPointerCapture(e.pointerId);
+		});
+		escena.addEventListener('pointermove', (e) => {
+			if (desde === null || Math.abs(e.clientX - desde) < 45) return;
+			girar(e.clientX < desde ? 1 : -1);
+			desde = e.clientX;
+		});
+		for (const fin of ['pointerup', 'pointercancel']) escena.addEventListener(fin, () => (desde = null));
+
+		colocar();
+		caja.hidden = false;
+	});
+</script>

@@ -9,6 +9,7 @@ import AdminPropuestas from './AdminPropuestas.astro';
 import AdminRecuerdos from './AdminRecuerdos.astro';
 import AdminRegalos from './AdminRegalos.astro';
 import AdminSugerencias from './AdminSugerencias.astro';
+import AdminChibis from './AdminChibis.astro';
 import AdminIdeas from './AdminIdeas.astro';
 import AdminCalendario from './AdminCalendario.astro';
 import AdminEntradas from './AdminEntradas.astro';
@@ -84,6 +85,14 @@ const campo =
 					<span class="min-w-0 flex-1">
 						<span class="block text-lg font-black leading-tight">Sugerencias</span>
 						<span class="mt-0.5 block text-xs font-bold text-tinta-suave">Lo que mandan los invitados desde el menú</span>
+					</span>
+					<span class="text-xl text-tinta-suave" aria-hidden="true">›</span>
+				</button>
+				<button type="button" data-ir="chibis" class="col-span-2 flex items-center gap-4 rounded-xl border-2 border-granate/15 bg-white p-4 text-left text-granate shadow-chapa active:translate-y-0.5">
+					<span class="text-3xl" aria-hidden="true">🎨</span>
+					<span class="min-w-0 flex-1">
+						<span class="block text-lg font-black leading-tight">Premio chibi</span>
+						<span class="mt-0.5 block text-xs font-bold text-tinta-suave">Quién se ha ganado un chibi, para dibujarlo</span>
 					</span>
 					<span class="text-xl text-tinta-suave" aria-hidden="true">›</span>
 				</button>
@@ -381,6 +390,7 @@ const campo =
 		<AdminRecuerdos />
 		<AdminRegalos />
 		<AdminSugerencias />
+		<AdminChibis />
 		<AdminIdeas />
 		<AdminCalendario />
 		<AdminEntradas />
@@ -487,6 +497,7 @@ const campo =
 	import { montarRecuerdos } from './recuerdos';
 	import { montarRegalosAdmin } from './regalos';
 	import { montarSugerencias } from './sugerencias';
+	import { montarChibis } from './chibis';
 	import { montarIdeas } from './ideas';
 	import { montarCalendario } from './calendario';
 	import { montarInocentadasAdmin } from './inocentadas';
@@ -542,6 +553,7 @@ const campo =
 	const recuerdos = montarRecuerdos(raiz, { accion });
 	const regalos = montarRegalosAdmin(raiz, { accion });
 	const buzon = montarSugerencias(raiz, { accion });
+	const chibis = montarChibis(raiz);
 	const ideas = montarIdeas(raiz, { accion });
 	const calendario = montarCalendario(raiz, { accion });
 	const inocentadas = montarInocentadasAdmin(raiz);
@@ -570,6 +582,7 @@ const campo =
 		recuerdos: () => recuerdos.pintar(),
 		regalos: () => regalos.pintar(),
 		sugerencias: () => buzon.pintar(),
+		chibis: () => chibis.pintar(),
 		ideas: () => ideas.pintar(),
 		calendario: () => calendario.pintar(),
 		entradas: () => entradas.pintar(),
@@ -577,14 +590,14 @@ const campo =
 	};
 	async function abrir(id: string) {
 		// "Mi ficha", "Propuestas" y "Recuerdos" no tienen pestaña: cuelgan de Inicio
-		const pestana = ['ficha', 'propuestas', 'recuerdos', 'sugerencias', 'entradas', 'contadores', 'ideas', 'calendario', 'regalos'].includes(id) ? 'inicio' : id;
+		const pestana = ['ficha', 'propuestas', 'recuerdos', 'sugerencias', 'entradas', 'contadores', 'ideas', 'calendario', 'regalos', 'chibis'].includes(id) ? 'inicio' : id;
 		raiz.querySelectorAll<HTMLButtonElement>('[data-pestana]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pestana === pestana)));
 		raiz.querySelectorAll<HTMLElement>('[data-vista]').forEach((v) => (v.hidden = v.dataset.vista !== id));
 		// Al principio de la sección, sin que la tape la cabecera fija
 		const cabecera = document.querySelector<HTMLElement>('header[data-barra]')?.offsetHeight ?? 0;
 		window.scrollTo({ top: raiz.getBoundingClientRect().top + window.scrollY - cabecera - 16 });
 		// Las propuestas llegan en cualquier momento: se recargan cada vez
-		if (id === 'propuestas' || id === 'sugerencias' || id === 'entradas' || id === 'contadores' || id === 'ideas' || id === 'calendario' || id === 'regalos') cargadas.delete(id);
+		if (id === 'propuestas' || id === 'sugerencias' || id === 'entradas' || id === 'contadores' || id === 'ideas' || id === 'calendario' || id === 'regalos' || id === 'chibis') cargadas.delete(id);
 		if (!cargadas.has(id)) {
 			cargadas.add(id);
 			await cargar[id]().catch((e) => {

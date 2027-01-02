@@ -1,0 +1,42 @@
+/* La carta del premio chibi (pintar.ts): tapa la cara de la carta; las pegatinas van encima (z-index 4) */
+.carta-chibi {
+	position: absolute;
+	inset: 0;
+	z-index: 3;
+	container-type: inline-size;
+	overflow: hidden;
+	border: 1.6cqw solid #ffd84a;
+	border-radius: inherit;
+	background: radial-gradient(circle at 50% 38%, #fff7c2, #7fc4ff 45%, #2a58be);
+	color: #0f2461;
+	pointer-events: none;
+}
+.carta-chibi > span {
+	position: absolute;
+	top: 4cqw;
+	left: 6cqw;
+	right: 6cqw;
+	display: flex;
+	justify-content: space-between;
+	gap: 2cqw;
+	font-size: 7cqw;
+}
+.carta-chibi img {
+	position: absolute;
+	top: 15%;
+	left: 0;
+	width: 100%;
+	height: 74%;
+	object-fit: contain;
+	filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.35));
+}
+.carta-chibi small {
+	position: absolute;
+	bottom: 4cqw;
+	left: 0;
+	right: 0;
+	text-align: center;
+	font-size: 5.5cqw;
+	font-weight: 900;
+	color: #fff;
+}
