@@ -293,6 +293,7 @@ const pestanas = [
 	import { pintarPegatinas } from '../cromos/pegatinas';
 	import { pintarEnrique } from '../cromos/enriqueCarta';
 	import { personalizar } from './secreto';
+	import { miGradeo } from '../cromos/gradeo';
 	import { invitadoActual } from '../registro/sesion';
 	import { precargar } from '../../lib/rpc';
 
@@ -346,6 +347,10 @@ const pestanas = [
 				}),
 			)
 			.catch(() => {});
+		// La nota de su carta, si ya lo puede ver. Se mira ya, y otra vez al final por si ha estrenado algo (así cuenta)
+		const gradeo = miGradeo()
+			.then(async (g) => g && (await import('./gradeoPanel')).montarGradeo(raiz, yo, g))
+			.catch(() => null);
 		const acabadosListos = montarAcabados({
 			yo,
 			probar: (acabado) => {
@@ -367,6 +372,7 @@ const pestanas = [
 		});
 		void Promise.all([pegatinasListas, acabadosListos])
 			.then(([refrescar]) => refrescar())
+			.then(async () => (await gradeo)?.())
 			.catch(() => {});
 	}
 </script>

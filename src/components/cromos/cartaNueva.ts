@@ -43,7 +43,29 @@ function mostrar(m: { ante: string; dibujo: HTMLElement; titulo: string; logro: 
 	d.querySelector<HTMLElement>('[data-cn-ir]')!.hidden = !!m.enAlbum;
 	if (!d.open) d.showModal();
 	navigator.vibrate?.([40, 60, 40, 60, 120]);
+	void avisarGradeo(d);
 	return d;
+}
+
+/** Si con lo nuevo le puede subir la nota de la funda (o nunca la ha mandado a gradear), se le dice */
+async function avisarGradeo(d: HTMLDialogElement) {
+	d.querySelector('[data-cn-gradeo]')?.remove();
+	try {
+		const { estadoGradeo, miGradeo } = await import('./gradeo');
+		// Lo recordado dice si lo puede ver; si sí, se pregunta otra vez, que acaba de ganar algo
+		const g = (await estadoGradeo()) && (await miGradeo());
+		if (!g?.puede) return;
+		const a = document.createElement('a');
+		a.dataset.cnGradeo = '';
+		a.href = '/personalizar#gradear';
+		a.className = 'mt-3 block rounded-lg bg-[#fff]/10 px-3 py-3 text-sm font-bold text-[#fff] underline';
+		a.textContent = g.nota === null ? '🔍 Tu carta está sin gradear. Enrique quiere verla.' : '🔍 Enrique quiere volver a ver tu carta.';
+		a.addEventListener('click', () => d.close());
+		d.querySelector('[data-cn-gradeo]')?.remove();
+		d.querySelector('[data-cn-ir]')!.parentElement!.before(a);
+	} catch {
+		// Sin conexión: sin aviso
+	}
 }
 
 /** Enseña la pegatina nueva. Termina cuando se cierra. */

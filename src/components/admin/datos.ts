@@ -321,6 +321,35 @@ export const lanzamientoLanzado = (lanzamiento: number, lanzado: boolean) => rpc
 /** Error: 'no-existe'. */
 export const borrarLanzamiento = (lanzamiento: number) => rpcConClave<void>('admin_borrar_lanzamiento', { lanzamiento });
 
+// ── Calendario: lo que ya está hecho y se abre solo el día que se le pone (…_lanzables.sql) ──
+export interface LanzableAdmin {
+	id: string;
+	titulo: string;
+	detalle: string | null;
+	/** El id de otro que tiene que estar abierto antes */
+	requiere: string | null;
+	/** false: falta publicar su parte de la web */
+	listo: boolean;
+	/** "2027-01-08", en Madrid. Null: sin fecha */
+	dia: string | null;
+	/** "12:00", en Madrid */
+	hora: string | null;
+	/** Ya lo ven los invitados */
+	abierto: boolean;
+}
+/** Sin la migración, ninguno */
+export const lanzables = () =>
+	rpcConClave<LanzableAdmin[]>('admin_lanzables').catch((e) => {
+		if (e instanceof Error && ['sesion', 'no-admin'].includes(e.message)) throw e;
+		return [] as LanzableAdmin[];
+	});
+/** Errores: 'datos', 'no-listo', 'pasado', 'requiere', 'dependen'. */
+export const programarLanzable = (cual: string, dia: string, hora: string) => rpcConClave<void>('admin_programar_lanzable', { cual, dia, hora });
+/** Lo abre ya a todos. Errores: 'no-listo', 'requiere'. */
+export const abrirLanzable = (cual: string) => rpcConClave<void>('admin_programar_lanzable', { cual, ahora: true });
+/** Le quita la fecha o, si ya estaba abierto, lo cierra. Error: 'dependen'. */
+export const cerrarLanzable = (cual: string) => rpcConClave<void>('admin_programar_lanzable', { cual });
+
 // ── Regalos de Reyes (…_regalos_reyes.sql) ──
 export interface RegaloAdmin {
 	id: number;
@@ -452,8 +481,10 @@ export interface CosaAdmin {
 	quienes: { invitado: string; lleva: number[]; cumple: boolean; en: string | null }[];
 }
 export interface PersonalizablesAdmin {
-	/** Ya lo ve todo el mundo. Mientras no, no se reparte ninguna */
+	/** Las skins de Enrique ya las ve todo el mundo. Mientras no, no se reparte ninguna */
 	abierto: boolean;
+	/** Y los reversos también */
+	reversos?: boolean;
 	/** Los registrados, sin los admins */
 	gente: { id: string; nombre: string; apodo: string | null }[];
 	cosas: CosaAdmin[];
@@ -472,6 +503,10 @@ export function mensajeError(e: unknown): string {
 		sesion: 'Tu sesión ya no vale. Vuelve a registrarte.',
 		'no-admin': 'Esto es solo para los organizadores.',
 		datos: 'Revisa los datos: falta algo o no es válido.',
+		pasado: 'Ese momento ya ha pasado. Ponle otro, o dale a «Abrir ya».',
+		requiere: 'Antes tiene que abrirse lo que necesita. Mira lo que pone en su tarjeta.',
+		dependen: 'Hay algo que lo necesita abierto para entonces. Cambia antes la fecha de ese.',
+		'no-listo': 'Todavía falta publicar su parte de la web.',
 		'numero-repetido': 'Ese número de cromo ya lo tiene otro invitado.',
 		'duo-ocupado': 'Esa persona ya hace dúo con otra. Quítaselo antes en su ficha.',
 		'duo-quitado': 'Uno de los dos quitó este dúo.',

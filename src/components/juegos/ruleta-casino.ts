@@ -1,17 +1,18 @@
 // Ruleta de casino con apuesta: 37 casillas, del 1 al 36 y el 67 (que ocupa el sitio del 0 de la ruleta europea).
 // Es un juego libre (sin tirada ni límite diario): se apuestan puntos propios, se gira, y se puede repetir.
+// En cada giro se puede apostar a varias cosas a la vez: se elige una ficha y se toca cada casilla donde ponerla.
 // Si se acierta se cobra según lo que se arriesga (1 a 1, 2 a 1 o 35 a 1). Si sale el 67 gana la banca, salvo a quien
 // haya apostado al 67 (como al 0 en una ruleta real).
 //
 // El giro lo hace el SERVIDOR (`girarRuleta` en liga.ts → RPC `girar_ruleta`): aquí solo se anima la rueda hasta
 // la casilla que ha salido.
 // TODO(admin): las fichas y la apuesta máxima se editarán desde el admin (CONFIG en liga.ts).
-import { bancaCasino, esVip, girarRuleta, type ApuestaRuleta } from './liga';
+import { bancaCasino, CONFIG, esVip, ganaRuleta, girarRuleta, PAGO_RULETA, type ApuestaHecha, type ApuestaRuleta } from './liga';
 import { conSigno, crearBanca, crearCrupier, crearFichas, crearMesa, el, esperar } from './casino';
 import type { Contexto, Resultado } from './partida';
 
 export const instrucciones =
-	'Elige cuántos LP apuestas y a qué, y gira. Si aciertas cobras: 1 a 1 en color y par/impar, 2 a 1 en las docenas y 35 a 1 en un número (ahí, 1 LP como mucho). Desde Gran Maestro se abre la mesa VIP, con fichas de 50 y 100. Si sale el 67, la banca se lo queda todo, salvo que hayas apostado al 67.';
+	'Elige una ficha y toca dónde ponerla: puedes apostar a varias cosas en el mismo giro. Si aciertas cobras: 1 a 1 en color y par/impar, 2 a 1 en las docenas y 35 a 1 en los números (1 LP en cada uno). Desde Gran Maestro se abre la mesa VIP, con fichas de 50 y 100. Si sale el 67, la banca se lo queda todo, salvo que hayas apostado al 67.';
 
 // La casilla de la banca: el 67 ocupa el sitio del 0 de la ruleta europea
 const BANCA = 67;
@@ -25,23 +26,16 @@ const PINTURA = { verde: '#2e8b3d', rojo: '#c0392b', negro: '#1d1d1f' };
 const DURACION_GIRO = 4300;
 const VUELTAS = 5;
 
-interface Apuesta {
-	id: ApuestaRuleta;
-	texto: string;
-	/** Puntos que se cobran por cada punto apostado (además de recuperar lo apostado) */
-	paga: number;
-}
-
-const APUESTAS: Apuesta[] = [
-	{ id: 'rojo', texto: 'Rojo', paga: 1 },
-	{ id: 'negro', texto: 'Negro', paga: 1 },
-	{ id: 'par', texto: 'Par', paga: 1 },
-	{ id: 'impar', texto: 'Impar', paga: 1 },
-	{ id: 'd1', texto: '1–12', paga: 2 },
-	{ id: 'd2', texto: '13–24', paga: 2 },
-	{ id: 'd3', texto: '25–36', paga: 2 },
-	{ id: 'numero', texto: 'Un número', paga: 35 },
+const APUESTAS: { id: ApuestaRuleta; texto: string }[] = [
+	{ id: 'rojo', texto: 'Rojo' },
+	{ id: 'negro', texto: 'Negro' },
+	{ id: 'par', texto: 'Par' },
+	{ id: 'impar', texto: 'Impar' },
+	{ id: 'd1', texto: '1–12' },
+	{ id: 'd2', texto: '13–24' },
+	{ id: 'd3', texto: '25–36' },
 ];
+const nombre = (a: ApuestaHecha) => (a.apuesta === 'numero' ? `el ${a.numero}` : APUESTAS.find((x) => x.id === a.apuesta)!.texto.toLowerCase());
 
 const MENSAJES_ERROR: Record<string, string> = {
 	'sin-puntos': 'No tienes tantos LP para apostar',
@@ -102,8 +96,9 @@ function dibujarRueda(lienzo: HTMLCanvasElement, lado: number) {
 export async function jugar(area: HTMLElement, senal: AbortSignal, ctx: Contexto): Promise<Resultado> {
 	const inicial = await bancaCasino();
 	return new Promise((resolve) => {
-		let apuesta: Apuesta | null = null;
-		let numero: number | null = null;
+		/** Lo que hay puesto en la mesa, por casilla ('negro', 'numero-7'…) */
+		const puestas = new Map<string, ApuestaHecha>();
+		const casillas = new Map<string, HTMLButtonElement>();
 		let girando = false;
 		let terminada = false;
 		let banca = inicial.puntos;
@@ -123,53 +118,74 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, ctx: Contexto
 		const fichas = crearFichas();
 		const apuestasEl = el('div', 'ruleta-apuestas');
 		const numerosEl = el('div', 'ruleta-numeros');
-		numerosEl.hidden = true;
+		const numerosTitulo = el('p', 'ruleta-nota', `Números: ${CONFIG.apuestaMaximaNumero} LP en cada uno, ${PAGO_RULETA.numero} a 1`);
+		const quitar = el('button', 'ruleta-quitar', 'Quitar las apuestas');
+		quitar.type = 'button';
+		const acciones = el('div', 'casino-acciones');
 		const resultado = el('p', 'ruleta-resultado', 'Elige tu apuesta');
 		resultado.setAttribute('aria-live', 'polite');
 		const girar = el('button', 'tirada-boton', '¡Girar!');
 		girar.type = 'button';
 		girar.disabled = true;
-		const salir = el('button', 'tirada-boton tirada-boton-sec', 'Salir del casino');
+		const salir = el('button', 'tirada-boton tirada-boton-sec', 'Salir');
 		salir.type = 'button';
 
 		marcador.poner(banca, inicial.prueba);
 		fichas.refrescar(banca);
 
-		function actualizar() {
-			const apostado = fichas.valor();
-			const lista = apostado > 0 && (apuesta?.id === 'numero' ? numero !== null : apuesta !== null);
-			girar.disabled = !lista || girando;
+		const total = () => [...puestas.values()].reduce((suma, a) => suma + a.cantidad, 0);
+
+		/** Las fichas puestas, los botones y el mensaje. `aviso` sustituye al mensaje normal */
+		function actualizar(aviso = '') {
+			const enJuego = total();
+			casillas.forEach((b, clave) => {
+				const a = puestas.get(clave);
+				b.classList.toggle('sel', !!a);
+				b.setAttribute('aria-pressed', String(!!a));
+				b.disabled = girando;
+				const ficha = b.querySelector('.ruleta-ficha');
+				if (ficha) ficha.textContent = a ? String(a.cantidad) : '';
+			});
+			girar.disabled = girando || enJuego === 0 || enJuego > banca;
+			girar.textContent = enJuego ? `¡Girar! (${enJuego} LP)` : '¡Girar!';
+			quitar.disabled = girando || !puestas.size;
 			if (girando) return;
-			resultado.className = 'ruleta-resultado';
-			if (apostado === 0) {
-				resultado.textContent = 'No te quedan LP para apostar';
-				return;
-			}
-			resultado.textContent = !apuesta
-				? 'Elige tu apuesta'
-				: apuesta.id === 'numero'
-					? numero === null
-						? 'Elige un número del 1 al 36 o el 67'
-						: `${apostado} al ${numero}: cobras ${apostado * apuesta.paga} si sale`
-					: `${apostado} a ${apuesta.texto.toLowerCase()}: cobras ${apostado * apuesta.paga} si sale`;
+			resultado.className = aviso ? 'ruleta-resultado mal' : 'ruleta-resultado';
+			resultado.textContent =
+				aviso ||
+				(banca === 0
+					? 'No te quedan LP para apostar'
+					: !enJuego
+						? 'Elige ficha y toca dónde apostar'
+						: enJuego > banca
+							? `Has puesto ${enJuego} y te quedan ${banca}: quita alguna`
+							: `${enJuego} LP en ${puestas.size} ${puestas.size === 1 ? 'apuesta' : 'apuestas'}`);
 		}
 
-		fichas.el.addEventListener('click', actualizar);
+		/** Pone la ficha elegida en una casilla; si ya estaba esa misma ficha, la quita */
+		function poner(clave: string, apuesta: ApuestaRuleta, numero: number | null) {
+			if (girando) return;
+			const cantidad = apuesta === 'numero' ? CONFIG.apuestaMaximaNumero : fichas.valor();
+			const antes = puestas.get(clave)?.cantidad ?? 0;
+			// Sin LP para ninguna ficha, tocar una apuesta puesta también la quita
+			if (antes && (antes === cantidad || cantidad === 0)) puestas.delete(clave);
+			else if (cantidad === 0 || total() - antes + cantidad > banca) return actualizar('No te llegan los LP para esa apuesta');
+			else puestas.set(clave, { apuesta, numero, cantidad });
+			actualizar();
+		}
+
+		quitar.addEventListener('click', () => {
+			puestas.clear();
+			actualizar();
+		});
 
 		APUESTAS.forEach((a) => {
 			const b = el('button', 'ruleta-apuesta');
 			b.type = 'button';
 			b.dataset.color = a.id === 'rojo' || a.id === 'negro' ? a.id : '';
-			b.append(a.texto, el('small', '', `${a.paga} a 1`));
-			b.addEventListener('click', () => {
-				if (girando) return;
-				apuesta = a;
-				numero = a.id === 'numero' ? numero : null;
-				apuestasEl.querySelectorAll('.ruleta-apuesta').forEach((x) => x.classList.toggle('sel', x === b));
-				numerosEl.hidden = a.id !== 'numero';
-				fichas.aNumero(a.id === 'numero');
-				actualizar();
-			});
+			b.append(a.texto, el('small', '', `${PAGO_RULETA[a.id]} a 1`), el('span', 'ruleta-ficha'));
+			b.addEventListener('click', () => poner(a.id, a.id, null));
+			casillas.set(a.id, b);
 			apuestasEl.append(b);
 		});
 		// Como en la mesa real: 3 filas de 12 (arriba 3, 6, 9… 36; abajo 1, 4, 7… 34) y el 67 en su propia fila
@@ -178,12 +194,8 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, ctx: Contexto
 			const b = el('button', 'ruleta-numero', String(n));
 			b.type = 'button';
 			b.dataset.color = colorDe(n);
-			b.addEventListener('click', () => {
-				if (girando) return;
-				numero = n;
-				numerosEl.querySelectorAll('.ruleta-numero').forEach((x) => x.classList.toggle('sel', x === b));
-				actualizar();
-			});
+			b.addEventListener('click', () => poner(`numero-${n}`, 'numero', n));
+			casillas.set(`numero-${n}`, b);
 			numerosEl.append(b);
 		}
 
@@ -197,22 +209,25 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, ctx: Contexto
 		}
 
 		girar.addEventListener('click', async () => {
-			const apostado = fichas.valor();
-			if (!apuesta || girando || apostado === 0) return;
+			const apuestas = [...puestas.values()];
+			const apostado = total();
+			if (girando || apostado === 0 || apostado > banca) return;
 			girando = true;
-			girar.disabled = true;
+			actualizar();
 			salir.disabled = true;
 			fichas.bloquear(true);
 			resultado.className = 'ruleta-resultado';
 			resultado.textContent = 'Girando…';
 			crupier.decir('¡No va más!');
+			// Los botones quedan debajo de la rueda: se sube para verla girar
+			rueda.scrollIntoView({ block: 'center', behavior: 'smooth' });
 
 			// El servidor gira y apunta el resultado ANTES de la animación: cerrar la ventana no evita perder
 			let ganador: number;
 			let acierta: boolean;
 			let ganancia: number;
 			try {
-				const giro = await girarRuleta(apuesta.id, apostado, apuesta.id === 'numero' ? numero : null);
+				const giro = await girarRuleta(apuestas);
 				({ casilla: ganador, gana: acierta, neto: ganancia, puntos: banca } = giro);
 			} catch (e) {
 				girando = false;
@@ -239,6 +254,7 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, ctx: Contexto
 			if (terminada) return;
 
 			const color = colorDe(ganador);
+			const acertadas = apuestas.filter((a) => ganaRuleta(a, ganador)).map(nombre).join(', ');
 			let texto = `Salió el ${ganador} ${color}. `;
 			let clase = 'mal';
 			if (ganador === BANCA && acierta) {
@@ -249,9 +265,10 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, ctx: Contexto
 				texto = `¡Salió el 67! La banca se queda tus ${apostado}`;
 				crupier.decir('¡Six seven, six seven!');
 			} else if (acierta) {
-				texto += `¡Aciertas! ${conSigno(ganancia)}`;
-				clase = 'bien';
-				crupier.decir('¡Enhorabuena! Eso se cobra.');
+				// Con varias apuestas se puede acertar alguna y aun así perder en total
+				texto += `Aciertas ${acertadas}. Total: ${conSigno(ganancia)}`;
+				clase = ganancia > 0 ? 'bien' : ganancia < 0 ? 'mal' : '';
+				crupier.decir(ganancia > 0 ? '¡Enhorabuena! Eso se cobra.' : 'Algo has pillado, pero no te llega.');
 			} else {
 				texto += `Pierdes ${apostado}`;
 				crupier.decir('Suerte para la próxima.');
@@ -263,18 +280,19 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, ctx: Contexto
 			marcador.poner(banca, inicial.prueba);
 			fichas.bloquear(false);
 			fichas.refrescar(banca);
-			girar.textContent = 'Girar otra vez';
+			// Las apuestas se quedan puestas para repetir, salvo las de la mesa VIP si se ha salido de ella
+			const maxima = esVip(banca) ? CONFIG.apuestaMaximaVip : CONFIG.apuestaMaximaCasino;
+			puestas.forEach((a, clave) => a.cantidad > maxima && puestas.delete(clave));
 			actualizar();
 			// Se deja a la vista lo que acaba de pasar hasta que cambie la apuesta
-			if (fichas.valor() > 0) {
-				resultado.className = `ruleta-resultado ${clase}`;
-				resultado.textContent = texto;
-			}
+			resultado.className = `ruleta-resultado ${clase}`;
+			resultado.textContent = texto;
 		});
 
 		salir.addEventListener('click', terminar);
 
-		escena.append(crupier.el, crearMesa(marcador.el, rueda, resultado, fichas.el, apuestasEl, numerosEl, girar, salir));
+		escena.append(crupier.el, crearMesa(marcador.el, rueda, resultado, fichas.el, apuestasEl, numerosTitulo, numerosEl, quitar, acciones));
+		acciones.append(girar, salir);
 		area.replaceChildren(escena);
 		actualizar();
 		senal.addEventListener('abort', terminar, { once: true });

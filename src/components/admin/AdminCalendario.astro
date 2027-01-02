@@ -1,6 +1,6 @@
 ---
-// "Calendario" del admin: qué se va a lanzar en la web cada día. Cuelga de Inicio, como «Ideas». Solo es para
-// planificar: no publica nada. La lógica, en calendario.ts.
+// "Calendario" del admin: qué se va a lanzar en la web cada día. Cuelga de Inicio, como «Ideas». Lo que se apunta a mano es
+// solo para planificar; lo de «Listo para lanzar» se abre solo a los invitados el día que se le pone. La lógica, en calendario.ts.
 const campo =
 	'mt-1 block w-full min-w-0 rounded border-2 border-granate/25 bg-white px-3 py-2.5 text-tinta placeholder:text-tinta-suave/50 focus:border-granate focus:outline-none';
 const flecha = 'grid size-11 place-items-center rounded-full text-2xl font-black text-granate active:bg-amarillo-claro';
@@ -10,7 +10,7 @@ const flecha = 'grid size-11 place-items-center rounded-full text-2xl font-black
 	<button type="button" data-ir="inicio" class="py-1 text-sm font-bold text-granate">‹ Inicio</button>
 	<div>
 		<h3 class="text-lg text-granate">Calendario</h3>
-		<p class="mt-1 text-sm text-tinta-suave">Qué lanzamos cada día. Solo lo veis los organizadores, y apuntarlo aquí no publica nada.</p>
+		<p class="mt-1 text-sm text-tinta-suave">Qué lanzamos cada día. Solo lo veis los organizadores.</p>
 	</div>
 
 	<div class="rounded-xl bg-white p-3 shadow-chapa">
@@ -25,6 +25,7 @@ const flecha = 'grid size-11 place-items-center rounded-full text-2xl font-black
 		<div data-cal-dias class="mt-1 grid grid-cols-7 gap-1"></div>
 		<p class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold text-tinta-suave">
 			<span><i class="cal-punto cal-pendiente"></i> Pendiente</span>
+			<span><i class="cal-punto cal-solo"></i> Se abre solo</span>
 			<span><i class="cal-punto cal-lanzado"></i> Lanzado</span>
 			<span><i class="cal-punto cal-fecha"></i> Fecha de la fiesta</span>
 		</p>
@@ -34,8 +35,9 @@ const flecha = 'grid size-11 place-items-center rounded-full text-2xl font-black
 	<div class="space-y-2">
 		<h4 data-cal-dia class="font-black text-granate first-letter:uppercase" aria-live="polite"></h4>
 		<ul data-cal-lista class="space-y-2"></ul>
-		<button type="button" data-cal-nuevo class="w-full rounded-lg bg-granate py-3 font-black text-amarillo shadow-chapa active:translate-y-0.5">+ Añadir a este día</button>
+		<button type="button" data-cal-nuevo class="w-full rounded-lg bg-granate py-3 font-black text-amarillo shadow-chapa active:translate-y-0.5">+ Apuntar algo este día</button>
 		<form data-cal-form hidden class="space-y-3 rounded-xl bg-white p-4 shadow-chapa">
+			<p class="text-sm text-tinta-suave">Es solo una nota para nosotros: no publica nada.</p>
 			<label class="block text-sm font-bold">
 				Qué se lanza
 				<input name="titulo" required maxlength="80" autocomplete="off" placeholder="Minijuego nuevo, carta especial…" class={campo} />
@@ -53,6 +55,12 @@ const flecha = 'grid size-11 place-items-center rounded-full text-2xl font-black
 				<button type="button" data-cal-cancelar class="rounded-lg border-2 border-granate/20 px-4 font-bold text-granate active:bg-amarillo-claro">Cancelar</button>
 			</div>
 		</form>
+	</div>
+
+	<div data-cal-caja-listos hidden class="space-y-2">
+		<h4 class="font-black text-granate">Listo para lanzar</h4>
+		<p class="text-sm text-tinta-suave">Ya está hecho y solo lo vemos nosotros. Ponle día y hora, y se abre solo a los invitados.</p>
+		<ul data-cal-listos class="space-y-2"></ul>
 	</div>
 
 	<div data-cal-caja-atrasados hidden class="space-y-2">
@@ -75,6 +83,9 @@ const flecha = 'grid size-11 place-items-center rounded-full text-2xl font-black
 	}
 	:global(.cal-pendiente) {
 		background: #f0a800;
+	}
+	:global(.cal-solo) {
+		background: #7c3aed;
 	}
 	:global(.cal-lanzado) {
 		background: #15803d;

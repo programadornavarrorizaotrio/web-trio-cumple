@@ -143,7 +143,7 @@ export interface Minijuego {
 export const MINIJUEGOS: Minijuego[] = [
 	{ id: 'memory-cromos', titulo: 'Memory de cromos', descripcion: 'Encuentra las parejas de caras.', maxPuntos: 30, recurso: 'Papel', numeros: [8], disponible: true },
 	{ id: 'golpea-rana', titulo: 'Golpea la rana', descripcion: 'La rana asoma por los agujeros: tócala antes de que se esconda.', maxPuntos: 30, recurso: 'Filtros', numeros: [6], disponible: true },
-	{ id: 'ruleta-casino', titulo: 'Ruleta de casino', descripcion: 'Apuesta LP a un color, un par o un número y gira. Si sale el 67, la banca se lo queda todo.', maxPuntos: 0, recurso: 'Casino', numeros: [], libre: true, disponible: true },
+	{ id: 'ruleta-casino', titulo: 'Ruleta de casino', descripcion: 'Apuesta LP a colores, pares o números, a varias cosas a la vez si quieres, y gira. Si sale el 67, la banca se lo queda todo.', maxPuntos: 0, recurso: 'Casino', numeros: [], libre: true, disponible: true },
 	{ id: 'blackjack', titulo: 'Blackjack', descripcion: 'Apuesta LP y acércate a 21 sin pasarte, más que la banca.', maxPuntos: 0, recurso: 'Casino', numeros: [], libre: true, disponible: true },
 	{ id: 'tragaperras', titulo: 'Tragaperras', descripcion: 'Tres rodillos: si salen tres iguales, premio. El gordo es el triple 67.', maxPuntos: 0, recurso: 'Casino', numeros: [], libre: true, disponible: true },
 	{ id: 'adivina-cromo', titulo: 'Adivina el cromo', descripcion: 'Una foto muy difuminada que se va aclarando: acierta quién es.', maxPuntos: 30, recurso: 'Tabaco', numeros: [9, 12], disponible: true },
@@ -546,20 +546,28 @@ export async function bancaCasino(): Promise<{ puntos: number; prueba: boolean }
 
 export type ApuestaRuleta = 'rojo' | 'negro' | 'par' | 'impar' | 'd1' | 'd2' | 'd3' | 'numero';
 
+/** Una de las apuestas de un giro. `numero`, solo en las de tipo 'numero' */
+export interface ApuestaHecha {
+	apuesta: ApuestaRuleta;
+	numero: number | null;
+	cantidad: number;
+}
+
 export interface GiroRuleta {
 	casilla: number;
+	/** Ha acertado alguna apuesta (aunque entre todas haya perdido) */
 	gana: boolean;
-	/** Lo ganado (positivo) o perdido (negativo) en este giro */
+	/** Lo ganado (positivo) o perdido (negativo) en este giro, entre todas las apuestas */
 	neto: number;
 	/** Puntos tras el giro */
 	puntos: number;
 }
 
 const ROJOS_RULETA = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
-const PAGO_RULETA: Record<ApuestaRuleta, number> = { rojo: 1, negro: 1, par: 1, impar: 1, d1: 2, d2: 2, d3: 2, numero: 35 };
+export const PAGO_RULETA: Record<ApuestaRuleta, number> = { rojo: 1, negro: 1, par: 1, impar: 1, d1: 2, d2: 2, d3: 2, numero: 35 };
 
 /** ¿Gana la apuesta si sale `n`? El 67 es la casilla de la banca (el 0 de la ruleta europea). */
-function ganaRuleta(apuesta: ApuestaRuleta, n: number, numero: number | null): boolean {
+export function ganaRuleta({ apuesta, numero }: ApuestaHecha, n: number): boolean {
 	const banca = n === 67;
 	switch (apuesta) {
 		case 'rojo':
@@ -582,18 +590,22 @@ function ganaRuleta(apuesta: ApuestaRuleta, n: number, numero: number | null): b
 }
 
 /**
- * RPC `girar_ruleta(clave, apuesta, cantidad, numero)`: gira el SERVIDOR y apunta lo ganado o perdido.
- * Falla con 'sin-equipo', 'apuesta-invalida', 'sin-puntos' y 'liga-cerrada'.
+ * RPC `girar_ruleta_combinada(clave, apuestas)`: gira el SERVIDOR una vez para todas las apuestas y apunta el total.
+ * El máximo es por apuesta. Falla con 'sin-equipo', 'apuesta-invalida', 'sin-puntos' y 'liga-cerrada'.
  */
-export async function girarRuleta(apuesta: ApuestaRuleta, cantidad: number, numero: number | null): Promise<GiroRuleta> {
-	if (casinoEnBD()) return rpcConClave<GiroRuleta>('girar_ruleta', { apuesta, cantidad, numero });
-	validarLocal(cantidad);
-	if (apuesta === 'numero' && (numero === null || !((numero >= 1 && numero <= 36) || numero === 67))) throw new Error('apuesta-invalida');
-	if (apuesta === 'numero' && cantidad > CONFIG.apuestaMaximaNumero) throw new Error('apuesta-invalida');
+export async function girarRuleta(apuestas: ApuestaHecha[]): Promise<GiroRuleta> {
+	if (casinoEnBD()) return rpcConClave<GiroRuleta>('girar_ruleta_combinada', { apuestas });
+	if (!apuestas.length) throw new Error('apuesta-invalida');
+	for (const { apuesta, numero, cantidad } of apuestas) {
+		validarLocal(cantidad);
+		if (apuesta !== 'numero') continue;
+		if (numero === null || !((numero >= 1 && numero <= 36) || numero === 67) || cantidad > CONFIG.apuestaMaximaNumero) throw new Error('apuesta-invalida');
+	}
+	if (apuestas.reduce((suma, a) => suma + a.cantidad, 0) > puntosLocales()) throw new Error('sin-puntos');
 	const azar = crypto.getRandomValues(new Uint32Array(1))[0] % 37;
 	const casilla = azar === 0 ? 67 : azar;
-	const gana = ganaRuleta(apuesta, casilla, numero);
-	const neto = gana ? cantidad * PAGO_RULETA[apuesta] : -cantidad;
+	const gana = apuestas.some((a) => ganaRuleta(a, casilla));
+	const neto = apuestas.reduce((suma, a) => suma + (ganaRuleta(a, casilla) ? a.cantidad * PAGO_RULETA[a.apuesta] : -a.cantidad), 0);
 	return { casilla, gana, neto, puntos: moverLocal(neto) };
 }
 
@@ -654,7 +666,8 @@ export async function girarTragaperras(cantidad: number): Promise<TiradaTragaper
 
 // ── Blackjack ──
 // Baraja infinita (cada carta al azar). Gana quien se acerque más a 21 sin pasarse; el blackjack paga 3 a 2,
-// el empate devuelve la apuesta y la banca roba hasta 17. Mientras se juega, de la banca solo se ve la primera carta.
+// el empate devuelve la apuesta y la banca roba hasta 17. Con dos cartas del mismo número se puede separar una vez: dos
+// manos con la misma apuesta cada una, sin doblar, donde el 21 paga 1 a 1; los ases separados reciben una sola carta. Mientras se juega, de la banca solo se ve la primera carta.
 
 export interface Carta {
 	rango: string;
@@ -663,20 +676,25 @@ export interface Carta {
 
 export interface ManoBlackjack {
 	id: string;
-	/** Lo que hay en juego (el doble si dobló) */
+	/** Lo que hay en juego (el doble si dobló o separó: la mitad en cada mano) */
 	apuesta: number;
 	jugador: Carta[];
+	/** La segunda mano, si ha separado */
+	jugador2?: Carta[] | null;
+	/** La mano que se está jugando */
+	activa?: 1 | 2;
 	/** En juego, solo la primera carta; terminada, todas */
 	banca: Carta[];
 	estado: 'en-juego' | 'terminada';
 	/** Lo ganado o perdido, cuando ha terminado */
 	neto: number | null;
 	puedeDoblar: boolean;
+	puedeSeparar?: boolean;
 	/** Puntos tras la jugada (lo apostado se descuenta al repartir) */
 	puntos: number;
 }
 
-export type AccionBlackjack = 'pedir' | 'plantarse' | 'doblar';
+export type AccionBlackjack = 'pedir' | 'plantarse' | 'doblar' | 'separar';
 
 export function valorMano(mano: Carta[]): number {
 	let total = 0;
@@ -703,6 +721,8 @@ interface ManoLocal {
 	id: string;
 	apuesta: number;
 	jugador: Carta[];
+	jugador2: Carta[] | null;
+	activa: 1 | 2;
 	banca: Carta[];
 	estado: 'en-juego' | 'terminada';
 	neto: number | null;
@@ -716,21 +736,56 @@ const cartaAlAzar = (): Carta => ({
 	palo: ['♠', '♥', '♦', '♣'][azarCarta(4)],
 });
 
+const sePuedeSeparar = (m: ManoLocal) => !m.doblada && !m.jugador2 && m.jugador.length === 2 && m.jugador[0].rango === m.jugador[1].rango;
+
 function verManoLocal(m: ManoLocal, puntos: number): ManoBlackjack {
 	return {
 		id: m.id,
 		apuesta: m.apuesta,
 		jugador: [...m.jugador],
+		jugador2: m.jugador2 && [...m.jugador2],
+		activa: m.activa,
 		banca: m.estado === 'terminada' ? [...m.banca] : m.banca.slice(0, 1),
 		estado: m.estado,
 		neto: m.neto,
-		puedeDoblar: m.estado === 'en-juego' && !m.doblada && m.jugador.length === 2,
+		puedeDoblar: m.estado === 'en-juego' && !m.doblada && !m.jugador2 && m.jugador.length === 2,
+		puedeSeparar: m.estado === 'en-juego' && sePuedeSeparar(m),
 		puntos,
 	};
 }
 
+/** Una mano contra la de la banca, sin contar blackjacks: 1 gana, 0 empata, -1 pierde */
+export function compararManos(mano: Carta[], banca: Carta[]): 1 | 0 | -1 {
+	const mia = valorMano(mano);
+	const suya = valorMano(banca);
+	if (mia > 21) return -1;
+	if (suya > 21 || mia > suya) return 1;
+	return mia < suya ? -1 : 0;
+}
+
+/** Las dos manos de una separada contra la misma banca, que solo roba si queda alguna viva */
+function resolverSeparadaLocal(m: ManoLocal, segunda: Carta[]): number {
+	const manos = [m.jugador, segunda];
+	if (manos.some((x) => valorMano(x) <= 21)) while (valorMano(m.banca) < 17) m.banca.push(cartaAlAzar());
+	const neto = manos.reduce((suma, x) => suma + compararManos(x, m.banca) * (m.apuesta / 2), 0);
+	m.estado = 'terminada';
+	m.neto = neto;
+	manoLocal = null;
+	return moverLocal(m.apuesta + neto);
+}
+
+/** Igual que `privado.avanzar_separada`: pasa a la segunda mano o, si ya no queda nada que jugar, resuelve */
+function avanzarSeparadaLocal(m: ManoLocal): number {
+	if (m.activa === 1) {
+		m.activa = 2;
+		if (valorMano(m.jugador2!) < 21) return puntosLocales();
+	}
+	return resolverLocal(m, false);
+}
+
 /** Igual que `privado.resolver_mano`: la banca roba hasta 17 y se devuelve lo apostado más la ganancia */
 function resolverLocal(m: ManoLocal, pasado: boolean): number {
+	if (m.jugador2) return resolverSeparadaLocal(m, m.jugador2);
 	if (!pasado && !esBlackjack(m.jugador)) while (valorMano(m.banca) < 17) m.banca.push(cartaAlAzar());
 	const mia = valorMano(m.jugador);
 	const suya = valorMano(m.banca);
@@ -760,6 +815,8 @@ export async function repartirBlackjack(cantidad: number): Promise<ManoBlackjack
 		id: String(Date.now()),
 		apuesta: cantidad,
 		jugador: [cartaAlAzar(), cartaAlAzar()],
+		jugador2: null,
+		activa: 1,
 		banca: [cartaAlAzar(), cartaAlAzar()],
 		estado: 'en-juego',
 		neto: null,
@@ -777,20 +834,31 @@ export async function manoBlackjackAbierta(): Promise<ManoBlackjack | null> {
 	return manoLocal ? verManoLocal(manoLocal, puntosLocales()) : null;
 }
 
-/** RPC `blackjack_jugar(clave, accion)`. Falla con 'sin-mano', 'accion-invalida' y 'sin-puntos' (al doblar). */
+/** RPC `blackjack_jugar(clave, accion)`. Falla con 'sin-mano', 'accion-invalida' y 'sin-puntos' (al doblar o separar). */
 export async function jugarBlackjack(accion: AccionBlackjack): Promise<ManoBlackjack> {
 	if (casinoEnBD()) return rpcConClave<ManoBlackjack>('blackjack_jugar', { accion });
 	const m = manoLocal;
 	if (!m) throw new Error('sin-mano');
 	let puntos = puntosLocales();
 	if (accion === 'pedir') {
-		m.jugador.push(cartaAlAzar());
-		const total = valorMano(m.jugador);
-		if (total >= 21) puntos = resolverLocal(m, total > 21);
+		const mano = m.jugador2 && m.activa === 2 ? m.jugador2 : m.jugador;
+		mano.push(cartaAlAzar());
+		const total = valorMano(mano);
+		if (total >= 21) puntos = m.jugador2 ? avanzarSeparadaLocal(m) : resolverLocal(m, total > 21);
 	} else if (accion === 'plantarse') {
-		puntos = resolverLocal(m, false);
+		puntos = m.jugador2 ? avanzarSeparadaLocal(m) : resolverLocal(m, false);
+	} else if (accion === 'separar') {
+		if (!sePuedeSeparar(m)) throw new Error('accion-invalida');
+		if (m.apuesta > puntos) throw new Error('sin-puntos');
+		puntos = moverLocal(-m.apuesta);
+		m.apuesta *= 2;
+		const [una, otra] = m.jugador;
+		m.jugador = [una, cartaAlAzar()];
+		m.jugador2 = [otra, cartaAlAzar()];
+		if (una.rango === 'A') puntos = resolverLocal(m, false);
+		else if (valorMano(m.jugador) === 21) puntos = avanzarSeparadaLocal(m);
 	} else if (accion === 'doblar') {
-		if (m.doblada || m.jugador.length !== 2) throw new Error('accion-invalida');
+		if (m.doblada || m.jugador2 || m.jugador.length !== 2) throw new Error('accion-invalida');
 		if (m.apuesta > puntos) throw new Error('sin-puntos');
 		moverLocal(-m.apuesta);
 		m.apuesta *= 2;

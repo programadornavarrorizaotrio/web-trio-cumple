@@ -1,5 +1,5 @@
 // La ropa de Enrique y los reversos de la carta: MIENTRAS NO SE ABRAN SOLO LOS VEN LOS ADMINS. Lo decide la base de datos
-// (RPC `personalizar`, ajuste `personalizar_abierto`): a los demás les contesta {ve: false} y aquí sale null, igual que si
+// (RPC `personalizar`, ajustes `personalizar_abierto` y, para los reversos, `reversos_abiertos`): a los demás les contesta {ve: false} y aquí sale null, igual que si
 // falla. Sin su permiso no se baja nada: ni los nombres, ni los dibujos, ni el código que los pinta (todo va con `import()`
 // y en /personalizar/ropa.json). Al abrirlo en la base, cada uno ve lo suyo y lo que le falta sin publicar la web otra vez.
 import { hayBD, rpcConClave, usaBD } from '../../lib/rpc';
@@ -15,6 +15,8 @@ export interface Cosa {
 	tipo: 'enrique' | 'reverso';
 	id: string;
 	tengo: boolean;
+	/** Es suya y aún no se le ha enseñado (desbloqueo.ts). Sin la migración …_desbloqueos.sql, no viene */
+	nuevo?: boolean;
 	/** Ya se puede conseguir */
 	toca: boolean;
 	lleva: number;
@@ -23,8 +25,10 @@ export interface Cosa {
 export interface Personalizar {
 	ve: true;
 	admin: boolean;
-	/** Lo ve todo el mundo, y no solo los admins */
+	/** La ropa de Enrique la ve todo el mundo, y no solo los admins */
 	abierto: boolean;
+	/** Y los reversos también. Se abren aparte: mientras, a los invitados les sigue saliendo «???» */
+	reversos?: boolean;
 	/** El traje de cada invitado (por id); los que llevan el de siempre no están */
 	trajes: Record<string, string>;
 	cosas: Cosa[];
@@ -56,6 +60,8 @@ export const ropa = () =>
 		if (!r.ok) throw new Error(`http-${r.status}`);
 		return r.json() as Promise<Ropa>;
 	}));
+
+export const veReversos = (p: Personalizar | null) => Boolean(p && (p.admin || p.reversos));
 
 export const loTiene = (p: Personalizar, tipo: Cosa['tipo'], id: string) => p.admin || Boolean(p.cosas.find((c) => c.tipo === tipo && c.id === id)?.tengo);
 

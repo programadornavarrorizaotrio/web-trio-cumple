@@ -33,6 +33,8 @@ function cerrada(c: CosaAdmin) {
 export function montarPersonalizables(raiz: HTMLElement) {
 	const cajas = [...raiz.querySelectorAll<HTMLElement>('[data-personalizables]')];
 	let datos: PersonalizablesAdmin = { abierto: false, gente: [], cosas: [] };
+	// Las skins y los reversos se abren por separado
+	const abierta = (tipo: CosaAdmin['tipo']) => (tipo === 'reverso' ? !!datos.reversos : datos.abierto);
 	/** Las imágenes, por tipo e id. Las que aún no están dibujadas no salen */
 	const imagenes = new Map<string, string>();
 	/** Las filas abiertas, para que sigan así al repintar */
@@ -71,7 +73,7 @@ export function montarPersonalizables(raiz: HTMLElement) {
 		};
 		if (suyas.length) {
 			const bloque = el('div');
-			bloque.append(el('h5', 'text-xs font-black text-tinta-suave', datos.abierto ? `La tienen (${suyas.length})` : `La tendrían (${suyas.length})`));
+			bloque.append(el('h5', 'text-xs font-black text-tinta-suave', abierta(c.tipo) ? `La tienen (${suyas.length})` : `La tendrían (${suyas.length})`));
 			const chips = el('ul', 'mt-1 flex flex-wrap gap-1');
 			for (const q of suyas) {
 				const li = el('li');
@@ -123,7 +125,8 @@ export function montarPersonalizables(raiz: HTMLElement) {
 		const $ = <T extends HTMLElement = HTMLElement>(s: string) => caja.querySelector<T>(s)!;
 		const cosas = deTipo(caja.dataset.personalizables!);
 		const selector = $<HTMLSelectElement>('[data-persona]');
-		const que = caja.dataset.personalizables === 'enrique' ? 'skins' : 'reversos';
+		const tipo = caja.dataset.personalizables as CosaAdmin['tipo'];
+		const que = tipo === 'enrique' ? 'skins' : 'reversos';
 		const deLaPersona = (id: string) => cosas.filter((c) => c.quienes.some((q) => q.invitado === id && q.cumple)).length;
 		if (!cosas.length) {
 			$('[data-cabecera]').textContent = 'Falta cargarlas en la base de datos';
@@ -133,8 +136,8 @@ export function montarPersonalizables(raiz: HTMLElement) {
 		}
 		$('label').hidden = false;
 		const dadas = cosas.reduce((n, c) => n + c.quienes.filter((q) => q.cumple).length, 0);
-		$('[data-cabecera]').textContent = `${cosas.length} ${que} · ${datos.abierto ? `${dadas} conseguidas` : `aún no las tiene nadie · ya habría ${dadas} ganadas`}`;
-		$('[data-pz-aviso]').textContent = datos.abierto
+		$('[data-cabecera]').textContent = `${cosas.length} ${que} · ${abierta(tipo) ? `${dadas} conseguidas` : `aún no las tiene nadie · ya habría ${dadas} ganadas`}`;
+		$('[data-pz-aviso]').textContent = abierta(tipo)
 			? 'Sin contar a los admins, que lo tienen todo. Toca una para ver quién la tiene y cuánto le falta a los demás.'
 			: 'Los invitados siguen viendo «???». En gris, quién la tendría ya si se abrieran hoy. Sin contar a los admins. Toca una para ver quién la tendría y cuánto le falta a los demás.';
 
@@ -153,7 +156,7 @@ export function montarPersonalizables(raiz: HTMLElement) {
 		resumen.hidden = !persona;
 		if (persona) {
 			const n = deLaPersona(persona);
-			resumen.textContent = `${datos.abierto ? 'Tiene' : 'Tendría'} ${n} de ${cosas.length}. Le quedan ${cosas.length - n} por desbloquear.`;
+			resumen.textContent = `${abierta(tipo) ? 'Tiene' : 'Tendría'} ${n} de ${cosas.length}. Le quedan ${cosas.length - n} por desbloquear.`;
 			$('[data-lista]').replaceChildren(...cosas.map((c) => ({ c, q: c.quienes.find((q) => q.invitado === persona) })).sort((a, b) => Number(b.q?.cumple ?? false) - Number(a.q?.cumple ?? false) || Number(!!cerrada(a.c)) - Number(!!cerrada(b.c)) || parte(b.c, b.q) - parte(a.c, a.q)).map(({ c, q }) => {
 				const li = el('li', 'flex items-center gap-3 py-2');
 				const textos = el('div', 'min-w-0 flex-1');
@@ -176,10 +179,10 @@ export function montarPersonalizables(raiz: HTMLElement) {
 				const fila = el('details', 'ad-fila');
 				const resumenFila = el('summary', 'flex cursor-pointer list-none items-center gap-3 py-2');
 				const textos = el('span', 'min-w-0 flex-1');
-				textos.append(el('span', 'block text-sm font-bold', c.nombre), el('span', 'block text-xs text-tinta-suave', n ? `${datos.abierto ? (n === 1 ? 'La tiene' : 'La tienen') : n === 1 ? 'La tendría' : 'La tendrían'} ${personas(n)}` : (cerrada(c) ?? 'Nadie todavía')));
+				textos.append(el('span', 'block text-sm font-bold', c.nombre), el('span', 'block text-xs text-tinta-suave', n ? `${abierta(tipo) ? (n === 1 ? 'La tiene' : 'La tienen') : n === 1 ? 'La tendría' : 'La tendrían'} ${personas(n)}` : (cerrada(c) ?? 'Nadie todavía')));
 				const flecha = el('span', 'ad-flecha text-tinta-suave', '›');
 				flecha.setAttribute('aria-hidden', 'true');
-				resumenFila.append(muestra(c, !datos.abierto || !n), textos, flecha);
+				resumenFila.append(muestra(c, !abierta(tipo) || !n), textos, flecha);
 				fila.append(resumenFila);
 				const abrir = () => fila.childElementCount === 1 && fila.append(detalle(c, ver));
 				if (abiertas.has(clave)) {

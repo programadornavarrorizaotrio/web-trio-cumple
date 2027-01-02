@@ -1088,11 +1088,14 @@ const { src: crupierSrc } = await getImage({ src: crupier, width: 480, format: '
 	}
 	.ruleta-apuestas {
 		display: grid;
-		grid-template-columns: repeat(4, 1fr);
-		gap: 0.4rem;
+		grid-template-columns: repeat(12, 1fr);
+		gap: 0.6rem 0.4rem;
 		width: 100%;
 	}
+	/* Arriba color y par/impar; debajo, las tres docenas */
 	.ruleta-apuesta {
+		grid-column: span 3;
+		position: relative;
 		min-height: 3rem;
 		padding: 0.25rem;
 		border: 3px solid var(--color-amarillo);
@@ -1103,6 +1106,9 @@ const { src: crupierSrc } = await getImage({ src: crupier, width: 480, format: '
 		font-weight: 900;
 		line-height: 1.1;
 		cursor: pointer;
+	}
+	.ruleta-apuesta:nth-child(n + 5) {
+		grid-column: span 4;
 	}
 	.ruleta-apuesta small {
 		display: block;
@@ -1116,17 +1122,50 @@ const { src: crupierSrc } = await getImage({ src: crupier, width: 480, format: '
 		background: #1d1d1f;
 	}
 	.ruleta-apuesta.sel {
+		box-shadow: 0 0 0 2px var(--color-crema);
+	}
+	/* La ficha puesta encima de la apuesta */
+	.ruleta-ficha {
+		position: absolute;
+		right: -0.3rem;
+		bottom: -0.5rem;
+		display: grid;
+		place-items: center;
+		min-width: 1.6rem;
+		height: 1.6rem;
+		padding-inline: 0.2rem;
+		border: 2px dashed var(--color-granate-oscuro);
+		border-radius: 999px;
 		background: var(--color-amarillo);
 		color: var(--color-granate-oscuro);
+		font-size: 0.7rem;
+	}
+	.ruleta-ficha:empty {
+		display: none;
+	}
+	.ruleta-nota {
+		font-size: 0.75rem;
+		font-weight: 700;
+	}
+	.ruleta-quitar {
+		min-height: 2.75rem;
+		padding-inline: 1rem;
+		border: 0;
+		background: none;
+		color: var(--color-crema);
+		font-size: 0.8rem;
+		font-weight: 700;
+		text-decoration: underline;
+		cursor: pointer;
+	}
+	.ruleta-quitar:disabled {
+		opacity: 0.4;
 	}
 	.ruleta-numeros {
 		display: grid;
 		grid-template-columns: repeat(12, 1fr);
 		gap: 0.2rem;
 		width: 100%;
-	}
-	.ruleta-numeros[hidden] {
-		display: none;
 	}
 	.ruleta-numero {
 		height: 2.7rem;
@@ -1151,8 +1190,9 @@ const { src: crupierSrc } = await getImage({ src: crupier, width: 480, format: '
 		background: #1d1d1f;
 	}
 	.ruleta-numero.sel {
-		border-color: var(--color-amarillo);
-		box-shadow: 0 0 0 2px var(--color-amarillo);
+		border-color: var(--color-granate-oscuro);
+		background: var(--color-amarillo);
+		color: var(--color-granate-oscuro);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.ruleta-rueda canvas {
@@ -1372,27 +1412,130 @@ const { src: crupierSrc } = await getImage({ src: crupier, width: 480, format: '
 		text-transform: uppercase;
 		opacity: 0.8;
 	}
-	.bj-mano {
+	/* El crupier más bajo que en la ruleta: así caben las cartas y los botones en un móvil pequeño */
+	.bj-escena .casino-crupier {
+		height: 6.2rem;
+	}
+	.bj-escena .casino-crupier-img {
+		top: 0.3rem;
+		height: 10rem;
+	}
+	.bj-escena .casino-borde {
+		height: 0.7rem;
+	}
+	.bj-escena .casino-mesa {
+		gap: 0.35rem;
+		padding-top: 0.5rem;
+		padding-bottom: 0;
+	}
+	.bj-escena .casino-banca {
+		padding-block: 0.15rem;
+	}
+	/* Altos fijos en toda la mesa: nada se mueve de sitio en mitad de la partida */
+	.bj-escena .ruleta-resultado {
+		display: grid;
+		place-items: center;
+		height: 2.5rem;
+		font-size: 0.85rem;
+		line-height: 1.25rem;
+	}
+	.bj-escena .bj-etiqueta {
+		height: 1.6rem;
+		line-height: 1.6rem;
+	}
+	.bj-zona {
+		position: sticky;
+		bottom: 0;
+		z-index: 1;
 		display: flex;
-		flex-wrap: wrap;
+		flex-direction: column;
+		justify-content: flex-end;
+		gap: 0.5rem;
+		width: 100%;
+		height: 6.9rem;
+		padding-bottom: 0.55rem;
+		background: #1f5530;
+	}
+	/* Jugando, «Pedir carta» se queda en su sitio aunque desaparezcan los botones de doblar y separar */
+	.bj-zona:has(.casino-fichas[hidden]) {
+		justify-content: flex-start;
+	}
+	.bj-zona .casino-acciones {
+		position: static;
+		padding-block: 0;
+	}
+	.bj-zona .tirada-boton {
+		height: 2.75rem;
+		padding-block: 0;
+	}
+	.bj-escena .casino-ficha {
+		width: 2.9rem;
+		height: 2.9rem;
+	}
+	.bj-escena .casino-fichas[hidden] {
+		display: none;
+	}
+	/* `--n`: cuántas cartas hay. Van en una sola fila; si no caben sueltas, se montan lo justo para no salirse */
+	.bj-mano {
+		--carta: 3.3rem;
+		--hueco: 0.4rem;
+		display: flex;
 		justify-content: center;
-		gap: 0.4rem;
-		min-height: 4.9rem;
-		margin-top: 0.3rem;
+		height: 4.7rem;
+		margin-block: 0.2rem 0.4rem;
+	}
+	.bj-mano .bj-carta {
+		flex: none;
+		width: var(--carta);
+	}
+	.bj-mano .bj-carta + .bj-carta {
+		margin-left: min(var(--hueco), calc((100% - var(--n) * var(--carta)) / (var(--n) - 1)));
+	}
+	/* De las tapadas solo se ve el lado izquierdo: ahí van el número y el palo */
+	.bj-mano.montadas .bj-carta:not(:last-child) {
+		align-items: flex-start;
+		padding-left: 0.2rem;
+	}
+	.bj-mano.montadas .bj-rango {
+		font-size: 1.15rem;
+		letter-spacing: -0.08em;
 	}
 	.bj-total {
-		min-height: 1.5rem;
-		margin-bottom: 0.5rem;
 		font-size: 1.1rem;
-		font-weight: 900;
+		letter-spacing: 0;
 		color: var(--color-amarillo-claro);
+	}
+	/* Separada: las dos manos a la par */
+	.bj-manos.separada {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.5rem;
+	}
+	.bj-jugador {
+		min-width: 0;
+		border: 2px solid transparent;
+		border-radius: 0.6rem;
+	}
+	.bj-jugador[hidden] {
+		display: none;
+	}
+	.separada .bj-jugador.activa {
+		border-color: var(--color-amarillo);
+		background: rgb(0 0 0 / 0.2);
+	}
+	.separada .bj-etiqueta {
+		letter-spacing: 0.1em;
+	}
+	.separada .bj-mano {
+		--carta: 2.6rem;
+		--hueco: 0.25rem;
+		margin-inline: 0.35rem;
 	}
 	.bj-carta {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		width: 3.3rem;
 		height: 4.7rem;
 		border-radius: 0.4rem;
 		background: var(--color-crema);
@@ -1415,11 +1558,25 @@ const { src: crupierSrc } = await getImage({ src: crupier, width: 480, format: '
 		background: repeating-linear-gradient(45deg, #8a2a20 0 6px, #6c1f17 6px 12px);
 		border: 3px solid var(--color-crema);
 	}
-	.bj-acciones {
-		display: flex;
-		flex-direction: column;
+	/* Siempre a la vista: si la mesa no cabe en la pantalla, los botones se quedan pegados abajo */
+	.casino-acciones {
+		position: sticky;
+		bottom: 0;
+		z-index: 1;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
 		gap: 0.6rem;
 		width: 100%;
+		padding-block: 0.5rem 0.9rem;
+		background: #1f5530;
+	}
+	.casino-acciones .tirada-boton {
+		padding: 0.75rem 0.4rem;
+		font-size: 0.85rem;
+		letter-spacing: 0.03em;
+	}
+	.casino-acciones .tirada-boton:last-child:nth-child(odd) {
+		grid-column: 1 / -1;
 	}
 	@keyframes bj-reparto {
 		from {

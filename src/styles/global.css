@@ -323,6 +323,21 @@
 		0 4px 0 0 #0f2461;
 }
 
+/* Entradas: un cine de barrio de noche. Morado oscuro y bombillas. */
+:root[data-tema='cine'] {
+	--color-granate: #2d1c50;
+	--color-granate-oscuro: #120b22;
+	--color-granate-claro: #4a3279;
+	--color-amarillo: #ffc93c;
+	--color-amarillo-claro: #ffe6a3;
+	--color-amarillo-oscuro: #c3203c;
+	--color-crema: #fff8e3;
+	--color-crema-oscuro: #efe2c3;
+	--color-tinta: #1b1230;
+	--color-tinta-suave: #5b4c7c;
+	--color-extra: #c3203c;
+}
+
 /* Tuenti: cabecera plana con degradado suave y borde inferior oscuro */
 :root[data-tema='tuenti'] header[data-barra] {
 	background: linear-gradient(#4a7db4, #3b6ea5);

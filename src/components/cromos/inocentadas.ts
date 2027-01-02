@@ -7,6 +7,7 @@
 import { rpcConClave, usaBD } from '../../lib/rpc';
 import { EXIGIR_REGISTRO, leerSesion } from '../registro/sesion';
 import { esInocentes } from './acabados';
+import { pillarEnViaje, viajando } from './viaje';
 
 export type InocentadaId = 'ex' | 'album' | 'enriquia' | 'contador' | 'chibis' | 'nenufar' | 'tuenti' | 'estanco';
 export const TODAS: InocentadaId[] = ['ex', 'album', 'enriquia', 'contador', 'chibis', 'nenufar', 'tuenti', 'estanco'];
@@ -42,6 +43,7 @@ try {
 }
 /** Hoy hay inocentadas */
 export function activas(): boolean {
+	if (viajando('inocentes')) return true;
 	try {
 		if (sessionStorage.getItem(PROBAR) === '1') return true;
 	} catch {
@@ -53,6 +55,8 @@ export function activas(): boolean {
 // Las que ya ha pillado, en este móvil (la base es la que manda; esto evita repetirlas al volver a entrar)
 const clave = () => `trio-inocentadas:${leerSesion()?.id ?? 'demo'}`;
 function hechas(): InocentadaId[] {
+	const viaje = viajando('inocentes');
+	if (viaje) return (viaje.hechas.inocentes ?? []) as InocentadaId[];
 	try {
 		return JSON.parse(localStorage.getItem(clave()) ?? '[]');
 	} catch {
@@ -74,8 +78,13 @@ export const pendiente = (cual: InocentadaId) => activas() && !hechas().includes
 export async function pillada(cual: InocentadaId) {
 	let lista = [...new Set([...hechas(), cual])];
 	let pegatina = false;
+	const deViaje = viajando('inocentes');
 	try {
-		if (usaBD()) {
+		if (deViaje) {
+			const r = await pillarEnViaje('inocentes', cual);
+			lista = r.hechas as InocentadaId[];
+			pegatina = r.premio;
+		} else if (usaBD()) {
 			const r = await rpcConClave<{ hechas: InocentadaId[]; pegatina: boolean }>('pillar_inocentada', { cual });
 			lista = [...new Set([...r.hechas, cual])];
 			pegatina = r.pegatina;
@@ -83,9 +92,10 @@ export async function pillada(cual: InocentadaId) {
 			pegatina = (await import('./pegatinas')).darDemo('inocente', true);
 		}
 	} catch {
-		// Sin conexión: se queda apuntada en el móvil
+		// Sin conexión: se queda apuntada en el móvil. De viaje no vale: al recargar, vuelve a estar
+		if (deViaje) return;
 	}
-	guardar(lista);
+	if (!deViaje) guardar(lista);
 	if (pegatina) {
 		const { mostrarPegatinaNueva } = await import('./cartaNueva');
 		await mostrarPegatinaNueva('inocente', { enAlbum: location.pathname.startsWith('/participantes') });
@@ -235,9 +245,9 @@ function sorteoDeClodgi() {
 	if (!muro || !molde) return;
 	let pillado = false;
 
-	// El de ejemplo, para las pruebas sin base de datos
+	// El de ejemplo, para las pruebas sin base de datos y para los viajes, por si el de verdad ya no está en el muro
 	let ejemplo: HTMLElement | null = null;
-	if (!usaBD()) {
+	if (!usaBD() || viajando('inocentes')) {
 		ejemplo = molde.content.firstElementChild!.cloneNode(true) as HTMLElement;
 		const cara = Object.assign(document.createElement('span'), { textContent: '🤖', className: 'inoc-clodgi-cara' });
 		ejemplo.querySelector('[data-avatar]')!.replaceChildren(cara);
@@ -281,7 +291,7 @@ function sorteoDeClodgi() {
 	// (solo en Novedades, no en la pestaña del 67)
 	const poner = () => {
 		if (muro.hidden || !muro.firstElementChild || document.querySelector('[data-pestana="seis7"][aria-pressed="true"]')) return;
-		const li = ejemplo ?? [...muro.children].find(esElSorteo);
+		const li = [...muro.children].find((x) => x !== ejemplo && esElSorteo(x)) ?? ejemplo;
 		if (!(li instanceof HTMLElement)) return;
 		preparar(li);
 		if (muro.firstElementChild !== li) muro.prepend(li);

@@ -4,19 +4,10 @@
 // 67 veces con Enrique en Inicio: reto «brindis», en AnoNuevo.astro.)
 // Se cuenta con retos.ts (reto «moscas»); los diálogos, en AnoNuevo.astro. Las moscas se ponen encima de la página,
 // sin tocar los componentes de cada sección.
+import { crearPosador, pagina, type Pagina, type Punto } from './escondidos';
 import { activo, completo, hechas, pendiente, pillar, RETOS } from './retos';
 
 const RETO = 'moscas';
-
-type Pagina = 'inicio' | 'participantes' | 'estanco' | 'canciones' | 'juegos' | 'fotos';
-const PAGINAS: Record<string, Pagina> = {
-	'/': 'inicio',
-	'/participantes': 'participantes',
-	'/estanco': 'estanco',
-	'/canciones': 'canciones',
-	'/juegos': 'juegos',
-	'/fotos': 'fotos',
-};
 
 /**
  * Dónde se posa cada mosca: encima de algo de la página (el elemento `sel`, el `n`-ésimo si hay varios) y en qué
@@ -24,12 +15,8 @@ const PAGINAS: Record<string, Pagina> = {
  * carta más del álbum, en la primera funda libre del final. Repartidas sin orden: no son las mismas en cada sección.
  * Cada una lleva su pista para enriquIA. Las piezas, las mismas que en privado.reto (…_retos_ano_nuevo.sql).
  */
-interface Sitio {
+interface Sitio extends Punto {
 	pieza: string;
-	sel: string;
-	n?: number;
-	x: number;
-	y: number;
 	carta?: true;
 	pista: string;
 }
@@ -59,7 +46,6 @@ const SITIOS: Record<Pagina, Sitio[]> = {
 };
 const TODOS_SITIOS = Object.values(SITIOS).flat();
 
-const pagina = (): Pagina | undefined => PAGINAS[location.pathname.replace(/\/$/, '') || '/'];
 const reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Hoy hay moscas */
@@ -265,7 +251,7 @@ function ponerMoscas(alComer: (lista: string[]) => void) {
 	const pag = pagina();
 	if (!pag) return;
 	const pendientes = SITIOS[pag].filter((s) => pendiente(RETO, s.pieza));
-	const posadas: { b: HTMLElement; s: Sitio }[] = [];
+	const poner = crearPosador();
 
 	const posar = (s: Sitio) => {
 		const b = document.createElement('button');
@@ -275,42 +261,12 @@ function ponerMoscas(alComer: (lista: string[]) => void) {
 		b.innerHTML = '<span data-bicho aria-hidden="true">🪰</span>';
 		b.style.animationDelay = `${-Math.random() * 7}s`;
 		alTocar(b, s.pieza, alComer);
-		document.body.append(b);
-		posadas.push({ b, s });
-		colocar();
+		poner(b, s);
 	};
 	for (const s of pendientes) {
 		if (s.carta) cartaMosca(s, alComer, () => posar(s));
 		else posar(s);
 	}
-
-	// Se colocan sobre su elemento (en coordenadas de la página) y se recolocan si la página cambia de tamaño
-	function colocar() {
-		const main = document.querySelector('main');
-		for (const { b, s } of posadas) {
-			if (!b.isConnected || b.dataset.comida !== undefined) continue;
-			const el = document.querySelectorAll(s.sel)[(s.n ?? 1) - 1] ?? main;
-			const r = el?.getBoundingClientRect();
-			if (!r || !r.width) {
-				b.hidden = true;
-				continue;
-			}
-			b.hidden = false;
-			const x = Math.min(Math.max(r.left + r.width * s.x, 24), innerWidth - 24);
-			b.style.left = `${x + scrollX}px`;
-			b.style.top = `${r.top + r.height * s.y + scrollY}px`;
-		}
-	}
-	if (!pendientes.length) return;
-	const ro = new ResizeObserver(colocar);
-	ro.observe(document.body);
-	addEventListener('resize', colocar);
-	// Lo que se pinta tarde (el álbum, el estanco) aún no está: se mira un rato
-	let veces = 0;
-	const reloj = setInterval(() => {
-		colocar();
-		if (++veces > 20) clearInterval(reloj);
-	}, 1000);
 }
 
 // ── El aviso: cuántas lleva (sin decir dónde quedan) ──
