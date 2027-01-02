@@ -1,7 +1,7 @@
--- Dos minijuegos más (La rana cruza la calle y Tira la caña) y rotación diaria: cada día salen seis
--- juegos de la tirada, con los números repartidos de nuevo, y los demás descansan. Entran primero los que llevan más
--- tiempo sin salir. Cada uno de los seis sigue saliendo 5 de las 36 combinaciones de dos dados y el diablillo (el 7), 6,
--- así que da igual cuántos juegos haya: no se juega más.
+-- Dos minijuegos más (La rana cruza la calle y Tira la caña) y números que cambian cada día. Todos los juegos de la tirada
+-- están todos los días con un número cada uno, repartido de nuevo. Hay diez números (el 7 es el diablillo): si hay más
+-- juegos, los que más salen los comparten dos y, al salir, se sortea entre ellos. Da igual cuántos juegos haya: no se
+-- juega más.
 -- La rana voladora, La rana cruza la calle, Tira la caña y La conga no tienen final: 1 LP por torre, carril, cliente o
 -- comida, cada vez más difícil. Su `max_puntos` no es una meta, sino un tope contra trampas: los puntos los manda el navegador.
 -- Para añadir otro juego: su fila en `minijuegos` (y el juego en la web). Entra en el reparto del día siguiente.
@@ -10,7 +10,7 @@
 
 -- ───────────────────────── Tablas ─────────────────────────
 
--- Los juegos de cada día y los números que les tocan. El reparto se hace una vez, la primera vez que alguien lo mira
+-- El número que toca a cada juego cada día. El reparto se hace una vez, la primera vez que alguien lo mira
 create table public.liga_fichas (
 	dia date not null,
 	minijuego text not null references public.minijuegos (id),
@@ -34,30 +34,33 @@ update public.minijuegos set max_puntos = 100 where id in ('rana-voladora', 'con
 
 -- ───────────────────────── Funciones internas ─────────────────────────
 
--- El reparto de un día. Si aún no está hecho, lo hace
+-- El reparto de un día. Si aún no está hecho, lo hace: un número para cada juego, al azar
 create function privado.fichas_del_dia(cual date) returns setof public.liga_fichas
 language plpgsql volatile
 set search_path = ''
 as $$
+declare
+	-- Del que más sale al que menos. Con más de diez juegos se vuelve a empezar, así que se comparten los que más salen
+	orden constant integer[] := array[6, 8, 5, 9, 4, 10, 3, 11, 2, 12];
+	juegos text[];
+	anterior date;
 begin
 	if not exists (select 1 from public.liga_fichas f where f.dia = cual) then
 		-- Que dos peticiones a la vez no hagan dos repartos
 		perform pg_advisory_xact_lock(hashtext('liga_fichas'));
 		if not exists (select 1 from public.liga_fichas f where f.dia = cual) then
+			select max(f.dia) into anterior from public.liga_fichas f where f.dia < cual;
+			-- Se baraja hasta que ninguno repite el número de la última vez. Sale enseguida; si no, vale el último intento
+			for i in 1..50 loop
+				juegos := array(select m.id from public.minijuegos m where m.disponible and not m.libre order by random());
+				exit when not exists (
+					select 1 from unnest(juegos) with ordinality u (id, n)
+					join public.liga_fichas f on f.dia = anterior and f.minijuego = u.id
+					where orden[1 + (u.n - 1) % 10] = any (f.numeros)
+				);
+			end loop;
 			insert into public.liga_fichas (dia, minijuego, numeros)
-			select cual, e.id, g.numeros
-			from (
-				select x.id, row_number() over (order by random()) as n
-				from (
-					select m.id from public.minijuegos m
-					where m.disponible and not m.libre
-					order by (select max(f.dia) from public.liga_fichas f where f.minijuego = m.id) nulls first, random()
-					limit 6
-				) x
-			) e
-			-- Seis grupos de números con la misma probabilidad: 5 de 36
-			join (values (1, array[6]), (2, array[8]), (3, array[2, 5]), (4, array[3, 10]), (5, array[9, 12]), (6, array[4, 11])) g (n, numeros)
-				on g.n = e.n;
+			select cual, u.id, array[orden[1 + (u.n - 1) % 10]] from unnest(juegos) with ordinality u (id, n);
 		end if;
 	end if;
 	return query select * from public.liga_fichas f where f.dia = cual;
@@ -78,7 +81,7 @@ $$;
 
 -- ───────────────────────── RPC ─────────────────────────
 
--- Igual que en 20270101120000_liga_sin_admins.sql, más `fichasHoy`: {<minijuego>: [números]} de los que salen hoy
+-- Igual que en 20270101120000_liga_sin_admins.sql, más `fichasHoy`: {<minijuego>: [números]}
 create or replace function public.estado_liga(clave text) returns jsonb
 language plpgsql security definer
 set search_path = ''
@@ -115,7 +118,8 @@ begin
 end;
 $$;
 
--- Igual que en 20261230100000_estreno_liga.sql, pero con los números de hoy (`liga_fichas`)
+-- Igual que en 20261230100000_estreno_liga.sql, pero con los números de hoy (`liga_fichas`). Si dos
+-- juegos tienen el que ha salido, se sortea entre ellos
 create or replace function public.tirar_dados(clave text) returns jsonb
 language plpgsql security definer
 set search_path = ''
@@ -128,7 +132,7 @@ declare
 	b integer;
 	juego text;
 	perdidos integer;
-	hay_wordle boolean := false;
+	hay_wordle boolean;
 	estreno boolean;
 begin
 	perform privado.exigir_liga_abierta();
@@ -136,10 +140,7 @@ begin
 		raise exception 'sin-tiradas' using errcode = 'P0001';
 	end if;
 	perform privado.fichas_del_dia(hoy);
-	-- El día que el Wordle descansa no gasta palabra
-	if exists (select 1 from public.liga_fichas f where f.dia = hoy and f.minijuego = 'wordle-trio') then
-		hay_wordle := privado.wordle_palabra(hoy) is not null;
-	end if;
+	hay_wordle := privado.wordle_palabra(hoy) is not null;
 
 	estreno := privado.es_estreno(hoy) or not exists (select 1 from public.liga_tiradas t where t.invitado_id = j.invitado_id);
 
@@ -162,7 +163,8 @@ begin
 		select m.id into juego from public.liga_fichas f join public.minijuegos m on m.id = f.minijuego
 		where f.dia = hoy and a + b = any (f.numeros) and m.disponible and not m.libre
 			and (m.id <> 'wordle-trio' or hay_wordle)
-			and m.id not in (select t.resultado from public.liga_tiradas t where t.invitado_id = j.invitado_id and t.dia = hoy);
+			and m.id not in (select t.resultado from public.liga_tiradas t where t.invitado_id = j.invitado_id and t.dia = hoy)
+		order by random() limit 1;
 		if juego is not null then
 			insert into public.liga_tiradas (invitado_id, dia, dados, resultado) values (j.invitado_id, hoy, tiradas, juego);
 			return jsonb_build_object('tipo', 'juego', 'juego', juego, 'tiradas', tiradas);
@@ -172,7 +174,7 @@ begin
 end;
 $$;
 
--- Igual que en 20261226140000_rana_voladora.sql, pero `numeros` son los de hoy (vacío: hoy descansa)
+-- Igual que en 20261226140000_rana_voladora.sql, pero `numeros` son los de hoy (vacío: empieza mañana)
 create or replace function public.config_liga(clave text) returns jsonb
 language plpgsql security definer
 set search_path = ''

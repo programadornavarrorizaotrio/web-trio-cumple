@@ -11,8 +11,8 @@ import { MINIJUEGOS } from './liga';
 
 // Hub de /juegos: una isla de Catan de 19 hexágonos (3-4-5-4-3) rodeada de mar. Los de zonas son
 // juegos o zonas; el resto son terreno de relleno, a la espera de que vayan pasando cosas.
-// Cada día salen seis juegos, con una ficha numerada (`fichasHoy`): si la tirada de dados saca ese número, toca jugar a
-// ese. Los demás descansan.
+// Cada juego lleva una ficha numerada, que cambia cada día (`fichasHoy`): si la tirada de dados saca ese número, toca
+// jugar a ese.
 // Los desiertos son el casino (ruleta, blackjack y tragaperras): sin ficha ni tirada, siempre abiertos, y se apuestan puntos propios.
 // Arriba, una tarjeta con tu estado (equipo, rango, puntos).
 
@@ -41,7 +41,7 @@ interface Zona {
 	corto: string;
 	titulo: string;
 	texto: string;
-	/** Juego de la tirada: lleva ficha los días que sale */
+	/** Juego de la tirada: lleva ficha */
 	ficha?: boolean;
 	/** Juego de casino: su casilla va con estilo propio */
 	casino?: boolean;
@@ -165,7 +165,7 @@ const estilo = (t: Terreno) => `--fondo:${t.fondo};--borde:${t.borde};--texto:${
 	</div>
 
 	<p class="mx-auto mt-4 max-w-sm px-4 text-center text-xs text-tinta-suave">
-		Cada día salen seis juegos, con los números repartidos de nuevo, y los demás descansan. Tira los dados: el número que salga es la ficha de tu juego de hoy. Si sale el 7, el diablillo te quita LP. Los desiertos son el casino: ruleta, blackjack y tragaperras, sin tirada, siempre abiertos y apostando tus LP. A Challenger solo se llega con suerte en el casino. El resto de la isla está por descubrir.
+		Tira los dados: el número que salga es la ficha de tu juego de hoy, y si la comparten dos, se sortea entre ellos. Los números cambian cada día. Si sale el 7, el diablillo te quita LP. Los desiertos son el casino: ruleta, blackjack y tragaperras, sin tirada, siempre abiertos y apostando tus LP. A Challenger solo se llega con suerte en el casino. El resto de la isla está por descubrir.
 	</p>
 </div>
 
@@ -359,12 +359,16 @@ const estilo = (t: Terreno) => `--fondo:${t.fondo};--borde:${t.borde};--texto:${
 	.ficha[hidden] {
 		display: none;
 	}
-	/* Los que hoy no salen, sin número */
+	/* Los que aún no tienen número: los recién añadidos, hasta el día siguiente */
 	.ficha.descansa {
 		border: 1.5px dashed currentColor;
 		background: transparent;
 		color: inherit;
 		box-shadow: none;
+	}
+	/* El 6 y el 8, los que más salen, en rojo como en Catan */
+	.ficha.roja {
+		color: #b5301f;
 	}
 	.ficha.hecha {
 		background: #46290f;
@@ -450,7 +454,7 @@ const estilo = (t: Terreno) => `--fondo:${t.fondo};--borde:${t.borde};--texto:${
 			if (!m) return;
 			hex.dataset.estado = !m.disponible ? 'pronto' : modoPrueba() || m.libre ? 'libre' : estado.jugadosHoy.includes(m.id) ? 'hecho' : estado.asignadosHoy.includes(m.id) ? 'hoy' : 'cerrado';
 		});
-		// La ficha: el número de hoy, un ✓ si ya ha jugado o «zzz» si hoy no sale
+		// La ficha: el número de hoy, un ✓ si ya ha jugado o «zzz» si aún no tiene
 		for (const m of MINIJUEGOS) {
 			const ficha = tablero.querySelector<HTMLElement>(`[data-hex="${m.id}"] [data-ficha]`);
 			if (!ficha) continue;
@@ -460,8 +464,9 @@ const estilo = (t: Terreno) => `--fondo:${t.fondo};--borde:${t.borde};--texto:${
 			ficha.textContent = hecha ? '✓' : numeros ? numeros.join(' · ') : 'zzz';
 			ficha.classList.toggle('hecha', hecha);
 			ficha.classList.toggle('descansa', !hecha && !numeros);
+			ficha.classList.toggle('roja', !hecha && !!numeros?.some((n) => n === 6 || n === 8));
 			// El nombre del botón tapa lo de dentro: lo de la ficha se dice ahí
-			ficha.closest('[data-hex]')!.setAttribute('aria-label', `${m.titulo}: ${hecha ? 'ya jugado hoy' : numeros ? `ficha ${numeros.join(' y ')}` : 'hoy descansa'}`);
+			ficha.closest('[data-hex]')!.setAttribute('aria-label', `${m.titulo}: ${hecha ? 'ya jugado hoy' : numeros ? `ficha ${numeros.join(' y ')}` : 'empieza mañana'}`);
 		}
 	}
 	pintar();
@@ -514,9 +519,10 @@ const estilo = (t: Terreno) => `--fondo:${t.fondo};--borde:${t.borde};--texto:${
 				if (estado.jugadosHoy.includes(m.id)) return abrirHoja(m.titulo, 'Ya has jugado hoy a este. Vuelve mañana.');
 				if (estado.asignadosHoy.includes(m.id)) return void lanzar(m.id);
 				const numeros = estado.fichasHoy[m.id];
-				if (!numeros) return abrirHoja(m.titulo, `${m.descripcion} Hoy descansa: cada día salen seis juegos y se van turnando, así que volverá pronto.`);
+				if (!numeros) return abrirHoja(m.titulo, `${m.descripcion} Es nuevo: entra mañana en la tirada.`);
 				const puedeTirar = estado.tiradasHoy < estado.tiradasMax;
-				return abrirHoja(m.titulo, `Hoy no te ha tocado este juego: ${numeros.length > 1 ? 'sus fichas son' : 'su ficha es'} el ${numeros.join(' y el ')}. ${puedeTirar ? 'Tira los dados para ver qué te toca.' : 'Vuelve mañana a tirar.'}`);
+				const comparte = MINIJUEGOS.find((x) => x.id !== m.id && estado.fichasHoy[x.id]?.some((n) => numeros.includes(n)));
+				return abrirHoja(m.titulo, `Hoy no te ha tocado este juego: ${numeros.length > 1 ? 'sus fichas son' : 'su ficha es'} el ${numeros.join(' y el ')}${comparte ? `, como la de ${comparte.titulo}` : ''}. ${puedeTirar ? 'Tira los dados para ver qué te toca.' : 'Vuelve mañana a tirar.'}`);
 			}
 			abrirHoja(boton.dataset.titulo ?? '', `${boton.dataset.texto} Se abre muy pronto.`);
 		});
