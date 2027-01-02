@@ -1,0 +1,919 @@
+---
+// Entradas de recuerdo: un calendario de pared en el que se pasan los meses (con las flechas o con el dedo) y lo que pasó cada
+// día. Al tocar uno sale debajo: el resguardo de la entrada si estuvo, el hueco si no. Los días que faltan llevan una
+// incógnita, salvo para los admins, que ven todo lo que viene. Datos y textos: entradas.ts.
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import navidad from '../../assets/mascota/saluda-navidad.png';
+import anoNuevo from '../../assets/mascota/fiesta-2027.png';
+import santa from '../../assets/mascota/santa-eulalia.png';
+import fiesta from '../../assets/mascota/si_rsvp.png';
+import fran from '../../assets/reyes/fran.jpg';
+import juan from '../../assets/reyes/juan.jpg';
+import pencho from '../../assets/reyes/pencho.jpg';
+import caraNavidad from '../../assets/enriquia/avatar-navidad.png';
+import caraFiesta from '../../assets/enriquia/avatar-fiesta.png';
+import caraPaje from '../../assets/enriquia/avatar-paje.png';
+import caraSanta from '../../assets/enriquia/avatar-santa.png';
+import cara from '../../assets/enriquia/avatar.png';
+import type { EventoId } from './entradas';
+
+const DIBUJOS: Partial<Record<EventoId, ImageMetadata[]>> = {
+	navidad: [navidad],
+	'ano-nuevo': [anoNuevo],
+	reyes: [pencho, juan, fran],
+	santa: [santa],
+	fiesta: [fiesta],
+};
+const dibujos = Object.fromEntries(
+	await Promise.all(
+		Object.entries(DIBUJOS).map(async ([id, fotos]) => [id, await Promise.all(fotos.map(async (f) => (await getImage({ src: f, width: fotos.length > 1 ? 560 : 300, format: 'webp' })).src))]),
+	),
+);
+// La cara de Enrique para la casilla de cada evento (los demás llevan un emoji o el monigote)
+const CARAS: Partial<Record<EventoId, ImageMetadata>> = { navidad: caraNavidad, 'ano-nuevo': caraFiesta, regalos: caraPaje, santa: caraSanta, fiesta: cara };
+const caras = Object.fromEntries(await Promise.all(Object.entries(CARAS).map(async ([id, f]) => [id, (await getImage({ src: f, width: 96, height: 96, format: 'webp' })).src])));
+---
+
+<section class="ent" data-entradas data-dibujos={JSON.stringify(dibujos)} data-caras={JSON.stringify(caras)} aria-labelledby="ent-titulo">
+	<header class="ent-cartel">
+		<h1 id="ent-titulo">Entradas <span>de recuerdo</span></h1>
+		<p>Un resguardo por cada día que estuviste. Del que te perdiste no queda ni el papel.</p>
+	</header>
+	<p data-ent-cuenta class="ent-cuenta" aria-live="polite">Buscando en los bolsillos…</p>
+	<div data-ent-calendario hidden>
+		<div class="ent-hoja">
+			<header class="ent-banda">
+				<button type="button" data-ent-pasar="-1" aria-label="Mes anterior">‹</button>
+				<h2 data-ent-mes aria-live="polite"></h2>
+				<button type="button" data-ent-pasar="1" aria-label="Mes siguiente">›</button>
+			</header>
+			<div class="ent-semana" aria-hidden="true">{['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => <span>{d}</span>)}</div>
+			<div data-ent-dias class="ent-dias"></div>
+		</div>
+		<div data-ent-detalle class="ent-detalle" aria-live="polite"></div>
+		<ul data-ent-agenda class="ent-agenda" hidden></ul>
+	</div>
+</section>
+
+<style is:global>
+	.ent {
+		--noche: #1b1230;
+		flex: 1;
+		background: var(--noche);
+		padding: 1.25rem 1rem 3.5rem;
+		color: #f3ecff;
+	}
+	.ent > * {
+		max-width: 30rem;
+		margin-inline: auto;
+	}
+
+	/* Marquesina de cine, con sus bombillas alrededor */
+	.ent-cartel {
+		position: relative;
+		border-radius: 0.6rem;
+		background: #fff8e3;
+		padding: 1.5rem 1.4rem 1.4rem;
+		text-align: center;
+		color: #1b1230;
+		box-shadow: 0 0 0 0.3rem #c3203c, 0 0 2.5rem rgb(255 205 90 / 0.28);
+	}
+	.ent-cartel::before {
+		content: '';
+		position: absolute;
+		inset: 0.3rem;
+		--b: radial-gradient(circle, #ffc93c 0 0.15rem, #ffc93c55 0.17rem 0.24rem, transparent 0.26rem);
+		background: var(--b) 0 0 / 0.9rem 0.6rem repeat-x, var(--b) 0 100% / 0.9rem 0.6rem repeat-x, var(--b) 0 0 / 0.6rem 0.9rem repeat-y, var(--b) 100% 0 / 0.6rem 0.9rem repeat-y;
+		pointer-events: none;
+	}
+	.ent-cartel h1 {
+		font-stretch: 125%;
+		font-weight: 900;
+		font-size: 2rem;
+		line-height: 0.95;
+		letter-spacing: -0.01em;
+		text-transform: uppercase;
+	}
+	.ent-cartel h1 span {
+		display: block;
+		font-size: 1.28rem;
+		color: #c3203c;
+	}
+	.ent-cartel p {
+		margin-top: 0.6rem;
+		font-size: 0.9rem;
+		line-height: 1.35;
+		text-wrap: balance;
+	}
+	.ent-cuenta {
+		margin-top: 1.4rem;
+		text-align: center;
+		text-wrap: balance;
+		font-weight: 700;
+		color: #ffd873;
+	}
+
+
+	/* La hoja del mes: la banda roja con los agujeros del gusanillo y los días debajo */
+	.ent-hoja {
+		overflow: hidden;
+		margin-top: 1.1rem;
+		border-radius: 0.5rem;
+		background: #fff8e3;
+		color: #1b1230;
+		/* Se pasa de mes con el dedo; arriba y abajo, la página se mueve como siempre */
+		touch-action: pan-y;
+	}
+	.ent-banda {
+		display: grid;
+		grid-template-columns: 3rem minmax(0, 1fr) 3rem;
+		align-items: center;
+		background: radial-gradient(circle at 50% 0.62rem, var(--noche) 0 0.2rem, transparent 0.23rem) 50% 0 / 1.35rem 1.2rem repeat-x #c3203c;
+		padding: 1.15rem 0.25rem 0.35rem;
+		text-align: center;
+		color: #fff8e3;
+	}
+	.ent-banda h2 {
+		font-stretch: 125%;
+		font-weight: 900;
+		font-size: 1.5rem;
+		line-height: 1;
+		letter-spacing: -0.01em;
+	}
+	.ent-banda h2 small {
+		display: block;
+		margin-top: 0.2rem;
+		font-stretch: 100%;
+		font-size: 0.85rem;
+		font-weight: 700;
+		letter-spacing: 0;
+	}
+	.ent-banda button {
+		display: grid;
+		place-items: center;
+		width: 3rem;
+		height: 3rem;
+		border-radius: 50%;
+		padding-bottom: 0.3rem;
+		font-size: 2.2rem;
+		font-weight: 900;
+		line-height: 1;
+		cursor: pointer;
+	}
+	.ent-banda button:active {
+		background: #8f1229;
+	}
+	.ent-banda button:focus-visible {
+		outline: 3px solid #ffc93c;
+		outline-offset: -3px;
+	}
+	.ent-banda button:disabled {
+		opacity: 0.25;
+		cursor: default;
+	}
+	.ent-dias.siguiente {
+		animation: ent-pasa 0.22s ease-out;
+		--desde: 2.5rem;
+	}
+	.ent-dias.anterior {
+		animation: ent-pasa 0.22s ease-out;
+		--desde: -2.5rem;
+	}
+	@keyframes ent-pasa {
+		from {
+			opacity: 0;
+			transform: translateX(var(--desde));
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.ent-dias {
+			animation: none !important;
+		}
+	}
+	.ent-semana,
+	.ent-dias {
+		display: grid;
+		grid-template-columns: repeat(7, minmax(0, 1fr));
+	}
+	.ent-semana {
+		padding: 0.5rem 0.35rem 0.15rem;
+		text-align: center;
+		font-size: 0.75rem;
+		font-weight: 800;
+		color: #5b4c7c;
+	}
+	.ent-semana span:last-child {
+		color: #b3182c;
+	}
+	.ent-dias {
+		align-content: start;
+		gap: 0.2rem;
+		padding: 0 0.35rem 0.45rem;
+	}
+	.ent-dia {
+		--papel: transparent;
+		--letra: #1b1230;
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		min-width: 0;
+		height: 3.9rem;
+		border-radius: 0.35rem;
+		background: var(--papel);
+		padding-top: 0.2rem;
+		font-size: 0.85rem;
+		font-weight: 800;
+		line-height: 1.1;
+		color: var(--letra);
+		box-shadow: inset 0 0 0 1px #e6d8b4;
+		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+	}
+	.ent-dia.domingo:not([data-evento]) {
+		--letra: #b3182c;
+	}
+	.ent-dia:focus-visible {
+		outline: 3px solid #4a3279;
+		outline-offset: 1px;
+	}
+	/* (con la clase repetida, para ganar al borde propio de cada evento) */
+	.ent-dia.ent-dia.ent-dia[aria-pressed='true'] {
+		z-index: 1;
+		box-shadow: 0 0 0 3px #1b1230;
+	}
+	/* Hoy, rodeado a boli */
+	.ent-dia[aria-current='date'] b {
+		position: relative;
+	}
+	.ent-dia[aria-current='date'] b::after {
+		content: '';
+		position: absolute;
+		inset: -0.16rem -0.36rem;
+		border: 2px solid #1747c9;
+		border-radius: 50% 46% 52% 48%;
+		transform: rotate(-9deg);
+	}
+	.ent-dia[data-evento][aria-current='date'] b::after {
+		border-color: currentColor;
+	}
+	.ent-incognita {
+		margin: auto 0 0.55rem;
+		font-size: 1.35rem;
+		font-weight: 900;
+		line-height: 1;
+		color: #a08fc4;
+	}
+	.ent-cara {
+		display: grid;
+		flex: 1;
+		width: 100%;
+		min-height: 0;
+		place-items: end center;
+		overflow: hidden;
+		border-radius: 0 0 0.35rem 0.35rem;
+		font-size: 1.45rem;
+		line-height: 1.5;
+	}
+	.ent-cara img {
+		width: 2.1rem;
+		max-width: 88%;
+		height: auto;
+		margin-bottom: 0.3rem;
+		border-radius: 50%;
+		background: #fff;
+		box-shadow: 0 0 0 2px #fff8e3;
+	}
+	.ent-cara svg {
+		height: 2.2rem;
+		margin-bottom: 0.25rem;
+	}
+	/* Pasó y no hubo nada: tachado a boli */
+	.ent-tacha {
+		width: 1.35rem;
+		margin: auto 0 0.55rem;
+		fill: none;
+		stroke: #1747c9;
+		stroke-width: 2;
+		stroke-linecap: round;
+		opacity: 0.35;
+	}
+	/* Se lo perdió: la casilla, descolorida */
+	.ent-dia.perdido[data-evento] {
+		background: none !important;
+		--letra: #5b4c7c;
+		box-shadow: inset 0 0 0 1.5px #c9b98f;
+	}
+	.ent-dia.perdido .ent-cara {
+		filter: grayscale(1);
+		opacity: 0.4;
+	}
+	/* Cuántas cosas más hay ese día (o que hay algo apuntado en Admin → Calendario) */
+	.ent-mas {
+		position: absolute;
+		right: -0.1rem;
+		bottom: -0.1rem;
+		min-width: 1rem;
+		border-radius: 1rem;
+		background: #1b1230;
+		box-shadow: 0 0 0 1.5px #fff8e3;
+		padding: 0.12rem 0.22rem;
+		text-align: center;
+		font-size: 0.62rem;
+		color: #ffe6a3;
+	}
+
+	/* El día tocado, debajo de su mes */
+	.ent-detalle {
+		scroll-margin: 5rem;
+		margin-top: 0.9rem;
+	}
+	.ent-detalle > * + * {
+		margin-top: 0.7rem;
+	}
+	.ent-fecha {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-weight: 700;
+		color: #ffd873;
+	}
+	.ent-fecha::first-letter {
+		text-transform: uppercase;
+	}
+	.ent-hoy {
+		border-radius: 1rem;
+		background: #ffc93c;
+		padding: 0.05rem 0.5rem;
+		font-size: 0.75rem;
+		color: #1b1230;
+	}
+
+	/* El resguardo: a la izquierda la entrada, a la derecha el trozo que se cortó en la puerta (borde roto) */
+	.ent-papel {
+		--papel: #fff;
+		--letra: #1b1230;
+		--marca: #c3203c;
+		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 2.9rem;
+		min-height: 10.4rem;
+		border-radius: 0.5rem 0 0 0.5rem;
+		background: var(--papel);
+		color: var(--letra);
+		-webkit-mask:
+			conic-gradient(from 225deg at 100% 50%, #0000 90deg, #000 0) 100% 0 / 5px 10px repeat-y,
+			linear-gradient(#000 0 0) 0 0 / calc(100% - 4.5px) 100% no-repeat;
+		mask:
+			conic-gradient(from 225deg at 100% 50%, #0000 90deg, #000 0) 100% 0 / 5px 10px repeat-y,
+			linear-gradient(#000 0 0) 0 0 / calc(100% - 4.5px) 100% no-repeat;
+	}
+	.ent-papel::before,
+	.ent-papel::after {
+		content: '';
+		position: absolute;
+		z-index: 2;
+		right: 2.9rem;
+		width: 0.9rem;
+		height: 0.9rem;
+		margin-right: -0.45rem;
+		border-radius: 50%;
+		background: var(--noche);
+	}
+	.ent-papel::before {
+		top: -0.45rem;
+	}
+	.ent-papel::after {
+		bottom: -0.45rem;
+	}
+	.ent-cuerpo {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		padding: 0.75rem 0.5rem 0.75rem 0.9rem;
+	}
+	.ent-cuerpo > :not(.ent-dibujo) {
+		position: relative;
+		z-index: 1;
+		max-width: 68%;
+	}
+	.ent-cuerpo h3 {
+		max-width: none !important;
+		font-stretch: 115%;
+		font-weight: 900;
+		font-size: 1.5rem;
+		line-height: 1;
+		letter-spacing: -0.02em;
+		color: var(--marca);
+	}
+	.ent-frase {
+		margin-top: 0.35rem;
+		font-size: 0.82rem;
+		line-height: 1.3;
+	}
+	.ent-datos {
+		margin-top: auto;
+		padding-top: 0.6rem;
+		font-size: 0.78rem;
+		line-height: 1.35;
+	}
+	.ent-datos b {
+		display: block;
+		font-size: 0.95rem;
+		line-height: 1.2;
+		overflow-wrap: anywhere;
+	}
+	.ent-dibujo {
+		position: absolute;
+		right: -0.2rem;
+		bottom: -1.9rem;
+		width: 6.6rem;
+		pointer-events: none;
+	}
+	.ent-corte {
+		display: grid;
+		grid-template-columns: 0.95rem 1fr;
+		align-items: stretch;
+		gap: 0.3rem;
+		border-left: 2px dashed color-mix(in srgb, var(--letra) 45%, transparent);
+		padding: 0.75rem 0.55rem 0.75rem 0.4rem;
+	}
+	.ent-corte span {
+		display: flex;
+		justify-content: space-between;
+		writing-mode: vertical-rl;
+		font-size: 0.66rem;
+		font-weight: 800;
+		line-height: 1;
+		white-space: nowrap;
+	}
+	.ent-corte i {
+		background: repeating-linear-gradient(var(--letra) 0 2px, transparent 2px 3px, var(--letra) 3px 4px, transparent 4px 7px, var(--letra) 7px 10px, transparent 10px 12px);
+	}
+
+	/* Cada evento, su papel */
+	:is(.ent-papel, .ent-dia)[data-evento='navidad'] {
+		--papel: #b3182c;
+		--letra: #fff3dc;
+		--marca: #fff;
+		background: repeating-linear-gradient(135deg, #b3182c 0 1.1rem, #a51427 1.1rem 2.2rem);
+	}
+	:is(.ent-papel, .ent-dia)[data-evento='inocentes'] {
+		--papel: #f6f3ea;
+		--letra: #222;
+		--marca: #111;
+		background: repeating-linear-gradient(transparent 0 1.05rem, rgb(0 0 0 / 0.07) 1.05rem 1.1rem) #f6f3ea;
+	}
+	:is(.ent-papel, .ent-dia)[data-evento='ano-nuevo'] {
+		--letra: #f4dd9b;
+		--marca: #ffd25e;
+		background:
+			linear-gradient(90deg, #14110c 55%, transparent 75%, transparent 80%, #14110c 84%),
+			radial-gradient(circle at 20% 30%, #ffd25e 0 1px, transparent 2px) 0 0 / 2.3rem 1.9rem,
+			radial-gradient(circle at 70% 70%, #fff2c4 0 1px, transparent 2px) 0 0 / 3.1rem 2.7rem,
+			#14110c;
+		box-shadow: inset 0 0 0 2px #b88f2f;
+	}
+	:is(.ent-papel, .ent-dia)[data-evento='reyes'] {
+		--letra: #fbeccb;
+		--marca: #ffd873;
+		background: linear-gradient(120deg, #4a1a7a, #6d2aa5);
+	}
+	:is(.ent-papel, .ent-dia)[data-evento='santa'] {
+		--letra: #43210f;
+		--marca: #a11628;
+		background: radial-gradient(120% 60% at 20% 105%, #b9a45e 0 60%, transparent 61%), radial-gradient(90% 55% at 90% 105%, #8fa35a 0 60%, transparent 61%), linear-gradient(#cfe8f2, #f6e6bd);
+	}
+	:is(.ent-papel, .ent-dia)[data-evento='fiesta'] {
+		--letra: #12402c;
+		--marca: #0e2a1f;
+		background: repeating-conic-gradient(from 0deg at 82% 75%, #c6f26b 0 9deg, #b4e351 9deg 18deg);
+	}
+	.ent-papel[data-evento='inocentes'] {
+		transform: rotate(-1.4deg);
+	}
+	/* Las casillas de lo que no da resguardo */
+	.ent-dia:is([data-evento='juegos'], [data-evento='regalos'], [data-evento='fotos'], [data-evento='estanco']) {
+		background: #efe2c3;
+	}
+	/* En la casilla, sin los adornos que pisan el número */
+	.ent-dia[data-evento='ano-nuevo'] {
+		background: #14110c;
+	}
+	.ent-reyes {
+		right: 0.3rem;
+		bottom: 0.7rem;
+		width: 5.4rem;
+		height: 5.6rem;
+	}
+	.ent-reyes span {
+		position: absolute;
+		width: 3rem;
+		height: 3rem;
+		border-radius: 50%;
+		border: 2px solid #ffd873;
+		background: 72% 0 / auto 250%;
+	}
+	.ent-reyes span:nth-child(1) {
+		left: 1.2rem;
+		top: 0;
+		background-position-x: 75%;
+	}
+	.ent-reyes span:nth-child(2) {
+		left: 0;
+		bottom: 0;
+		background-position-x: 70%;
+	}
+	.ent-reyes span:nth-child(3) {
+		right: 0;
+		bottom: 0;
+	}
+	.ent-monigote {
+		right: 0.5rem;
+		bottom: 0.5rem;
+		width: 4.6rem;
+		transform: rotate(9deg);
+	}
+
+	@media (width < 22rem) {
+		.ent-dibujo {
+			width: 5.2rem;
+		}
+		.ent-monigote {
+			width: 4rem;
+		}
+	}
+
+	/* El hueco de la que no tiene, y lo que no da resguardo */
+	.ent-hueco {
+		border: 2px dashed #574879;
+		border-radius: 0.5rem;
+		padding: 1rem 1.1rem;
+		color: #cdbfe8;
+	}
+	.ent-hueco h3 {
+		font-stretch: 115%;
+		font-weight: 900;
+		font-size: 1.25rem;
+		line-height: 1.1;
+		color: #a796cb;
+	}
+	.ent-hueco p {
+		margin-top: 0.25rem;
+		font-size: 0.88rem;
+		line-height: 1.35;
+		white-space: pre-line;
+		overflow-wrap: anywhere;
+	}
+	.ent-hueco.lleno {
+		border: 0;
+		background: #2d1c50;
+		color: #e9dffb;
+	}
+	.ent-hueco.lleno h3 {
+		color: #ffe6a3;
+	}
+	.ent-hueco .ent-cuando {
+		font-size: 0.8rem;
+		font-weight: 700;
+		color: #cdbfe8;
+	}
+
+	/* Todo lo del mes, en lista */
+	.ent-agenda {
+		margin-top: 0.9rem;
+		border-radius: 0.5rem;
+		background: #2d1c50;
+		padding: 0.35rem 0.9rem;
+	}
+	.ent-agenda[hidden] {
+		display: none;
+	}
+	/* La skin de Enrique que trae un evento */
+	.ent-skin {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin-top: 0.6rem;
+	}
+	.ent-skin > :first-child {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 3.4rem;
+		height: 3.4rem;
+		border-radius: 50%;
+		background: #fff;
+		font-size: 1.5rem;
+	}
+	.ent-hueco .ent-skin p {
+		margin: 0;
+	}
+	.ent-skin b {
+		display: block;
+		color: #ffe6a3;
+	}
+	.ent-agenda button {
+		display: grid;
+		grid-template-columns: 6.2rem minmax(0, 1fr);
+		gap: 0.6rem;
+		width: 100%;
+		min-height: 2.75rem;
+		align-items: center;
+		padding: 0.35rem 0;
+		text-align: left;
+		font-size: 0.9rem;
+		line-height: 1.25;
+		cursor: pointer;
+	}
+	.ent-agenda li + li {
+		border-top: 1px solid #4a3279;
+	}
+	.ent-agenda span:first-child {
+		font-size: 0.8rem;
+		font-weight: 700;
+		color: #ffd873;
+	}
+</style>
+
+<script>
+	import { leerSesion } from '../registro/sesion';
+	import { DIA_FIESTA, EVENTOS, NOVEDADES, diasDe, diasDelPlan, miCalendario, partirTitulo, sumarDias, type Calendario, type Evento, type Plan } from './entradas';
+	import { ropa } from '../personalizar/secreto';
+
+	const raiz = document.querySelector<HTMLElement>('[data-entradas]')!;
+	const $ = <T extends HTMLElement>(s: string) => raiz.querySelector<T>(s)!;
+	const cuenta = $('[data-ent-cuenta]');
+	const dibujos: Record<string, string[]> = JSON.parse(raiz.dataset.dibujos!);
+	const caras: Record<string, string> = JSON.parse(raiz.dataset.caras!);
+	const nombre = leerSesion()?.nombre ?? 'Invitado';
+
+	function el(tag: string, clase = '', texto = '') {
+		const e = document.createElement(tag);
+		if (clase) e.className = clase;
+		if (texto) e.textContent = texto;
+		return e;
+	}
+	const ZONA = { timeZone: 'Europe/Madrid' } as const;
+	const momento = (iso: string) => new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', ...ZONA });
+	const conFormato = (dia: string, formato: Intl.DateTimeFormatOptions) => new Date(`${dia}T12:00:00Z`).toLocaleDateString('es-ES', { ...formato, ...ZONA });
+	const diaLargo = (dia: string) => conFormato(dia, { weekday: 'long', day: 'numeric', month: 'long' });
+
+	/** El monigote de papel de los Inocentes (los demás llevan su Enrique) */
+	const MONIGOTE =
+		'<svg viewBox="0 0 60 84" fill="#fff" stroke="#222" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M23 23C14 18 17 3 30 3s16 15 7 20l20 9-3 8-16-4 2 18 9 25-10 2-9-22-9 22-10-2 9-25 2-18-16 4-3-8z"/><path d="M25 12h.1M35 12h.1" stroke-width="3" stroke-linecap="round"/><path d="M25 17q5 4 10 0" fill="none"/></svg>';
+
+	function imagen(src: string) {
+		const img = document.createElement('img');
+		img.src = src;
+		img.alt = '';
+		img.decoding = 'async';
+		return img;
+	}
+
+	// ── El resguardo ──
+	function dibujo(id: string) {
+		const caja = el('div', `ent-dibujo${id === 'reyes' ? ' ent-reyes' : ''}${id === 'inocentes' ? ' ent-monigote' : ''}`);
+		caja.setAttribute('aria-hidden', 'true');
+		if (id === 'inocentes') caja.innerHTML = MONIGOTE;
+		for (const src of dibujos[id] ?? []) {
+			// Reyes: las caras de los tres, recortadas en redondo
+			if (id === 'reyes') {
+				const cara = el('span');
+				cara.style.backgroundImage = `url("${src}")`;
+				caja.append(cara);
+			} else caja.append(imagen(src));
+		}
+		return caja;
+	}
+
+	function resguardo(e: Evento) {
+		const ev = EVENTOS[e.id];
+		const papel = el('article', 'ent-papel');
+		papel.dataset.evento = e.id;
+		const cuerpo = el('div', 'ent-cuerpo');
+		const datos = el('p', 'ent-datos');
+		datos.append(el('b', '', nombre));
+		if (e.en) datos.append(`Entró el ${momento(e.en)}`);
+		if (e.puesto) datos.append(document.createElement('br'), e.puesto === 1 ? `Antes que nadie, de ${e.total}` : `${e.puesto}.º de ${e.total} en llegar`);
+		else datos.append(e.total === 1 ? 'Estuviste tú solo' : `Estuvisteis ${e.total}`);
+		cuerpo.append(el('h3', '', ev.titulo), el('p', 'ent-frase', ev.frase), datos, dibujo(e.id));
+		const corte = el('div', 'ent-corte');
+		corte.setAttribute('aria-hidden', 'true');
+		const letras = el('span');
+		letras.append(el('b', '', ev.admite), el('b', '', `Nº ${e.puesto ? String(e.puesto).padStart(4, '0') : 's/n'}`));
+		corte.append(el('i'), letras);
+		papel.append(cuerpo, corte);
+		return papel;
+	}
+
+	/** Un cuadro con título y texto: el hueco de un resguardo, o lo que no da ninguno (`lleno`) */
+	function cuadro(titulo: string, texto: string, { lleno = false, cuando = '' } = {}) {
+		const h = el('article', `ent-hueco${lleno ? ' lleno' : ''}`);
+		if (titulo) h.append(el('h3', '', titulo));
+		if (cuando) h.append(el('p', 'ent-cuando', cuando));
+		if (texto) h.append(el('p', '', texto));
+		return h;
+	}
+
+	// ── El calendario ──
+	async function montar({ hoy, admin, eventos, planes }: Calendario) {
+		// Las caras de las skins, solo para los admins y solo si algún plan trae una (secreto.ts)
+		const ropas = planes.some((p) => p.skin) ? await ropa().then((r) => new Map(r.trajes.map((x) => [x.id, x.cara ?? x.mini])), () => new Map<string, string>()) : new Map<string, string>();
+		const deDia = new Map<string, { eventos: Evento[]; planes: Plan[]; novedades: typeof NOVEDADES }>();
+		const apuntar = (dia: string) => {
+			if (!deDia.has(dia)) deDia.set(dia, { eventos: [], planes: [], novedades: [] });
+			return deDia.get(dia)!;
+		};
+		for (const e of eventos) for (const dia of diasDe(e)) apuntar(dia).eventos.push(e);
+		const novedades = NOVEDADES.filter((x) => x.dia <= hoy);
+		for (const x of novedades) apuntar(x.dia).novedades.push(x);
+		for (const p of planes) for (const dia of diasDelPlan(p)) apuntar(dia).planes.push(p);
+		// Si coinciden varios, en la casilla sale el que da resguardo; entre los planes, el más corto
+		for (const d of deDia.values()) {
+			d.eventos.sort((a, b) => Number(b.resguardo) - Number(a.resguardo));
+			d.planes.sort((a, b) => a.dias - b.dias);
+		}
+
+		/** Los invitados no saben qué viene, salvo la fiesta */
+		const oculto = (dia: string) => !admin && dia > hoy && dia !== DIA_FIESTA;
+		const rango = (e: Evento) => `Del ${momento(e.desde)} al ${momento(e.hasta)}`;
+
+		const corto = (dia: string) => conFormato(dia, { day: 'numeric', month: 'short' });
+		function plan(p: Plan) {
+			const dias = diasDelPlan(p);
+			const cuando = `${p.dias > 1 ? `Del ${corto(dias[0])} al ${corto(dias.at(-1)!)}` : corto(p.dia)}${p.hora ? `, ${p.hora}` : ''} · ${p.lanzado ? 'lanzado' : 'pendiente'}`;
+			const [emoji, titulo] = partirTitulo(p.titulo);
+			const c = cuadro(emoji === '📌' ? titulo : `${emoji} ${titulo}`, p.detalle ?? '', { lleno: true, cuando });
+			if (p.skin) {
+				const fila = el('div', 'ent-skin');
+				const src = ropas.get(p.skin.id);
+				const texto = el('p');
+				texto.append(el('b', '', `Skin de Enrique: ${p.skin.nombre}`), src ? p.skin.condicion : `${p.skin.condicion}. Falta la imagen.`);
+				fila.append(src ? imagen(src) : el('span', '', '🎨'), texto);
+				c.append(fila);
+			}
+			return c;
+		}
+
+		function detalle(dia: string): HTMLElement[] {
+			if (oculto(dia)) return [cuadro('???', 'Para saber qué pasa este día hay que venir este día.')];
+			const d = deDia.get(dia);
+			const filas = (d?.eventos ?? []).flatMap((e) => {
+				const ev = EVENTOS[e.id];
+				// Admins: cuándo es y, si ya ha empezado, cuántos han entrado (debajo del resguardo, sin repetir el título)
+				const ficha = !admin ? [] : e.resguardo && e.empezado ? [cuadro('', e.total === 1 ? 'Entró 1 invitado' : `Entraron ${e.total} invitados`, { lleno: true, cuando: rango(e) })] : [cuadro(ev.titulo, ev.frase, { lleno: true, cuando: rango(e) })];
+				if (!e.resguardo) return admin ? ficha : [cuadro(ev.titulo, ev.frase, { lleno: true })];
+				if (e.estuvo) return [resguardo(e), ...ficha];
+				return e.empezado ? [cuadro(ev.titulo, 'Ese día no entraste, así que no hay resguardo.'), ...ficha] : ficha;
+			});
+			filas.push(...(d?.novedades ?? []).map((x) => cuadro(`${x.emoji} ${x.titulo}`, x.texto, { lleno: true })), ...(d?.planes ?? []).map(plan));
+			if (filas.length) return filas;
+			if (dia === DIA_FIESTA) return [cuadro(EVENTOS.fiesta.titulo, 'Esta se corta en la puerta.')];
+			if (dia === hoy) return [cuadro('Hoy', 'De momento, nada. El día es largo.')];
+			return [cuadro(dia > hoy ? 'Nada previsto' : 'No pasó nada', dia > hoy ? 'Este día está libre.' : 'Un día normal. También hacen falta.')];
+		}
+
+		function casilla(dia: string) {
+			const b = el('button', 'ent-dia') as HTMLButtonElement;
+			b.type = 'button';
+			b.dataset.dia = dia;
+			b.append(el('b', '', String(Number(dia.slice(8)))));
+			if (new Date(`${dia}T12:00:00Z`).getUTCDay() === 0) b.classList.add('domingo');
+			if (dia === hoy) b.setAttribute('aria-current', 'date');
+			const d = deDia.get(dia);
+			const e = oculto(dia) ? undefined : d?.eventos[0];
+			const id = e?.id ?? (dia === DIA_FIESTA ? 'fiesta' : undefined);
+			let dice = 'no pasó nada';
+			if (oculto(dia)) {
+				b.append(el('span', 'ent-incognita', '?'));
+				dice = 'sorpresa';
+			} else if (id) {
+				b.dataset.evento = id;
+				const cara = el('span', 'ent-cara', caras[id] || id === 'inocentes' ? '' : EVENTOS[id].emoji);
+				if (caras[id]) cara.append(imagen(caras[id]));
+				else if (id === 'inocentes') cara.innerHTML = MONIGOTE;
+				b.append(cara);
+				dice = d?.eventos.map((x) => EVENTOS[x.id].titulo).join(', ') || EVENTOS[id].titulo;
+				if (e?.resguardo && e.empezado) {
+					if (!e.estuvo) b.classList.add('perdido');
+					dice += e.estuvo ? ', tienes el resguardo' : ', no entraste';
+				}
+			} else if (d?.novedades.length) {
+				b.append(el('span', 'ent-cara', d.novedades[0].emoji));
+				dice = '';
+			} else if (d?.planes.length) {
+				const [p] = d.planes;
+				const src = p.skin && ropas.get(p.skin.id);
+				const cara = el('span', 'ent-cara', src ? '' : partirTitulo(p.titulo)[0]);
+				if (src) cara.append(imagen(src));
+				b.append(cara);
+				dice = '';
+			} else if (dia >= hoy) dice = dia === hoy ? 'de momento, nada' : 'nada previsto';
+			else b.insertAdjacentHTML('beforeend', '<svg class="ent-tacha" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5q9 6 16 15M20 4Q11 11 4 20"/></svg>');
+			if (d && !oculto(dia)) dice = [dice, ...[...d.novedades, ...d.planes].map((p) => p.titulo)].filter(Boolean).join(', ');
+			// Hay más de lo que cabe en la casilla
+			const mas = oculto(dia) ? 0 : (d?.eventos.length ?? 0) + (d?.novedades.length ?? 0) + (d?.planes.length ?? 0) - 1;
+			if (mas > 0) b.append(el('span', 'ent-mas', `+${mas}`));
+			b.setAttribute('aria-label', `${diaLargo(dia)}: ${dice}`);
+			b.addEventListener('click', () => elegir(dia, true));
+			return b;
+		}
+
+		const dias = $('[data-ent-dias]');
+		const caja = $('[data-ent-detalle]');
+		const agenda = $('[data-ent-agenda]');
+		function elegir(dia: string | null, mover = false) {
+			dias.querySelectorAll<HTMLElement>('.ent-dia').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.dia === dia)));
+			if (!dia) return caja.replaceChildren();
+			const fecha = el('p', 'ent-fecha', diaLargo(dia));
+			if (!oculto(dia) && deDia.get(dia)?.eventos.some((e) => e.abierto)) fecha.append(el('span', 'ent-hoy', 'Ahora mismo'));
+			caja.replaceChildren(fecha, ...detalle(dia));
+			if (mover) caja.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+		}
+
+		/** Todo lo del mes en una lista, también lo que empezó el anterior (a los invitados, solo lo que ya ha pasado) */
+		function listar(mes: string) {
+			const filas = [
+				...eventos.map((e) => ({ dias: diasDe(e), que: EVENTOS[e.id].titulo })),
+				...novedades.map((x) => ({ dias: [x.dia], que: `${x.emoji} ${x.titulo}` })),
+				...planes.map((p) => ({ dias: diasDelPlan(p), que: partirTitulo(p.titulo).join(' ') })),
+			]
+				.filter((x) => x.dias.some((d) => d.startsWith(mes)))
+				.sort((a, b) => a.dias[0].localeCompare(b.dias[0]));
+			agenda.hidden = !filas.length;
+			if (agenda.hidden) return;
+			agenda.replaceChildren(
+				...filas.map((x) => {
+					const [primero, ultimo] = [x.dias[0], x.dias.at(-1)!];
+					const mismo = primero.slice(0, 7) === ultimo.slice(0, 7);
+					const li = el('li');
+					const b = el('button') as HTMLButtonElement;
+					b.type = 'button';
+					b.append(el('span', '', primero === ultimo ? corto(primero) : `${mismo ? Number(primero.slice(8)) : corto(primero)} – ${corto(ultimo)}`), el('span', '', x.que));
+					b.addEventListener('click', () => {
+						elegir(x.dias.find((d) => d.startsWith(mes))!);
+						caja.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+					});
+					li.append(b);
+					return li;
+				}),
+			);
+		}
+
+		// Desde que empezamos la web hasta la fiesta; los admins, también los meses en los que haya algo apuntado
+		const conAlgo = [...deDia.keys(), DIA_FIESTA].map((d) => d.slice(0, 7)).sort();
+		const meses: string[] = [];
+		for (let m = conAlgo[0]; m <= conAlgo.at(-1)!; m = sumarDias(`${m}-28`, 7).slice(0, 7)) meses.push(m);
+		let cual = Math.max(0, meses[0] > hoy ? 0 : meses.findLastIndex((m) => m <= hoy.slice(0, 7)));
+
+		const atras = $<HTMLButtonElement>('[data-ent-pasar="-1"]');
+		const alante = $<HTMLButtonElement>('[data-ent-pasar="1"]');
+		function pintarMes() {
+			const m = meses[cual];
+			$('[data-ent-mes]').replaceChildren(conFormato(`${m}-01`, { month: 'long' }), el('small', '', m.slice(0, 4)));
+			atras.disabled = cual === 0;
+			alante.disabled = cual === meses.length - 1;
+			const huecos = (new Date(`${m}-01T12:00:00Z`).getUTCDay() + 6) % 7; // la semana empieza en lunes
+			const casillas: HTMLElement[] = Array.from({ length: huecos }, () => el('span'));
+			for (let d = `${m}-01`; d.startsWith(m); d = sumarDias(d, 1)) casillas.push(casilla(d));
+			dias.replaceChildren(...casillas);
+			listar(m);
+			// Abierto de primeras: hoy si pasa algo; si no, lo último que pasó ese mes, y en los que faltan, lo primero que venga
+			const suyos = [...deDia.keys(), DIA_FIESTA].filter((d) => d.startsWith(m)).sort();
+			elegir(suyos.filter((d) => d <= hoy).at(-1) ?? suyos[0] ?? (hoy.startsWith(m) ? hoy : null));
+		}
+		function pasar(n: number) {
+			if (!meses[cual + n]) return;
+			cual += n;
+			dias.classList.remove('siguiente', 'anterior');
+			void dias.offsetWidth; // para que la animación vuelva a empezar
+			dias.classList.add(n > 0 ? 'siguiente' : 'anterior');
+			pintarMes();
+		}
+		atras.addEventListener('click', () => pasar(-1));
+		alante.addEventListener('click', () => pasar(1));
+		// Con el dedo: de lado, y más de lado que hacia arriba o abajo
+		const hoja = $('.ent-hoja');
+		let toque: { x: number; y: number } | null = null;
+		hoja.addEventListener('touchstart', (ev) => (toque = ev.touches.length === 1 ? { x: ev.touches[0].clientX, y: ev.touches[0].clientY } : null), { passive: true });
+		hoja.addEventListener('touchend', (ev) => {
+			if (!toque) return;
+			const [x, y] = [ev.changedTouches[0].clientX - toque.x, ev.changedTouches[0].clientY - toque.y];
+			toque = null;
+			if (Math.abs(x) > 50 && Math.abs(x) > 2 * Math.abs(y)) pasar(x < 0 ? 1 : -1);
+		});
+
+		const suyos = eventos.filter((e) => e.resguardo && e.empezado);
+		const tiene = suyos.filter((e) => e.estuvo).length;
+		cuenta.textContent = tiene === suyos.length ? `Tienes los ${tiene} resguardos. No te has perdido ni uno.` : `Tienes ${tiene} de ${suyos.length} resguardos`;
+		pintarMes();
+		$('[data-ent-calendario]').hidden = false;
+	}
+
+	miCalendario().then(montar, () => {
+		cuenta.textContent = 'No encontramos tus entradas. Prueba a recargar la página.';
+	});
+</script>
