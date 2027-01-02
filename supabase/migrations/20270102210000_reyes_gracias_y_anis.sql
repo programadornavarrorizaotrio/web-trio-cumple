@@ -1,16 +1,32 @@
 -- Dos cosas para los días de enero:
--- 1. Reyes: a quien abre un regalo se le pregunta qué le ha parecido, «6-7» (le ha gustado) o «No 6-7», y lo ve quien lo
---    dejó (también si fue anónimo: a quien lo recibió no se le dice de quién era). Se puede cambiar de idea.
+-- 1. Reyes: quien abre un regalo lo vota, «6-7», «Meh» o «No 6-7» (como en Make It Meme, pero solo vota quien lo recibe:
+--    el mensaje es privado). Lo ve quien lo dejó (también si fue anónimo: a quien lo recibió no se le dice de quién era),
+--    y con los puntos se hace una tabla con ganador, que se cierra el 7 de enero a las 8:00.
 -- 2. La Santa: se apunta quién le llena a Enrique la jarra entera de anís, y pasa a ser un logro más de los que puede pedir un
 --    personalizable (20261231210000_personalizar.sql).
 -- Contrato con el navegador: src/components/cromos/regalos.ts y src/components/cromos/santaEulalia.ts.
 
--- ───────────────────────── 6-7 o no 6-7 ─────────────────────────
+-- ───────────────────────── 6-7, meh o no 6-7 ─────────────────────────
 
--- true: 6-7; false: no 6-7; null: aún no ha dicho nada
-alter table public.regalos add column gusta boolean;
+-- Null: aún no ha dicho nada
+alter table public.regalos add column voto text check (voto in ('67', 'meh', 'no'));
+alter table public.regalos add column votado_en timestamptz;
 
--- Igual que en 20261231130000_regalos_2_por_dia.sql, con `gusta` en los enviados y en los recibidos
+-- Hasta que no abre su primer regalo no ve la tabla, ni los puntos que lleva, ni qué han votado a los suyos. A quien no le
+-- han dejado nada (ni el carbón de Enrique) no le queda nada por abrir: la ve.
+create function privado.ve_tabla_67(quien uuid) returns boolean
+language sql stable
+set search_path = ''
+as $$
+	with suyos as (
+		select r.abierto_en from public.regalos r where r.para = quien
+		union all
+		select ce.abierto_en from public.carbon_enrique ce where ce.invitado_id = quien
+	)
+	select not exists (select 1 from suyos) or exists (select 1 from suyos s where s.abierto_en is not null)
+$$;
+
+-- Igual que en 20261231130000_regalos_2_por_dia.sql, con `tabla` (si ya puede verla) y `voto` en los enviados y en los recibidos
 create or replace function public.mis_regalos(clave text) returns jsonb
 language plpgsql security definer
 set search_path = ''
@@ -19,15 +35,18 @@ declare
 	quien uuid := privado.invitado_de_clave(clave);
 	fase text := privado.regalos_fase();
 	cumple boolean := privado.es_admin(quien);
+	ve boolean := fase = 'abrir' and privado.ve_tabla_67(quien);
 begin
 	return jsonb_build_object(
 		'fase', fase,
+		'tabla', ve,
 		'sin_limite', cumple,
 		'quedan', case when not cumple then greatest(0, 2 - privado.regalos_de_hoy(quien)) end,
 		'enviados', coalesce((
 			select jsonb_agg(jsonb_build_object(
 				'id', r.id, 'para', jsonb_build_object('id', i.id, 'nombre', i.nombre, 'apodo', i.apodo),
-				'envoltorio', r.envoltorio, 'mensaje', r.mensaje, 'anonimo', r.anonimo, 'carbon', r.carbon, 'creado', r.creado_en, 'gusta', r.gusta
+				'envoltorio', r.envoltorio, 'mensaje', r.mensaje, 'anonimo', r.anonimo, 'carbon', r.carbon, 'creado', r.creado_en,
+				'voto', case when ve then r.voto end
 			) order by r.creado_en, r.id)
 			from public.regalos r join public.invitados i on i.id = r.para
 			where r.de = quien
@@ -38,7 +57,7 @@ begin
 			select jsonb_agg(jsonb_build_object(
 				'id', r.id, 'envoltorio', r.envoltorio, 'mensaje', r.mensaje, 'carbon', r.carbon,
 				'de', case when r.anonimo then null else jsonb_build_object('nombre', i.nombre, 'apodo', i.apodo) end,
-				'abierto', r.abierto_en is not null, 'gusta', r.gusta
+				'abierto', r.abierto_en is not null, 'voto', r.voto
 			) order by r.creado_en)
 			from public.regalos r join public.invitados i on i.id = r.de
 			where r.para = quien
@@ -49,25 +68,91 @@ begin
 end;
 $$;
 
--- Qué le ha parecido uno de los suyos, ya abierto. Errores: 'sesion', 'fecha', 'datos', 'no-existe'.
-create function public.valorar_regalo(clave text, regalo bigint, gusta boolean) returns void
+-- Cuándo se cierra la tabla (al acabar el día de Reyes). Lo que se vote después le llega a quien lo dejó, pero no cuenta.
+create function privado.cierre_67() returns timestamptz
+language sql immutable
+set search_path = ''
+as $$ select timestamptz '2027-01-07 08:00 Europe/Madrid' $$;
+
+-- Qué le ha parecido uno de los suyos, ya abierto. Se puede cambiar de idea mientras la tabla esté abierta; con ella
+-- cerrada, lo que ya contó no se toca. Errores: 'sesion', 'fecha', 'datos', 'no-existe', 'cerrada'.
+create function public.valorar_regalo(clave text, regalo bigint, voto text) returns void
 language plpgsql security definer
 set search_path = ''
 as $$
 declare
 	quien uuid := privado.invitado_de_clave(clave);
+	suyo public.regalos;
 begin
 	if privado.regalos_fase() <> 'abrir' then
 		raise exception 'fecha' using errcode = 'P0001';
 	end if;
-	if valorar_regalo.gusta is null then
+	if valorar_regalo.voto is null or valorar_regalo.voto not in ('67', 'meh', 'no') then
 		raise exception 'datos' using errcode = 'P0001';
 	end if;
-	update public.regalos r set gusta = valorar_regalo.gusta
-	where r.id = valorar_regalo.regalo and r.para = quien and r.abierto_en is not null;
+	select * into suyo from public.regalos r
+	where r.id = valorar_regalo.regalo and r.para = quien and r.abierto_en is not null for update;
 	if not found then
 		raise exception 'no-existe' using errcode = 'P0001';
 	end if;
+	if now() >= privado.cierre_67() and suyo.votado_en < privado.cierre_67() then
+		raise exception 'cerrada' using errcode = 'P0001';
+	end if;
+	if suyo.voto is distinct from valorar_regalo.voto then
+		update public.regalos r set voto = valorar_regalo.voto, votado_en = now() where r.id = suyo.id;
+	end if;
+end;
+$$;
+
+-- La tabla: 67 puntos por cada 6-7, 33 por cada meh y 0 por cada no. Los empates, por más 6-7 y luego por quién llegó
+-- antes. Los cumpleañeros no salen (regalan sin límite). Mientras está abierta, los anónimos no suman: si alguien vota uno
+-- y ve subir a otro, sabría de quién era. Se suman todos de golpe al cerrar. Nunca devuelve mensajes ni quién votó qué.
+-- Devuelve {cerrada, cierra, votos, anonimos: los puntos que tiene guardados quien pregunta, filas: [{id, nombre, apodo,
+-- puesto, puntos, seis_siete, meh, no, yo}]}: los 10 primeros y, si no está entre ellos, quien pregunta.
+-- Errores: 'sesion', 'fecha', 'sin-abrir' (aún no ha abierto ninguno de los suyos).
+create function public.tabla_67(clave text) returns jsonb
+language plpgsql stable security definer
+set search_path = ''
+as $$
+declare
+	quien uuid := privado.invitado_de_clave(clave);
+	cerrada boolean := now() >= privado.cierre_67();
+begin
+	if privado.regalos_fase() <> 'abrir' then
+		raise exception 'fecha' using errcode = 'P0001';
+	end if;
+	if not privado.ve_tabla_67(quien) then
+		raise exception 'sin-abrir' using errcode = 'P0001';
+	end if;
+	return (
+		with votos as (
+			select r.de, r.voto, r.votado_en, r.anonimo, case r.voto when '67' then 67 when 'meh' then 33 else 0 end as vale
+			from public.regalos r
+			join public.invitados i on i.id = r.de and i.visible and i.rol <> 'admin'
+			where r.voto is not null and r.votado_en < privado.cierre_67()
+		), sumas as (
+			select v.de, sum(v.vale)::integer as puntos, count(*) filter (where v.voto = '67') as seis_siete,
+				count(*) filter (where v.voto = 'meh') as meh, count(*) filter (where v.voto = 'no') as no_67, max(v.votado_en) as ultimo
+			from votos v where cerrada or not v.anonimo
+			group by v.de
+		), puestos as (
+			select s.*, row_number() over (order by s.puntos desc, s.seis_siete desc, s.ultimo, s.de) as puesto from sumas s
+		)
+		select jsonb_build_object(
+			'cerrada', cerrada,
+			'cierra', privado.cierre_67(),
+			'votos', (select coalesce(sum(s.seis_siete + s.meh + s.no_67), 0) from sumas s),
+			'anonimos', case when cerrada then 0 else (select coalesce(sum(v.vale), 0) from votos v where v.de = quien and v.anonimo) end,
+			'filas', coalesce((
+				select jsonb_agg(jsonb_build_object(
+					'id', i.id, 'nombre', i.nombre, 'apodo', i.apodo, 'puesto', p.puesto, 'puntos', p.puntos,
+					'seis_siete', p.seis_siete, 'meh', p.meh, 'no', p.no_67, 'yo', p.de = quien
+				) order by p.puesto)
+				from puestos p join public.invitados i on i.id = p.de
+				where p.puesto <= 10 or p.de = quien
+			), '[]'::jsonb)
+		)
+	);
 end;
 $$;
 
@@ -173,5 +258,6 @@ $$;
 
 -- ───────────────────────── Permisos ─────────────────────────
 
-revoke all on function public.mis_regalos(text), public.valorar_regalo(text, bigint, boolean), public.hacer_mantellina(text, integer, integer, integer, integer, boolean) from public, anon, authenticated;
-grant execute on function public.mis_regalos(text), public.valorar_regalo(text, bigint, boolean), public.hacer_mantellina(text, integer, integer, integer, integer, boolean) to anon, authenticated;
+revoke all on function privado.cierre_67(), privado.ve_tabla_67(uuid) from public, anon, authenticated;
+revoke all on function public.mis_regalos(text), public.valorar_regalo(text, bigint, text), public.tabla_67(text), public.hacer_mantellina(text, integer, integer, integer, integer, boolean) from public, anon, authenticated;
+grant execute on function public.mis_regalos(text), public.valorar_regalo(text, bigint, text), public.tabla_67(text), public.hacer_mantellina(text, integer, integer, integer, integer, boolean) to anon, authenticated;

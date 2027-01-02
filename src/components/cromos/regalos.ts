@@ -68,6 +68,31 @@ export interface Persona {
 	nombre: string;
 	apodo: string | null;
 }
+/** Lo que vota quien recibe un regalo: 6-7, meh o no 6-7 */
+export type Voto = '67' | 'meh' | 'no';
+export const PUNTOS: Record<Voto, number> = { '67': 67, meh: 33, no: 0 };
+/** Cuándo se cierra la tabla y hay ganador (al acabar el día de Reyes) */
+const CIERRE = Date.parse('2027-01-07T08:00:00+01:00');
+export const tablaCerrada = () => Date.now() >= CIERRE;
+export interface FilaTabla extends Persona {
+	id: string;
+	puesto: number;
+	puntos: number;
+	seis_siete: number;
+	meh: number;
+	no: number;
+	yo: boolean;
+}
+export interface Tabla67 {
+	cerrada: boolean;
+	cierra: string;
+	/** Los que se han votado ya (sin los anónimos, hasta que se cierre) */
+	votos: number;
+	/** Los puntos que tiene guardados de sus anónimos: se suman al cerrar */
+	anonimos: number;
+	/** Los 10 primeros y, si no está entre ellos, uno mismo */
+	filas: FilaTabla[];
+}
 export interface Enviado {
 	id: number;
 	para: Persona & { id: string };
@@ -78,8 +103,8 @@ export interface Enviado {
 	carbon: boolean;
 	/** Los que se dejaron a la vez (un cumpleañero a varios) comparten la hora */
 	creado: string;
-	/** Lo que le ha parecido a quien lo recibió: 6-7 (true) o no 6-7 (false). Null: aún no lo ha dicho */
-	gusta?: boolean | null;
+	/** Lo que le ha parecido a quien lo recibió. Null: aún no lo ha dicho */
+	voto?: Voto | null;
 }
 export interface Recibido {
 	id: number;
@@ -91,8 +116,8 @@ export interface Recibido {
 	/** Null: anónimo («un paje-ro») */
 	de: Persona | null;
 	abierto: boolean;
-	/** Si le ha parecido 6-7. Null: aún no lo ha dicho (el de Enrique no se valora) */
-	gusta?: boolean | null;
+	/** Lo que le ha parecido. Null: aún no lo ha dicho (el de Enrique no se vota) */
+	voto?: Voto | null;
 }
 export interface MisRegalos {
 	fase: Fase;
@@ -100,6 +125,8 @@ export interface MisRegalos {
 	sin_limite: boolean;
 	/** Los que le quedan hoy. Null si no tiene límite */
 	quedan: number | null;
+	/** Ya puede ver la tabla y qué han votado a los suyos: cuando abre su primer regalo (o si no le han dejado ninguno) */
+	tabla?: boolean;
 	enviados: Enviado[];
 	cuantos_recibidos: number;
 	/** Solo desde Reyes */
@@ -123,7 +150,7 @@ const CLAVE_DEMO = 'trio-demo-regalos';
 interface Demo {
 	enviados: Enviado[];
 	abiertos: number[];
-	gusta?: Record<number, boolean>;
+	votos?: Record<number, Voto>;
 }
 function leerDemo(): Demo {
 	try {
@@ -183,8 +210,9 @@ export async function misRegalos(): Promise<MisRegalos> {
 		sin_limite: cumple,
 		quedan: cumple ? null : Math.max(0, MAXIMO - deHoy(d)),
 		enviados: d.enviados,
+		tabla: f === 'abrir' && (!recibidosDemo().length || recibidosDemo().some((r) => d.abiertos.includes(r.id))),
 		cuantos_recibidos: recibidosDemo().length,
-		recibidos: f === 'abrir' ? recibidosDemo().map((r) => ({ ...r, abierto: d.abiertos.includes(r.id), gusta: d.gusta?.[r.id] ?? null })) : null,
+		recibidos: f === 'abrir' ? recibidosDemo().map((r) => ({ ...r, abierto: d.abiertos.includes(r.id), voto: d.votos?.[r.id] ?? null })) : null,
 	};
 }
 
@@ -225,11 +253,26 @@ export async function abrirRegalo(id: number): Promise<boolean> {
 	return id === 0 && (await import('./pegatinas')).darDemo('carbon-enrique', true);
 }
 
-/** RPC `valorar_regalo(clave, regalo, gusta)`: 6-7 o no 6-7. Lo ve quien lo dejó. Errores: 'fecha', 'no-existe' (o sin abrir). */
-export async function valorarRegalo(id: number, gusta: boolean) {
-	if (usaBD()) return rpcConClave<void>('valorar_regalo', { regalo: id, gusta });
+/**
+ * RPC `valorar_regalo(clave, regalo, voto)`. Lo ve quien lo dejó y suma en la tabla. Errores: 'fecha', 'no-existe' (o sin
+ * abrir), 'cerrada' (la tabla ya se cerró y ese voto contó).
+ */
+export async function valorarRegalo(id: number, voto: Voto) {
+	if (usaBD()) return rpcConClave<void>('valorar_regalo', { regalo: id, voto });
 	const d = leerDemo();
-	guardarDemo({ ...d, gusta: { ...d.gusta, [id]: gusta } });
+	guardarDemo({ ...d, votos: { ...d.votos, [id]: voto } });
+}
+
+/** RPC `tabla_67(clave)`: quién se lleva más puntos con sus regalos */
+export async function tabla67(): Promise<Tabla67> {
+	if (usaBD()) return rpcConClave<Tabla67>('tabla_67');
+	const cerrada = tablaCerrada();
+	const filas = [
+		{ id: 'demo-1', nombre: 'Lucía Demo', apodo: 'Luci', seis_siete: 3, meh: 1, no: 0 },
+		{ id: 'demo-2', nombre: 'Marcos Demo', apodo: null, seis_siete: 2, meh: 2, no: 1 },
+		{ id: 'demo-3', nombre: 'Irene Demo', apodo: null, seis_siete: 1, meh: 0, no: 2 },
+	].map((f, i) => ({ ...f, puesto: i + 1, puntos: f.seis_siete * PUNTOS['67'] + f.meh * PUNTOS.meh, yo: false }));
+	return { cerrada, cierra: new Date(CIERRE).toISOString(), votos: 12, anonimos: 0, filas };
 }
 
 /**
@@ -257,6 +300,8 @@ export function mensajeError(e: unknown): string {
 			texto: `Escribe un mensaje (como mucho ${MAX_LETRAS} letras).`,
 			limite: `Ya has dejado tus ${MAXIMO} regalos de hoy. Si quieres cambiar uno, quita antes otro de los de hoy.`,
 			repetido: 'A esa persona ya le has dejado un regalo.',
+			'sin-abrir': 'Abre antes tu primer regalo.',
+			cerrada: 'La tabla ya está cerrada: lo que votaste se queda como está.',
 			'no-existe': 'Ese regalo ya no está.',
 			sesion: 'Tu sesión ha caducado: vuelve a entrar.',
 		}[codigo] ?? 'No se ha podido. Prueba otra vez en un momento.'
