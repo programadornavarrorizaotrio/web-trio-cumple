@@ -81,8 +81,9 @@ export const CONFIG = {
 
 // ───────────────────────── Rangos ─────────────────────────
 // Los diez del LoL, del Hierro al Challenger. Gran Maestro es la meta de quien juega casi todos los días (1 juego
-// al día y 2 en fin de semana). A Challenger no se llega sin el casino: lo máximo sin apostar es 2250 (75 tiradas
-// de 30 y ningún diablillo). Los mismos valores están en la tabla `rangos`. TODO(admin): editables.
+// al día y 2 en fin de semana). A Challenger no se llega sin el casino: haría falta sacar más de 30 de media
+// en las 75 tiradas, y solo los dos juegos sin tope pasan de ahí. Los mismos valores están en la tabla `rangos`.
+// TODO(admin): editables.
 
 export type Emblema = 'iron' | 'bronze' | 'silver' | 'gold' | 'platinum' | 'emerald' | 'diamond' | 'master' | 'grandmaster' | 'challenger';
 
@@ -125,6 +126,11 @@ export interface Minijuego {
 	descripcion: string;
 	/** Máximo de puntos por partida (0 en los de casino, donde se apuestan los puntos propios) */
 	maxPuntos: number;
+	/**
+	 * Partida sin final, 1 LP por obstáculo y cada uno más difícil. `maxPuntos` no es una meta: está muy por encima de lo
+	 * que se puede sacar, para que nadie mande al servidor una cifra inventada.
+	 */
+	sinTope?: boolean;
 	/** Recurso de Catan que da el hexágono en el tablero */
 	recurso: string;
 	/** Juego de casino: sin tirada ni ficha, se puede jugar siempre y se apuestan puntos propios (ver `girarRuleta` y `repartirBlackjack`) */
@@ -151,8 +157,8 @@ export const MINIJUEGOS: Minijuego[] = [
 	{ id: 'adivina-cromo', titulo: 'Adivina el cromo', descripcion: 'Una foto muy difuminada que se va aclarando: acierta quién es.', maxPuntos: 30, recurso: 'Tabaco', disponible: true },
 	{ id: 'conga-catan', titulo: 'La conga de Catan', descripcion: 'Guía a la rana: cada cosa que comes suma a un invitado a la conga. Esquiva al diablillo.', maxPuntos: 30, recurso: 'Cebada', disponible: true },
 	{ id: 'wordle-trio', titulo: 'Wordle del trío', descripcion: 'Adivina la palabra del día en pocos intentos.', maxPuntos: 30, recurso: 'Cerveza', servidor: true, disponible: true },
-	{ id: 'rana-voladora', titulo: 'La rana voladora', descripcion: 'Aletea para colar a la rana por los huecos de las torres.', maxPuntos: 30, recurso: 'Mineral', disponible: true },
-	{ id: 'rana-calle', titulo: 'La rana cruza la calle', descripcion: 'Salta entre coches y barriles para llegar a la fiesta.', maxPuntos: 30, recurso: 'Ladrillo', disponible: true },
+	{ id: 'rana-voladora', titulo: 'La rana voladora', descripcion: 'Aletea para colar a la rana por los huecos de las torres, cada vez más difíciles.', maxPuntos: 100, sinTope: true, recurso: 'Mineral', disponible: true },
+	{ id: 'rana-calle', titulo: 'La rana cruza la calle', descripcion: 'Salta entre coches y barriles, cada vez con más tráfico.', maxPuntos: 100, sinTope: true, recurso: 'Ladrillo', disponible: true },
 	{ id: 'tira-cana', titulo: 'Tira la caña', descripcion: 'Llena cada vaso justo hasta la raya, contando con la espuma.', maxPuntos: 30, recurso: 'Trigo', disponible: true },
 	{ id: 'quien-lo-dijo', titulo: '¿Quién lo dijo?', descripcion: 'Acierta de qué invitado es cada frase y cada mote.', maxPuntos: 30, recurso: 'Madera', disponible: true },
 ];

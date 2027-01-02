@@ -3,10 +3,8 @@
 
 export const CELDA = 40;
 export const ANCHO = CELDA * 9;
-/** Carriles (calles y río) hasta la fiesta */
-export const META = 15;
-/** Sin avanzar este tiempo, el diablillo alcanza a la rana */
-export const PACIENCIA = 7;
+/** Filas que se ven */
+export const VISTAS = 12;
 
 const SALTO = 0.11; // lo que dura un salto
 const ATRAS = 2; // filas que puede volver atrás: las que se ven
@@ -24,7 +22,9 @@ export interface Cosa {
 }
 
 export interface Fila {
-	tipo: 'hierba' | 'calle' | 'rio' | 'meta';
+	tipo: 'hierba' | 'calle' | 'rio';
+	/** Carriles (calles y río) que hay antes de esta fila */
+	antes: number;
 	clase?: Clase;
 	/** Hacia la derecha, positiva */
 	velocidad: number;
@@ -46,58 +46,82 @@ export interface Cruce {
 	cruzados: number;
 	/** Segundos sin llegar a una fila nueva */
 	quieta: number;
-	estado: 'espera' | 'cruzando' | 'atropello' | 'agua' | 'diablillo' | 'meta';
+	/** Hacia dónde va el último carril puesto: se alternan */
+	sentido: number;
+	tramos: number;
+	azar: () => number;
+	estado: 'espera' | 'cruzando' | 'atropello' | 'agua' | 'diablillo';
 }
 
-// Los tramos hasta la fiesta, con una franja de hierba entre uno y otro. Suman META carriles
-const TRAMOS: { tipo: 'calle' | 'rio'; carriles: number }[] = [
-	{ tipo: 'calle', carriles: 2 },
-	{ tipo: 'calle', carriles: 2 },
-	{ tipo: 'rio', carriles: 2 },
-	{ tipo: 'calle', carriles: 3 },
-	{ tipo: 'rio', carriles: 2 },
-	{ tipo: 'calle', carriles: 4 },
-];
+// No hay meta: cada carril es algo más difícil que el anterior. Va de `al empezar` hacia `al final` sin llegar nunca; a
+// los `ritmo` carriles lleva hechos dos tercios del camino.
+const curva = (alEmpezar: number, alFinal: number, ritmo: number) => (carril: number) => alFinal + (alEmpezar - alFinal) * Math.exp(-carril / ritmo);
 
-// Cuántos van en cada vuelta, su largo, el hueco mínimo entre ellos y su velocidad del primer carril al último
-const CLASES: Record<Clase, { cuantos: number; largo: number; hueco: number; velocidad: readonly [number, number] }> = {
-	patinete: { cuantos: 3, largo: 30, hueco: 110, velocidad: [70, 140] },
-	coche: { cuantos: 3, largo: 60, hueco: 105, velocidad: [48, 105] },
-	camion: { cuantos: 2, largo: 104, hueco: 130, velocidad: [40, 88] },
-	barriles: { cuantos: 3, largo: 108, hueco: 44, velocidad: [32, 62] },
+/** Segundos sin avanzar hasta que el diablillo alcanza a la rana */
+export const paciencia = curva(7, 4, 60);
+/** Carriles de un tramo de calle y de río, hasta la siguiente franja de hierba */
+const calles = curva(2, 5, 50);
+const rios = curva(1.6, 3.5, 60);
+/** Probabilidad de que un carril lleve un vehículo más, o unos barriles menos */
+const apretado = curva(0, 0.85, 50);
+
+// Cuántos van en cada vuelta (y en los carriles apretados), su largo, el hueco mínimo entre ellos y su velocidad
+const CLASES: Record<Clase, { cuantos: number; apretados: number; largo: number; hueco: number; velocidad: (carril: number) => number }> = {
+	patinete: { cuantos: 3, apretados: 5, largo: 30, hueco: 80, velocidad: curva(68, 215, 45) },
+	coche: { cuantos: 3, apretados: 4, largo: 60, hueco: 80, velocidad: curva(46, 165, 45) },
+	camion: { cuantos: 2, apretados: 3, largo: 104, hueco: 86, velocidad: curva(40, 135, 45) },
+	barriles: { cuantos: 3, apretados: 3, largo: 108, hueco: 60, velocidad: curva(32, 90, 50) },
 };
+/** Lo que mide un barril: en los carriles apretados van de dos en dos en vez de tres */
+export const BARRIL = 36;
 
 function crearFila(tipo: 'calle' | 'rio', clase: Clase, carril: number, sentido: number, azar: () => number): Fila {
 	const c = CLASES[clase];
-	const progreso = carril / (META - 1);
-	const rapidez = (c.velocidad[0] + (c.velocidad[1] - c.velocidad[0]) * progreso) * (0.88 + azar() * 0.24);
+	const esApretado = azar() < apretado(carril);
+	const cuantos = esApretado ? c.apretados : c.cuantos;
+	const largo = clase === 'barriles' && esApretado ? BARRIL * 2 : c.largo;
+	const rapidez = c.velocidad(carril) * (0.85 + azar() * 0.3);
 	// Lo que sobra de la vuelta se reparte al azar entre los huecos
-	const sobra = VUELTA - c.cuantos * (c.largo + c.hueco);
-	const partes = Array.from({ length: c.cuantos }, () => azar() + 0.2);
+	const sobra = VUELTA - cuantos * (largo + c.hueco);
+	const partes = Array.from({ length: cuantos }, () => azar() + 0.2);
 	const total = partes.reduce((a, b) => a + b, 0);
 	let x = azar() * VUELTA;
 	const cosas = partes.map((parte) => {
-		const cosa = { x: (x % VUELTA) - FUERA, largo: c.largo, color: Math.floor(azar() * 5) };
-		x += c.largo + c.hueco + (sobra * parte) / total;
+		const cosa = { x: (x % VUELTA) - FUERA, largo, color: Math.floor(azar() * 5) };
+		x += largo + c.hueco + (sobra * parte) / total;
 		return cosa;
 	});
-	return { tipo, clase, velocidad: rapidez * sentido, cosas };
+	return { tipo, antes: carril, clase, velocidad: rapidez * sentido, cosas };
+}
+
+/** Pone tramos por delante, con una franja de hierba entre uno y otro, hasta pasar de lo que se ve */
+function ponerFilas(c: Cruce) {
+	const { azar } = c;
+	while (c.filas.length < c.lejos + VISTAS + 2) {
+		const ultima = c.filas[c.filas.length - 1];
+		let carril = ultima.antes;
+		// Se empieza con dos calles; después, un río cada tres tramos más o menos, y nunca dos seguidos
+		const rio = c.tramos > 1 && c.filas[c.filas.length - 2]?.tipo !== 'rio' && azar() < 0.45;
+		const carriles = Math.max(1, Math.round((rio ? rios : calles)(carril) + azar() - 0.5));
+		for (let i = 0; i < carriles; i++) {
+			const suerte = azar();
+			const clase: Clase = rio ? 'barriles' : suerte < 0.55 ? 'coche' : suerte < 0.78 ? 'camion' : 'patinete';
+			c.filas.push(crearFila(rio ? 'rio' : 'calle', clase, carril++, c.sentido, azar));
+			c.sentido = -c.sentido;
+		}
+		c.filas.push({ tipo: 'hierba', antes: carril, velocidad: 0, cosas: [] });
+		c.tramos++;
+	}
 }
 
 export function crearCruce(azar: () => number = Math.random): Cruce {
-	const filas: Fila[] = [{ tipo: 'hierba', velocidad: 0, cosas: [] }];
-	let carril = 0;
-	let sentido = azar() < 0.5 ? 1 : -1;
-	for (const tramo of TRAMOS) {
-		for (let i = 0; i < tramo.carriles; i++) {
-			const suerte = azar();
-			const clase: Clase = tramo.tipo === 'rio' ? 'barriles' : suerte < 0.55 ? 'coche' : suerte < 0.8 ? 'camion' : 'patinete';
-			filas.push(crearFila(tramo.tipo, clase, carril++, sentido, azar));
-			sentido = -sentido;
-		}
-		filas.push({ tipo: carril === META ? 'meta' : 'hierba', velocidad: 0, cosas: [] });
-	}
-	return { filas, x: ANCHO / 2, fila: 0, salto: null, pedido: null, lejos: 0, cruzados: 0, quieta: 0, estado: 'espera' };
+	const cruce: Cruce = {
+		filas: [{ tipo: 'hierba', antes: 0, velocidad: 0, cosas: [] }],
+		x: ANCHO / 2, fila: 0, salto: null, pedido: null, lejos: 0, cruzados: 0, quieta: 0,
+		sentido: azar() < 0.5 ? 1 : -1, tramos: 0, azar, estado: 'espera',
+	};
+	ponerFilas(cruce);
+	return cruce;
 }
 
 /** Salta una casilla: `filas` 1 es adelante y -1, atrás; `lados` 1 es a la derecha */
@@ -120,7 +144,8 @@ const tocado = (c: Cruce, fila: Fila, margen: number) => fila.cosas.find((o) => 
 
 /** Avanza `dt` segundos (pasos pequeños: 1/120). Los coches se mueven también antes de empezar */
 export function avanzar(c: Cruce, dt: number) {
-	for (const fila of c.filas) {
+	// Solo las que se ven
+	for (const fila of c.filas.slice(Math.max(0, c.lejos - ATRAS - 1))) {
 		for (const o of fila.cosas) {
 			o.x += fila.velocidad * dt;
 			if (fila.velocidad > 0 && o.x > ANCHO + FUERA) o.x -= VUELTA;
@@ -142,7 +167,8 @@ export function avanzar(c: Cruce, dt: number) {
 		c.lejos = c.fila;
 		c.quieta = 0;
 		// Un carril está cruzado cuando la rana pasa al siguiente
-		c.cruzados = c.filas.slice(0, c.lejos).filter((f) => f.tipo === 'calle' || f.tipo === 'rio').length;
+		c.cruzados = c.filas[c.lejos].antes;
+		ponerFilas(c);
 	}
 
 	const fila = c.filas[c.fila];
@@ -152,8 +178,8 @@ export function avanzar(c: Cruce, dt: number) {
 		if (tocado(c, fila, 4)) c.x += fila.velocidad * dt;
 		else c.estado = 'agua';
 		if (c.x < 0 || c.x > ANCHO) c.estado = 'agua';
-	} else if (fila.tipo === 'meta') c.estado = 'meta';
-	if (c.estado === 'cruzando' && c.quieta >= PACIENCIA) c.estado = 'diablillo';
+	}
+	if (c.estado === 'cruzando' && c.quieta >= paciencia(c.cruzados)) c.estado = 'diablillo';
 
 	if (c.estado === 'cruzando' && !c.salto && c.pedido) {
 		const [lados, filas] = c.pedido;

@@ -82,7 +82,7 @@ export async function lanzar(id: MinijuegoId) {
 
 	q('[data-titulo]').textContent = info.titulo;
 	q('[data-instrucciones]').textContent = juego.instrucciones;
-	q('[data-limite]').textContent = info.libre ? 'Apuestas tus LP · juega cuando quieras' : `Hasta ${info.maxPuntos} LP · un intento al día`;
+	q('[data-limite]').textContent = info.libre ? 'Apuestas tus LP · juega cuando quieras' : info.sinTope ? 'Sin límite de LP · una partida al día' : `Hasta ${info.maxPuntos} LP · un intento al día`;
 	const botonJugar = q<HTMLButtonElement>('[data-jugar]');
 	botonJugar.hidden = false;
 	botonJugar.disabled = false;

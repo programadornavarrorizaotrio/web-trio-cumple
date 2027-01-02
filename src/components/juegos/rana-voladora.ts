@@ -1,20 +1,20 @@
 // La rana voladora: tocas y aletea; sin tocar, cae. Hay que colarse por los huecos de las torres de ladrillo.
 // Tres vuelos y cuenta el mejor, para que un choque tonto en la primera torre no se cargue el día.
-// 2 LP por torre; con la 15 se llega a la meta. La física y la dificultad están en rana-voladora-fisica.ts.
+// 1 LP por torre, sin final: cada torre es más difícil que la anterior. La física y la dificultad están en rana-voladora-fisica.ts.
 import { MINIJUEGOS } from './liga';
-import { ALTO, ANCHO, ANCHO_TORRE, META, RADIO, RANA_X, SUELO, avanzar, crearVuelo, saltar, type Vuelo } from './rana-voladora-fisica';
+import { ALTO, ANCHO, ANCHO_TORRE, RADIO, RANA_X, SUELO, avanzar, crearVuelo, saltar, type Vuelo } from './rana-voladora-fisica';
 import type { Contexto, Resultado } from './partida';
 
 const VUELOS = 3;
-const LP_POR_TORRE = 2;
+const VICTORIA = 15; // torres para que salga «Victoria»
 
-export const instrucciones = `Toca la pantalla para que la rana aletee y cuélala por los huecos de las torres. Tienes ${VUELOS} vuelos y cuenta el mejor: ${LP_POR_TORRE} LP por torre.`;
+export const instrucciones = `Toca la pantalla para que la rana aletee y cuélala por los huecos de las torres. Tienes ${VUELOS} vuelos y cuenta el mejor. 1 LP por torre, sin límite: cada vez va más deprisa, con huecos más pequeños y torres que se mueven.`;
 
 const MAX = MINIJUEGOS.find((m) => m.id === 'rana-voladora')!.maxPuntos;
 const PASO = 1 / 120; // la física va siempre a este ritmo, sea cual sea la pantalla
 const PAUSA_CAIDA = 700; // ms sin hacer caso a los toques, para no gastar el vuelo siguiente sin querer
 
-const lpDe = (torres: number) => Math.min(MAX, torres * LP_POR_TORRE);
+const lpDe = (torres: number) => Math.min(MAX, torres);
 
 function cargar(src: string): Promise<HTMLImageElement | null> {
 	return new Promise((resolve) => {
@@ -182,17 +182,16 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc }: 
 			cancelAnimationFrame(cuadro);
 			clearTimeout(temporizador);
 			removeEventListener('keydown', alTeclado);
-			resolve({ puntos: lpDe(mejor), detalle: `${mejor} ${mejor === 1 ? 'torre' : 'torres'} en tu mejor vuelo`, marca: mejor });
+			resolve({ puntos: lpDe(mejor), detalle: `${mejor} ${mejor === 1 ? 'torre' : 'torres'} en tu mejor vuelo`, marca: mejor, victoria: mejor >= VICTORIA });
 		}
 
 		function acabarVuelo() {
-			const llega = vuelo.estado === 'meta';
 			mejor = Math.max(mejor, vuelo.pasadas);
 			fase = 'caida';
-			mensaje = llega ? '¡Has llegado a la meta!' : `¡Ay! ${vuelo.pasadas} ${vuelo.pasadas === 1 ? 'torre' : 'torres'}`;
-			navigator.vibrate?.(llega ? 30 : [80, 40, 80]);
+			mensaje = `¡Ay! ${vuelo.pasadas} ${vuelo.pasadas === 1 ? 'torre' : 'torres'}`;
+			navigator.vibrate?.([80, 40, 80]);
 			dibujar();
-			if (llega || numero === VUELOS) {
+			if (numero === VUELOS) {
 				temporizador = window.setTimeout(terminar, 1200);
 				return;
 			}

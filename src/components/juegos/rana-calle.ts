@@ -1,33 +1,32 @@
-// La rana cruza la calle: un toque es un salto adelante y deslizar, a los lados o atrás. Del estanco a la fiesta entre
-// coches, patinetes y camiones de cerveza, con un río que se cruza sobre barriles. Si se queda parada, la pilla el
-// diablillo. Tres intentos y cuenta el mejor: 2 LP por carril; con los 15 se llega a la fiesta.
+// La rana cruza la calle: un toque es un salto adelante y deslizar, a los lados o atrás. La rana sale del estanco y
+// cruza entre coches, patinetes y camiones de cerveza, con ríos que se pasan sobre barriles. Si se queda parada, la pilla
+// el diablillo. Tres intentos y cuenta el mejor: 1 LP por carril, sin final; cada carril es más difícil que el anterior.
 // La física y la dificultad están en rana-calle-fisica.ts.
 import { MINIJUEGOS } from './liga';
-import { ANCHO, CELDA, PACIENCIA, avanzar, crearCruce, saltar, type Cruce, type Fila } from './rana-calle-fisica';
+import { ANCHO, BARRIL, CELDA, VISTAS, avanzar, crearCruce, paciencia, saltar, type Cruce, type Fila } from './rana-calle-fisica';
 import { cabezaRana, cargarImagen, cartel, crearLienzo } from './lienzo';
 import type { Contexto, Resultado } from './partida';
 
 const INTENTOS = 3;
-const LP_POR_CARRIL = 2;
+const VICTORIA = 15; // carriles para que salga «Victoria»
 
-export const instrucciones = `Toca para saltar hacia delante y desliza para ir a los lados. Cruza las calles y pasa el río sobre los barriles, sin quedarte parado o te pillará el diablillo. Tienes ${INTENTOS} intentos y cuenta el mejor: ${LP_POR_CARRIL} LP por carril.`;
+export const instrucciones = `Toca para saltar hacia delante y desliza para ir a los lados. Cruza las calles y pasa el río sobre los barriles, sin quedarte parado o te pillará el diablillo. Tienes ${INTENTOS} intentos y cuenta el mejor. 1 LP por carril, sin límite: cada vez hay más tráfico y va más deprisa.`;
 
 const MAX = MINIJUEGOS.find((m) => m.id === 'rana-calle')!.maxPuntos;
 const PASO = 1 / 120; // la física va siempre a este ritmo, sea cual sea la pantalla
 const PAUSA = 900; // ms sin hacer caso a los toques, para no gastar el intento siguiente sin querer
-const ALTO = CELDA * 12;
+const ALTO = CELDA * VISTAS;
 const FILAS_DETRAS = 2; // las que se ven por debajo de la rana
-const SUSTO = 3; // segundos parada a partir de los que asoma el diablillo
+const SUSTO = 0.45; // fracción de la paciencia a partir de la que asoma el diablillo
 const UMBRAL = 22; // px de deslizamiento para que no sea un toque
 const COLORES = ['#e2293b', '#3f7fd0', '#f0bc44', '#f4f0e6', '#7a4fc0'];
 const MENSAJES: Partial<Record<Cruce['estado'], string>> = {
 	atropello: '¡Atropello!',
 	agua: '¡Al agua!',
 	diablillo: '¡Te pilló el diablillo!',
-	meta: '¡Has llegado a la fiesta!',
 };
 
-const lpDe = (carriles: number) => Math.min(MAX, carriles * LP_POR_CARRIL);
+const lpDe = (carriles: number) => Math.min(MAX, carriles);
 
 export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc, ladronSrc }: Contexto): Promise<Resultado> {
 	const [rana, diablillo] = await Promise.all([cargarImagen(ranaSrc), cargarImagen(ladronSrc)]);
@@ -56,6 +55,7 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc, la
 		let temporizador = 0;
 
 		// --- Dibujo ---
+		const asustada = () => cruce.quieta > paciencia(cruce.cruzados) * SUSTO;
 		const arribaDe = (fila: number) => ALTO - (fila - camara + 1) * CELDA;
 
 		function caja(x: number, y: number, ancho: number, alto: number, radio: number, color: string) {
@@ -111,9 +111,8 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc, la
 			ctx.restore();
 		}
 		function barriles(x: number, largo: number) {
-			const uno = largo / 3;
-			for (let i = 0; i < 3; i++) {
-				const bx = x + i * uno;
+			const uno = BARRIL;
+			for (let bx = x; bx < x + largo - 1; bx += uno) {
 				caja(bx + 1, 5, uno - 2, CELDA - 10, 7, '#8a5a30');
 				ctx.fillStyle = '#6b4423';
 				ctx.fillRect(bx + 2, 14, uno - 4, 1.5);
@@ -123,35 +122,28 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc, la
 				ctx.fillRect(bx + uno - 10, 5, 3, CELDA - 10);
 			}
 		}
-		function rotulo(texto: string, y: number, fondo: string) {
-			caja(ANCHO / 2 - 82, y, 164, 28, 6, fondo);
+		function rotulo(texto: string, x: number, ancho: number, fondo: string) {
+			caja(x - ancho / 2, 6, ancho, 28, 6, fondo);
 			ctx.fillStyle = '#f0c14b';
 			ctx.textAlign = 'center';
 			ctx.textBaseline = 'middle';
 			ctx.font = '900 18px Georgia, serif';
-			ctx.fillText(texto, ANCHO / 2, y + 15);
+			ctx.fillText(texto, x, 21);
 		}
 
 		function pintarFila(n: number) {
 			const fila = cruce.filas[n];
 			ctx.save();
 			ctx.translate(0, arribaDe(n));
-			if (n > cruce.filas.length - 2) {
-				// La fiesta
-				ctx.fillStyle = n % 2 ? '#7a1f3a' : '#8f2947';
-				ctx.fillRect(0, 0, ANCHO, CELDA + 1);
-				if (fila) {
-					for (let i = 0; i < 18; i++) for (const j of [0, 1]) {
-						ctx.fillStyle = (i + j) % 2 ? '#f4f0e6' : '#1d1d1f';
-						ctx.fillRect(i * 20, CELDA - 12 + j * 6, 20, 6);
-					}
-				} else if (n === cruce.filas.length + 1) rotulo('LA FIESTA', 6, '#46290f');
-				else for (let i = 0; i < 5; i++) emoji(['🎉', '🍻', '🎶', '🪩', '🎂'][(i + n) % 5], 36 + i * 72, CELDA / 2, 22);
-			} else if (!fila || fila.tipo === 'hierba') {
+			if (!fila || fila.tipo === 'hierba') {
 				ctx.fillStyle = n % 2 ? '#9ccb52' : '#a9d160';
 				ctx.fillRect(0, 0, ANCHO, CELDA + 1);
-				if (n === -1) rotulo('ESTANCO', 6, '#7a1f3a');
-				else if (n > 0) for (const i of [0.5, 8.5]) emoji('🌿', (i * CELDA + n * 53) % ANCHO, CELDA / 2, 18);
+				if (n === -1) rotulo('ESTANCO', ANCHO / 2, 164, '#7a1f3a');
+				else if (fila && n > 0) {
+					emoji('🌿', (n * 53) % (ANCHO - 120) + 20, CELDA / 2, 18);
+					// Un cartel con los carriles que se llevan al llegar aquí
+					rotulo(String(fila.antes), ANCHO - 34, 44, '#7a4a1e');
+				}
 			} else if (fila.tipo === 'calle') {
 				ctx.fillStyle = '#4b4f57';
 				ctx.fillRect(0, 0, ANCHO, CELDA + 1);
@@ -202,9 +194,9 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc, la
 		}
 
 		function pintarDiablillo() {
-			if (cruce.estado !== 'diablillo' && (cruce.estado !== 'cruzando' || cruce.quieta < SUSTO)) return;
+			if (cruce.estado !== 'diablillo' && (cruce.estado !== 'cruzando' || !asustada())) return;
 			// Se acerca por detrás hasta alcanzarla
-			const cerca = Math.min(1, (cruce.quieta - SUSTO) / (PACIENCIA - SUSTO));
+			const cerca = Math.min(1, (cruce.quieta / paciencia(cruce.cruzados) - SUSTO) / (1 - SUSTO));
 			const y = arribaDe(cruce.fila) + CELDA / 2 + (1 - cerca) * CELDA * 3.2 + 12;
 			if (diablillo) {
 				const alto = 62;
@@ -216,7 +208,7 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc, la
 		function dibujar() {
 			const primera = Math.floor(camara);
 			// De arriba abajo, para que los coches no queden tapados por la fila de encima
-			for (let n = primera + 12; n >= primera; n--) pintarFila(n);
+			for (let n = primera + VISTAS; n >= primera; n--) pintarFila(n);
 			pintarRana();
 			pintarDiablillo();
 			if (fase === 'jugando' && cruce.estado === 'cruzando') {
@@ -242,17 +234,16 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc, la
 			cancelAnimationFrame(cuadro);
 			clearTimeout(temporizador);
 			removeEventListener('keydown', alTeclado);
-			resolve({ puntos: lpDe(mejor), detalle: `${mejor} ${mejor === 1 ? 'carril' : 'carriles'} en tu mejor intento`, marca: mejor });
+			resolve({ puntos: lpDe(mejor), detalle: `${mejor} ${mejor === 1 ? 'carril' : 'carriles'} en tu mejor intento`, marca: mejor, victoria: mejor >= VICTORIA });
 		}
 
 		function acabarIntento() {
-			const llega = cruce.estado === 'meta';
 			mejor = Math.max(mejor, cruce.cruzados);
 			fase = 'caida';
 			caida = 0;
 			mensaje = MENSAJES[cruce.estado] ?? '';
-			navigator.vibrate?.(llega ? 30 : [80, 40, 80]);
-			if (llega || intento === INTENTOS) {
+			navigator.vibrate?.([80, 40, 80]);
+			if (intento === INTENTOS) {
 				temporizador = window.setTimeout(terminar, 1400);
 				return;
 			}
@@ -279,7 +270,7 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc, la
 					resto -= PASO;
 				}
 				if (cruce.cruzados > antes) navigator.vibrate?.(12);
-				if (cruce.quieta < SUSTO) avisado = false;
+				if (!asustada()) avisado = false;
 				else if (!avisado) {
 					avisado = true;
 					navigator.vibrate?.([30, 60, 30]);

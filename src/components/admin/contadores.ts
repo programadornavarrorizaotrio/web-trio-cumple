@@ -45,9 +45,7 @@ const GRUPOS: { titulo: string; lineas: Linea[] }[] = [
 		titulo: 'Juegos',
 		lineas: [
 			{ id: 'partidas', titulo: 'Partidas de la liga', marca: (n) => `mejor, ${n} LP` },
-			{ id: 'perfecta-rana-voladora', titulo: 'La rana voladora, con el máximo' },
 			{ id: 'marca-rana-voladora', titulo: 'La rana voladora', marca: (n) => `${n} torres` },
-			{ id: 'perfecta-rana-calle', titulo: 'La rana cruza la calle, con el máximo' },
 			{ id: 'marca-rana-calle', titulo: 'La rana cruza la calle', marca: (n) => `${n} carriles` },
 			{ id: 'perfecta-tira-cana', titulo: 'Tira la caña, con el máximo' },
 			{ id: 'marca-tira-cana', titulo: 'Tira la caña', marca: (n) => `${n} perfectas` },

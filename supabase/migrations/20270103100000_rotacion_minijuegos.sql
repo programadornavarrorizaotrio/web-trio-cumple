@@ -1,7 +1,9 @@
 -- Tres minijuegos más (La rana cruza la calle, Tira la caña y ¿Quién lo dijo?) y rotación diaria: cada día salen seis
 -- juegos de la tirada, con los números repartidos de nuevo, y los demás descansan. Entran primero los que llevan más
 -- tiempo sin salir. Cada uno de los seis sigue saliendo 5 de las 36 combinaciones de dos dados y el diablillo (el 7), 6,
--- así que da igual cuántos juegos haya: no se reparten más LP.
+-- así que da igual cuántos juegos haya: no se juega más.
+-- La rana voladora y La rana cruza la calle no tienen final: 1 LP por torre o carril, cada uno más difícil que el
+-- anterior. Su `max_puntos` no es una meta, sino un tope contra trampas: los puntos los manda el navegador.
 -- Para añadir otro juego: su fila en `minijuegos` (y el juego en la web). Entra en el reparto del día siguiente.
 -- Publicar antes la web: la de antes no conoce los juegos nuevos.
 -- Contrato con el navegador: src/components/juegos/liga.ts
@@ -25,9 +27,11 @@ select privado.hoy(), m.id, m.numeros from public.minijuegos m where not m.libre
 alter table public.minijuegos drop column numeros;
 
 insert into public.minijuegos (id, titulo, max_puntos, libre, disponible, orden) values
-	('rana-calle', 'La rana cruza la calle', 30, false, true, 10),
+	('rana-calle', 'La rana cruza la calle', 100, false, true, 10),
 	('tira-cana', 'Tira la caña', 30, false, true, 11),
 	('quien-lo-dijo', '¿Quién lo dijo?', 30, false, true, 12);
+
+update public.minijuegos set max_puntos = 100 where id = 'rana-voladora';
 
 -- ───────────────────────── Funciones internas ─────────────────────────
 
