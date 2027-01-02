@@ -118,7 +118,7 @@ export const esVip = (puntos: number) => puntos >= RANGOS.find((r) => r.nombre =
 
 // ───────────────────────── Minijuegos ─────────────────────────
 
-export type MinijuegoId = 'memory-cromos' | 'golpea-rana' | 'ruleta-casino' | 'blackjack' | 'tragaperras' | 'adivina-cromo' | 'conga-catan' | 'wordle-trio' | 'rana-voladora' | 'rana-calle' | 'tira-cana';
+export type MinijuegoId = 'memory-cromos' | 'golpea-rana' | 'ruleta-casino' | 'blackjack' | 'tragaperras' | 'adivina-cromo' | 'conga-catan' | 'wordle-trio' | 'rana-voladora' | 'rana-calle' | 'tira-cana' | 'torre-cajas';
 
 export interface Minijuego {
 	id: MinijuegoId;
@@ -160,6 +160,7 @@ export const MINIJUEGOS: Minijuego[] = [
 	{ id: 'rana-voladora', titulo: 'La rana voladora', descripcion: 'Aletea para colar a la rana por los huecos de las torres, cada vez más difíciles.', maxPuntos: 100, sinTope: true, recurso: 'Mineral', disponible: true },
 	{ id: 'rana-calle', titulo: 'La rana cruza la calle', descripcion: 'Salta entre coches y barriles, cada vez con más tráfico.', maxPuntos: 100, sinTope: true, recurso: 'Ladrillo', disponible: true },
 	{ id: 'tira-cana', titulo: 'Tira la caña', descripcion: 'El bar se llena: sirve una caña a cada cliente antes de que se canse.', maxPuntos: 100, sinTope: true, recurso: 'Trigo', disponible: true },
+	{ id: 'torre-cajas', titulo: 'La torre de cajas', descripcion: 'Apila cajas de tabaco y de cerveza, cada vez más deprisa.', maxPuntos: 100, sinTope: true, recurso: 'Cartón', disponible: true },
 ];
 
 /** Del que más sale al que menos. Si hay más juegos que números, se vuelve a empezar: se comparten los que más salen */

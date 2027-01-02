@@ -51,6 +51,7 @@ const modulos: Partial<Record<MinijuegoId, () => Promise<Minijuego>>> = {
 	'rana-voladora': () => import('./rana-voladora'),
 	'rana-calle': () => import('./rana-calle'),
 	'tira-cana': () => import('./tira-cana'),
+	'torre-cajas': () => import('./torre-cajas'),
 };
 
 /**
