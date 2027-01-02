@@ -247,9 +247,9 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc, la
 
 		// --- Controles: deslizar el dedo o flechas/WASD ---
 		function girar(d: Casilla) {
-			// No se puede dar la vuelta sobre uno mismo
+			// No se puede dar la vuelta sobre uno mismo, tampoco cuando la rana va sola
 			const actual = direccion;
-			if (actual && culebra.length > 1 && d.x === -actual.x && d.y === -actual.y) return;
+			if (actual && d.x === -actual.x && d.y === -actual.y) return;
 			siguiente = d;
 			if (!actual && !temporizador) temporizador = window.setTimeout(paso, 0); // el primer gesto arranca
 		}
