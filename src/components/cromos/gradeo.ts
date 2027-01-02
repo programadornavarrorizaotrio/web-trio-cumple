@@ -5,7 +5,7 @@
 import { hayBD, rpcConClave, usaBD } from '../../lib/rpc';
 import { leerSesion } from '../registro/sesion';
 import type { Nota } from './funda';
-import { leerViaje, sincronizar, type Viajes } from './viaje';
+import { LLEGADA, leerViaje, sincronizar, type Viajes } from './viaje';
 
 export interface MiGradeo {
 	ve: true;
@@ -72,7 +72,12 @@ export async function estadoGradeo(): Promise<MiGradeo | null> {
 
 /** Los avisos de todas las páginas (Nav.astro), si los puede ver */
 export async function avisosGradeo() {
-	// De viaje en el tiempo: el marcador, lo escondido y el final
+	// De viaje en el tiempo: el marcador, lo escondido y el final. Y al llegar, también de vuelta, la máquina
+	try {
+		if (sessionStorage.getItem(LLEGADA)) void import('../personalizar/maquinaTiempo').then((m) => m.aterrizar()).catch(() => {});
+	} catch {
+		// Sin almacenamiento no hay aterrizaje
+	}
 	if (leerViaje() && !location.pathname.startsWith('/admin')) void import('../personalizar/viajeEnCurso').then((m) => m.montar()).catch(() => {});
 	const g = await estadoGradeo();
 	if (g) (await import('../personalizar/avisosGradeo')).avisar(g);

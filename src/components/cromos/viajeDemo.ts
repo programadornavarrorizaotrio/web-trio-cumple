@@ -8,7 +8,7 @@ import { RETOS } from './retos';
 import type { EventoViaje, ParteViaje, Viaje, Viajes } from './viaje';
 
 const CLAVE = 'trio-demo-viajes';
-type Guardado = { gastados: number; actual: Viaje | null };
+type Guardado = { gastados: number; actual: Viaje | null; sellos?: Partial<Record<EventoViaje, string>> };
 const leer = (): Guardado => JSON.parse(localStorage.getItem(CLAVE) ?? '{"gastados":0,"actual":null}');
 const guardar = (d: Guardado) => localStorage.setItem(CLAVE, JSON.stringify(d));
 
@@ -25,10 +25,14 @@ export const estadoViajes = (admin: boolean): Viajes => ({
 	quedan: admin ? 1 : Math.max(0, 2 - leer().gastados),
 	actual: actual(),
 	eventos: [
-		{ id: 'navidad', estuvo: false, completo: false },
-		{ id: 'inocentes', estuvo: true, completo: false },
-		{ id: 'ano-nuevo', estuvo: false, completo: false },
-	],
+		{ id: 'navidad', estuvo: false },
+		{ id: 'inocentes', estuvo: true },
+		{ id: 'ano-nuevo', estuvo: true },
+	].map((e) => {
+		const id = e.id as EventoViaje;
+		const sello = leer().sellos?.[id] ?? null;
+		return { id, estuvo: e.estuvo, completo: !admin && Boolean(sello), sello: admin || !e.estuvo ? sello : null };
+	}),
 });
 
 export function viajar(evento: EventoViaje): Viaje {
@@ -40,7 +44,7 @@ export function viajar(evento: EventoViaje): Viaje {
 		completado: false,
 		hechas: Object.fromEntries(PARTES[evento].map((p) => [p, []])),
 	};
-	guardar({ gastados: leer().gastados + 1, actual: v });
+	guardar({ ...leer(), gastados: leer().gastados + 1, actual: v });
 	return v;
 }
 
@@ -62,7 +66,9 @@ export async function pillar(parte: ParteViaje, pieza: string): Promise<Viaje & 
 		}
 	}
 	v.completado = PARTES[v.evento].every(completa);
-	guardar({ ...leer(), actual: v });
+	const { sellos = {}, ...resto } = leer();
+	if (v.completado) sellos[v.evento] ??= new Date().toISOString();
+	guardar({ ...resto, sellos, actual: v });
 	return { ...v, premio };
 }
 

@@ -115,7 +115,7 @@ const ejemplo = (id: EventoId, desde: string, hasta: string, en: string | null =
 	id, desde: `${desde}:00+01:00`, hasta: `${hasta}:00+01:00`, resguardo: 'admite' in EVENTOS[id], empezado: true, abierto: false, estuvo: en !== null, en: en && `${en}:00+01:00`, puesto, total,
 });
 const DEMO: Evento[] = [
-	ejemplo('navidad', '2026-12-25T00:00', '2026-12-26T00:00', '2026-12-25T10:32', 12, 64),
+	ejemplo('navidad', '2026-12-25T00:00', '2026-12-26T00:00', null, null, 64),
 	ejemplo('inocentes', '2026-12-28T00:00', '2026-12-29T17:00', '2026-12-28T09:05', 7, 81),
 	ejemplo('ano-nuevo', '2026-12-31T22:00', '2027-01-02T12:00', '2027-01-01T00:03', 31, 97),
 	ejemplo('juegos', '2027-01-01T00:00', '2027-01-02T00:00'),

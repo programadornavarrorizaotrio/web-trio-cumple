@@ -23,11 +23,14 @@ export interface Viajes {
 	abierto: boolean;
 	quedan: number;
 	actual: Viaje | null;
-	eventos: { id: EventoViaje; estuvo: boolean; completo: boolean }[];
+	/** `sello`: cuándo completó un viaje a ese día, si su entrada de recuerdo lleva el sello «Viajero en el tiempo» */
+	eventos: { id: EventoViaje; estuvo: boolean; completo: boolean; sello: string | null }[];
 }
 
 /** Sale en cuanto cambia lo que lleva (viajeEnCurso.ts) */
 export const EVENTO_VIAJE = 'trio-viaje';
+/** En sessionStorage, el día al que está llegando: la página a la que va enseña el aterrizaje (maquinaTiempo.ts) */
+export const LLEGADA = 'trio-viaje-llega';
 
 const clave = () => `trio-viaje:${leerSesion()?.id ?? 'demo'}`;
 

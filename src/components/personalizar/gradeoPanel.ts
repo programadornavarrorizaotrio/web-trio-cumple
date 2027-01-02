@@ -3,11 +3,10 @@
 import { NOTAS, aspecto, cifra, pintarFunda, ponerEstilos, type Nota } from '../cromos/funda';
 import { mandarAGradear, miGradeo, ponerFunda, type MiGradeo } from '../cromos/gradeo';
 import type { Cromo } from '../cromos/tipos';
-import { viajar, type EventoViaje } from '../cromos/viaje';
 import mirando from '../../assets/mascota/verificador-psa.webp';
 import sellando from '../../assets/mascota/sello-psa.webp';
 import estilos from './gradeo.css?inline';
-import { DESTINOS, hoja } from './viajeEnCurso';
+import { DESTINOS, proponer, sinViajes } from './viajeEnCurso';
 
 ponerEstilos(estilos);
 
@@ -110,11 +109,7 @@ export function montarGradeo(raiz: HTMLElement, yo: Cromo, g: MiGradeo): () => P
 		caja.replaceChildren(titulo);
 		if (!v.abierto) caja.append(p('Esto solo lo veis los admins. Viajad las veces que queráis: no se gasta nada.', 'pz-solo-admins'));
 		if (v.actual) return caja.append(p(`Ahora mismo estás en ${DESTINOS[v.actual.evento].nombre}. Lo que llevas, en el marcador de abajo.`));
-		const nota = typeof g.nota === 'number' ? g.nota : 0;
-		if (!v.quedan) {
-			const falta = nota < 4 ? 'Con un PSA 4 ganas el primero' : nota < 7 ? 'Con un PSA 7 ganas otro' : '';
-			return caja.append(p(falta ? `${falta}: vuelve un día entero a un evento que te perdiste.` : 'Ya has gastado los dos. El tiempo no da para más.'));
-		}
+		if (!v.quedan) return caja.append(p(sinViajes(g.nota)));
 		const destinos = v.eventos.filter((e) => !e.completo);
 		if (!destinos.length) return caja.append(p('Tienes un viaje, pero no te has perdido nada. Qué nivel.'));
 		caja.append(p(v.quedan === 1 ? 'Tienes un viaje. ¿A qué día vuelves?' : `Tienes ${v.quedan} viajes. ¿A qué día vuelves?`));
@@ -125,29 +120,9 @@ export function montarGradeo(raiz: HTMLElement, yo: Cromo, g: MiGradeo): () => P
 			b.dataset.gdDestino = e.id;
 			const d = DESTINOS[e.id];
 			b.append(Object.assign(document.createElement('span'), { textContent: d.icono }), Object.assign(document.createElement('b'), { textContent: d.nombre }), Object.assign(document.createElement('small'), { textContent: e.estuvo ? 'Entraste, pero te dejaste algo' : 'Te lo perdiste' }));
-			b.addEventListener('click', () => confirmar(e.id));
+			b.addEventListener('click', () => proponer(e.id));
 			caja.append(b);
 		}
-	}
-	function confirmar(id: EventoViaje) {
-		const d = DESTINOS[id];
-		const boton = (texto: string, clase: string) => Object.assign(document.createElement('button'), { type: 'button', textContent: texto, className: `vj-boton ${clase}` });
-		const si = boton('Viajar', 'principal');
-		const no = boton('Ahora no', '');
-		const fallo = Object.assign(document.createElement('p'), { role: 'status' });
-		const h = hoja(`${d.icono} Volver a ${d.nombre}`, d.reto, 'Tienes 24 horas desde que salgas. Lo que se ganaba ese día te lo tienes que ganar, y el viaje se gasta aunque no lo termines.', fallo, si, no);
-		no.addEventListener('click', () => h.close());
-		si.addEventListener('click', async () => {
-			si.disabled = true;
-			try {
-				await viajar(id);
-				await miGradeo().catch(() => {});
-				location.assign('/');
-			} catch (e) {
-				si.disabled = false;
-				fallo.textContent = e instanceof Error && e.message === 'ya-viajando' ? 'Ya estás de viaje. Recarga la página.' : 'La máquina del tiempo no arranca. Prueba otra vez en un rato.';
-			}
-		});
 	}
 
 	// Mientras mira la carta no se puede cerrar (la nota ya se está guardando)

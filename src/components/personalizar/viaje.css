@@ -95,7 +95,9 @@
 	overflow: hidden;
 	border-radius: 0.5rem;
 	background: #fdf4dc;
-	padding: 1rem 1rem 3.6rem;
+	min-height: 8.5rem;
+	align-content: start;
+	padding: 1rem;
 	color: #2a1c40;
 	font-size: 0.9rem;
 	text-align: left;
@@ -106,22 +108,75 @@
 }
 .vj-entrada-icono {
 	position: absolute;
-	top: 0.6rem;
-	right: 0.9rem;
-	font-size: 2.4rem;
+	bottom: 0.6rem;
+	left: 0.9rem;
+	font-size: 2.2rem;
 }
 .vj-sello {
 	position: absolute;
-	right: 0.8rem;
-	bottom: 0.9rem;
-	border: 3px solid #7a2bd6;
-	border-radius: 0.4rem;
-	padding: 0.15rem 0.6rem;
-	color: #7a2bd6;
-	font-size: 1rem;
+	z-index: 2;
+	right: 0.6rem;
+	bottom: 0.5rem;
+	width: 5.6rem;
+	rotate: -14deg;
+	animation: vj-estampa 0.45s 0.35s cubic-bezier(0.5, 0, 0.9, 0.5) backwards;
+}
+.vj-sello svg {
+	display: block;
+	width: 100%;
+	fill: none;
+	stroke: #6a1fc4;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.vj-sello .fondo {
+	fill: #fff8e3;
+	stroke: none;
+}
+.vj-sello text {
+	fill: #6a1fc4;
+	stroke: none;
+	font-size: 15px;
 	font-weight: 900;
-	text-transform: uppercase;
-	rotate: -5deg;
+}
+@keyframes vj-estampa {
+	from {
+		scale: 2.6;
+		opacity: 0;
+	}
+}
+/* En el calendario (Entradas.astro): la marca de la casilla, el sello en el resguardo y el botón de volver */
+.vj-casilla {
+	position: absolute;
+	left: -0.15rem;
+	bottom: -0.15rem;
+	display: grid;
+	width: 1.15rem;
+	height: 1.15rem;
+	place-items: center;
+	border-radius: 50%;
+	background: #6a1fc4;
+	box-shadow: 0 0 0 1.5px #fff8e3;
+	font-size: 0.8rem;
+	line-height: 1;
+	color: #fff;
+}
+.ent-papel .vj-sello {
+	right: 0;
+	bottom: 0;
+	width: 4.8rem;
+	margin: 0.4rem 0 0 0.3rem;
+}
+.ent-volver {
+	width: 100%;
+	border-color: transparent;
+	background: #c9a6ff;
+	color: #1b0d3a;
+}
+.ent-sin-viaje {
+	font-size: 0.88rem;
+	line-height: 1.35;
+	color: #cdbfe8;
 }
 /* Los regalos perdidos de Navidad */
 .vj-regalo {
@@ -148,6 +203,9 @@
 		opacity 0.4s;
 }
 @media (prefers-reduced-motion: reduce) {
+	.vj-sello {
+		animation: none;
+	}
 	.vj-regalo.recogido {
 		transition: none;
 	}

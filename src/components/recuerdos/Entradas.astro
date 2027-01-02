@@ -642,6 +642,7 @@ const caras = Object.fromEntries(await Promise.all(Object.entries(CARAS).map(asy
 	import { leerSesion } from '../registro/sesion';
 	import { DIA_FIESTA, EVENTOS, NOVEDADES, diasDe, diasDelPlan, miCalendario, partirTitulo, sumarDias, type Calendario, type Evento, type Plan } from './entradas';
 	import { ropa } from '../personalizar/secreto';
+	import { miGradeo } from '../cromos/gradeo';
 
 	const raiz = document.querySelector<HTMLElement>('[data-entradas]')!;
 	const $ = <T extends HTMLElement>(s: string) => raiz.querySelector<T>(s)!;
@@ -673,6 +674,29 @@ const caras = Object.fromEntries(await Promise.all(Object.entries(CARAS).map(asy
 		return img;
 	}
 
+	// ── Viajes en el tiempo (cromos/viaje.ts) ──
+	// Quien los puede usar tiene aquí el botón para volver a un evento, y el sello en los que consiguió viajando. Los demás no
+	// descargan nada.
+	async function misViajes() {
+		const g = await miGradeo().catch(() => null);
+		return g?.viajes ? { ...g.viajes, nota: g.nota, m: await import('../personalizar/viajeEnCurso') } : null;
+	}
+	let viajes: Awaited<ReturnType<typeof misViajes>> = null;
+	const viajeA = (e: Evento) => viajes?.eventos.find((v) => v.id === e.id);
+	const selloDe = (e: Evento) => viajeA(e)?.sello ?? null;
+	/** Lo que va debajo del día: volver a él, o lo que le falta para poder */
+	function volverA(e: Evento): HTMLElement[] {
+		const v = viajeA(e);
+		if (!viajes || !v || v.completo) return [];
+		const { m, actual, quedan, nota } = viajes;
+		if (actual) return actual.evento === v.id ? [el('p', 'ent-sin-viaje', '⏳ Estás aquí ahora mismo. Lo que llevas, en el marcador de abajo.')] : [];
+		if (!quedan) return [el('p', 'ent-sin-viaje', `⏳ ${m.sinViajes(nota)}`)];
+		const b = el('button', 'vj-boton ent-volver', '⏳ Volver a este día') as HTMLButtonElement;
+		b.type = 'button';
+		b.addEventListener('click', () => m.proponer(v.id));
+		return [b];
+	}
+
 	// ── El resguardo ──
 	function dibujo(id: string) {
 		const caja = el('div', `ent-dibujo${id === 'reyes' ? ' ent-reyes' : ''}${id === 'inocentes' ? ' ent-monigote' : ''}`);
@@ -696,15 +720,19 @@ const caras = Object.fromEntries(await Promise.all(Object.entries(CARAS).map(asy
 		const cuerpo = el('div', 'ent-cuerpo');
 		const datos = el('p', 'ent-datos');
 		datos.append(el('b', '', nombre));
-		if (e.en) datos.append(`Entró el ${momento(e.en)}`);
-		if (e.puesto) datos.append(document.createElement('br'), e.puesto === 1 ? `Antes que nadie, de ${e.total}` : `${e.puesto}.º de ${e.total} en llegar`);
-		else datos.append(e.total === 1 ? 'Estuviste tú solo' : `Estuvisteis ${e.total}`);
+		// El que se consigue viajando no dice en qué puesto llegó: lleva el sello
+		const sello = selloDe(e);
+		if (sello) datos.append(`Volvió el ${momento(sello)}`);
+		else if (e.en) datos.append(`Entró el ${momento(e.en)}`);
+		if (!sello && e.puesto) datos.append(document.createElement('br'), e.puesto === 1 ? `Antes que nadie, de ${e.total}` : `${e.puesto}.º de ${e.total} en llegar`);
+		else if (!sello) datos.append(e.total === 1 ? 'Estuviste tú solo' : `Estuvisteis ${e.total}`);
 		cuerpo.append(el('h3', '', ev.titulo), el('p', 'ent-frase', ev.frase), datos, dibujo(e.id));
 		const corte = el('div', 'ent-corte');
 		corte.setAttribute('aria-hidden', 'true');
 		const letras = el('span');
-		letras.append(el('b', '', ev.admite), el('b', '', `Nº ${e.puesto ? String(e.puesto).padStart(4, '0') : 's/n'}`));
+		letras.append(el('b', '', ev.admite), el('b', '', `Nº ${e.puesto && !sello ? String(e.puesto).padStart(4, '0') : 's/n'}`));
 		corte.append(el('i'), letras);
+		if (sello) cuerpo.append(viajes!.m.sello());
 		papel.append(cuerpo, corte);
 		return papel;
 	}
@@ -766,8 +794,8 @@ const caras = Object.fromEntries(await Promise.all(Object.entries(CARAS).map(asy
 				// Admins: cuándo es y, si ya ha empezado, cuántos han entrado (debajo del resguardo, sin repetir el título)
 				const ficha = !admin ? [] : e.resguardo && e.empezado ? [cuadro('', e.total === 1 ? 'Entró 1 invitado' : `Entraron ${e.total} invitados`, { lleno: true, cuando: rango(e) })] : [cuadro(ev.titulo, ev.frase, { lleno: true, cuando: rango(e) })];
 				if (!e.resguardo) return admin ? ficha : [cuadro(ev.titulo, ev.frase, { lleno: true })];
-				if (e.estuvo) return [resguardo(e), ...ficha];
-				return e.empezado ? [cuadro(ev.titulo, 'Ese día no entraste, así que no hay resguardo.'), ...ficha] : ficha;
+				if (e.estuvo || selloDe(e)) return [resguardo(e), ...volverA(e), ...ficha];
+				return e.empezado ? [cuadro(ev.titulo, 'Ese día no entraste, así que no hay resguardo.'), ...volverA(e), ...ficha] : ficha;
 			});
 			filas.push(...(d?.novedades ?? []).map((x) => cuadro(`${x.emoji} ${x.titulo}`, x.texto, { lleno: true })), ...(d?.planes ?? []).map(plan));
 			if (filas.length) return filas;
@@ -798,8 +826,9 @@ const caras = Object.fromEntries(await Promise.all(Object.entries(CARAS).map(asy
 				b.append(cara);
 				dice = d?.eventos.map((x) => EVENTOS[x.id].titulo).join(', ') || EVENTOS[id].titulo;
 				if (e?.resguardo && e.empezado) {
-					if (!e.estuvo) b.classList.add('perdido');
-					dice += e.estuvo ? ', tienes el resguardo' : ', no entraste';
+					if (selloDe(e)) b.append(el('span', 'vj-casilla', '↺'));
+					else if (!e.estuvo) b.classList.add('perdido');
+					dice += selloDe(e) ? ', tienes el resguardo con el sello de viajero en el tiempo' : e.estuvo ? ', tienes el resguardo' : ', no entraste';
 				}
 			} else if (d?.novedades.length) {
 				b.append(el('span', 'ent-cara', d.novedades[0].emoji));
@@ -907,13 +936,21 @@ const caras = Object.fromEntries(await Promise.all(Object.entries(CARAS).map(asy
 		});
 
 		const suyos = eventos.filter((e) => e.resguardo && e.empezado);
-		const tiene = suyos.filter((e) => e.estuvo).length;
+		const tiene = suyos.filter((e) => e.estuvo || selloDe(e)).length;
 		cuenta.textContent = tiene === suyos.length ? `Tienes los ${tiene} resguardos. No te has perdido ni uno.` : `Tienes ${tiene} de ${suyos.length} resguardos`;
+		// Al volver de un viaje se llega con `?dia=`: abierto por su entrada
+		const pedido = new URLSearchParams(location.search).get('dia');
+		const suMes = pedido ? meses.indexOf(pedido.slice(0, 7)) : -1;
+		if (suMes >= 0) cual = suMes;
 		pintarMes();
 		$('[data-ent-calendario]').hidden = false;
+		if (suMes >= 0) elegir(pedido, true);
 	}
 
-	miCalendario().then(montar, () => {
+	Promise.all([miCalendario(), misViajes()]).then(([c, v]) => {
+		viajes = v;
+		return montar(c);
+	}, () => {
 		cuenta.textContent = 'No encontramos tus entradas. Prueba a recargar la página.';
 	});
 </script>

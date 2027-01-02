@@ -132,7 +132,9 @@ as $$
 	from privado.partes_viaje() p where p.evento = evento_completo.evento
 $$;
 
--- {abierto, quedan, actual: <estado_viaje> | null, eventos: [{id, estuvo, completo}]}. Null a quien no lo puede ver
+-- {abierto, quedan, actual: <estado_viaje> | null, eventos: [{id, estuvo, completo, sello}]}. Null a quien no lo puede ver.
+-- `sello`: cuándo completó el viaje, si su entrada de recuerdo lleva el sello. Quien ya entró ese día tiene la suya, sin él
+-- (menos los admins, que lo ven siempre para probarlo).
 create function privado.estado_viajes(quien uuid) returns jsonb
 language sql stable
 set search_path = ''
@@ -144,10 +146,16 @@ as $$
 		'eventos', (
 			select jsonb_agg(jsonb_build_object(
 				'id', f.evento,
-				'estuvo', exists (select 1 from public.entradas e where e.invitado_id = quien and e.en >= f.desde and e.en < f.hasta),
-				'completo', privado.evento_completo(quien, f.evento)
+				'estuvo', x.estuvo,
+				'completo', privado.evento_completo(quien, f.evento),
+				'sello', case when not x.estuvo or privado.es_admin(quien) then
+					(select min(v.completado_en) from public.viajes v where v.invitado_id = quien and v.evento = f.evento) end
 			) order by f.desde)
 			from privado.fechas_viaje() f
+			-- También quien pilló algo ese día, por si su entrada no llegó a apuntarse
+			cross join lateral (select exists (select 1 from public.entradas e where e.invitado_id = quien and e.en >= f.desde and e.en < f.hasta)
+				or (f.evento = 'inocentes' and exists (select 1 from public.inocentadas n where n.invitado_id = quien))
+				or (f.evento = 'ano-nuevo' and exists (select 1 from public.retos_dia d where d.invitado_id = quien and d.reto in ('moscas', 'brindis'))) as estuvo) x
 		)
 	) end
 $$;
