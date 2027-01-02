@@ -118,7 +118,7 @@ export const esVip = (puntos: number) => puntos >= RANGOS.find((r) => r.nombre =
 
 // ───────────────────────── Minijuegos ─────────────────────────
 
-export type MinijuegoId = 'memory-cromos' | 'golpea-rana' | 'ruleta-casino' | 'blackjack' | 'tragaperras' | 'adivina-cromo' | 'conga-catan' | 'wordle-trio' | 'rana-voladora' | 'rana-calle' | 'tira-cana' | 'torre-cajas';
+export type MinijuegoId = 'memory-cromos' | 'golpea-rana' | 'ruleta-casino' | 'blackjack' | 'tragaperras' | 'adivina-cromo' | 'conga-catan' | 'wordle-trio' | 'rana-voladora' | 'rana-calle' | 'tira-cana' | 'torre-cajas' | 'portero' | 'junta-copas' | 'esquiva-q';
 
 export interface Minijuego {
 	id: MinijuegoId;
@@ -161,6 +161,9 @@ export const MINIJUEGOS: Minijuego[] = [
 	{ id: 'rana-calle', titulo: 'La rana cruza la calle', descripcion: 'Salta entre coches y barriles, cada vez con más tráfico.', maxPuntos: 100, sinTope: true, recurso: 'Ladrillo', disponible: true },
 	{ id: 'tira-cana', titulo: 'Tira la caña', descripcion: 'El bar se llena: sirve una caña a cada cliente antes de que se canse.', maxPuntos: 100, sinTope: true, recurso: 'Trigo', disponible: true },
 	{ id: 'torre-cajas', titulo: 'La torre de cajas', descripcion: 'Apila cajas de tabaco y de cerveza, cada vez más deprisa.', maxPuntos: 100, sinTope: true, recurso: 'Cartón', disponible: true },
+	{ id: 'portero', titulo: 'El portero de la fiesta', descripcion: 'Decide quién pasa y quién no, con normas que cambian y cada vez menos tiempo.', maxPuntos: 100, sinTope: true, recurso: 'Lana', disponible: true },
+	{ id: 'junta-copas', titulo: 'Junta las copas', descripcion: 'Junta bebidas iguales para hacerlas mayores, sin desbordar la cubitera.', maxPuntos: 100, sinTope: true, recurso: 'Hielo', disponible: true },
+	{ id: 'esquiva-q', titulo: 'Esquiva la Q', descripcion: 'Coge monedas esquivando ganchos, flechas, bombas y rayos.', maxPuntos: 100, sinTope: true, recurso: 'Madera', disponible: true },
 ];
 
 /** Seis grupos de números que salen igual: 5 de las 36 combinaciones de dos dados cada uno. El 7 es el diablillo */
