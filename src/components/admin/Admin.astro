@@ -796,8 +796,8 @@ const campo =
 		// Las cartas ex pueden siempre: no hay nada que activar
 		$('[data-ficha-permiso-foto]').hidden = !i?.registrado || i.especial;
 		$('[data-permiso-foto-texto]').textContent = i?.puedeCambiarFoto
-			? 'Ahora puede: le sale «Cambiar mi foto» debajo de su carta en Participantes, hasta que lo quites.'
-			: 'Ahora no puede. Si lo activas, le saldrá «Cambiar mi foto» debajo de su carta en Participantes.';
+			? 'Ahora puede: le sale «Cambiar mi foto» en Personalizar → Tu carta, hasta que lo quites.'
+			: 'Ahora no puede. Si lo activas, le saldrá «Cambiar mi foto» en Personalizar → Tu carta.';
 		$('[data-permitir-foto]').textContent = i?.puedeCambiarFoto ? 'Ya no dejar que la cambie' : 'Dejar que cambie su foto';
 		ficha.showModal();
 	}

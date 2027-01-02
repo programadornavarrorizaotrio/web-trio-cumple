@@ -15,8 +15,6 @@
 	display: grid;
 	justify-items: center;
 	gap: 0.6rem;
-	/* Al llegar con #gradear, que se vea también la carta de encima */
-	scroll-margin-top: 24rem;
 	padding: 0.9rem 1rem;
 	text-align: center;
 }
@@ -143,13 +141,22 @@
 	margin: 0;
 }
 .gd-ensayo {
-	display: grid;
 	width: 100%;
-	justify-items: center;
-	gap: 0.6rem;
-	border-bottom: 1px solid rgb(0 0 0 / 0.15);
-	padding-bottom: 0.8rem;
+	border-top: 1px solid rgb(0 0 0 / 0.15);
 	font-size: 0.85rem;
+}
+.gd-ensayo summary {
+	min-height: 2.75rem;
+	padding-top: 0.8rem;
+	font-weight: 700;
+	cursor: pointer;
+}
+.gd-ensayo > p {
+	margin-bottom: 0.6rem;
+}
+.gd-ensayo > .cr-boton:not([hidden]) {
+	width: 100%;
+	margin-top: 0.8rem;
 }
 .gd-ensayo div {
 	display: grid;

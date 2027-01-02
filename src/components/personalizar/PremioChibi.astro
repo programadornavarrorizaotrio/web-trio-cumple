@@ -1,27 +1,27 @@
 ---
-// El premio chibi, arriba de Personalizar: cuánto le falta a cada uno y cuántas plazas quedan. Escondido mientras la
-// base de datos no diga que se puede ver. Quien gana plaza toca el panel y salen los chibis del trío diciéndole qué hacer.
+// El premio chibi, arriba de Personalizar: una fila con cuánto lleva cada uno, que se despliega con lo demás y el podio. Escondido mientras la
+// base de datos no diga que se puede ver. A quien acaba de ganar plaza se le abre sola, con los chibis del trío diciéndole qué hacer.
 import trio from '../../data/trio.json';
 ---
 
-<section data-chibi-premio hidden class="cr-panel chibi" aria-labelledby="chibi-titulo">
-	<div class="cr-cab">
-		<h2 id="chibi-titulo">Premio chibi</h2>
-		<span data-chibi-quedan class="chibi-quedan"></span>
-	</div>
+<details data-chibi-premio hidden class="cr-panel chibi">
+	<summary class="chibi-fila">
+		<h2 class="chibi-titulo">Premio chibi</h2>
+		<span data-chibi-cuanto class="chibi-cuanto"></span>
+		<svg viewBox="0 0 24 24" class="chibi-flecha" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+		<span data-chibi-barra class="chibi-barra" role="progressbar" aria-label="Cartas y pegatinas para el premio" aria-valuemin="0">
+			<i></i>
+		</span>
+	</summary>
 	<p data-chibi-estado class="chibi-estado"></p>
-	<div data-chibi-barra class="chibi-barra" role="progressbar" aria-label="Cartas y pegatinas para el premio" aria-valuemin="0">
-		<i></i>
-	</div>
 	<p data-chibi-nota class="chibi-nota"></p>
 	<button type="button" data-chibi-abrir hidden class="chibi-abrir">Ver qué tengo que hacer →</button>
 	<button type="button" data-chibi-carta hidden class="chibi-carta"></button>
-</section>
-
-<section data-chibi-podio hidden class="cr-panel chibi" aria-labelledby="chibi-podio-titulo">
-	<div class="cr-cab"><h2 id="chibi-podio-titulo">Ya tienen chibi</h2></div>
-	<ol data-chibi-huecos class="chibi-podio"></ol>
-</section>
+	<div data-chibi-podio hidden>
+		<h3 class="chibi-subtitulo">Ya tienen chibi <span data-chibi-quedan></span></h3>
+		<ol data-chibi-huecos class="chibi-podio"></ol>
+	</div>
+</details>
 
 <dialog data-chibi-dialogo class="chibi-dialogo" aria-labelledby="chibi-dialogo-titulo">
 	<div class="chibi-trio" aria-hidden="true">
@@ -41,11 +41,56 @@ import trio from '../../data/trio.json';
 		max-width: 26rem;
 		margin-inline: auto;
 	}
-	.chibi h2 {
-		font-size: 1.15rem;
+	.chibi:not([open]) {
+		padding-bottom: 0;
 	}
-	.chibi-quedan {
-		margin-left: auto;
+	/* La fila de siempre a la vista: título, cuánto lleva y la barra en el borde */
+	.chibi-fila {
+		position: relative;
+		display: flex;
+		min-height: 3.1rem;
+		align-items: center;
+		gap: 0.5rem;
+		margin-inline: -1rem;
+		background: linear-gradient(#3f72d4, #2f61c6 49%, #1f479f 50%, #2a58be);
+		padding: 0.5rem 0.8rem 0.7rem 1rem;
+		color: #fff;
+		cursor: pointer;
+		list-style: none;
+	}
+	.chibi-fila::-webkit-details-marker {
+		display: none;
+	}
+	.chibi[open] .chibi-fila {
+		margin-bottom: 0.8rem;
+	}
+	.chibi-titulo {
+		flex: 1;
+		font-size: 1.05rem;
+		color: #fff;
+	}
+	.chibi-cuanto {
+		font-size: 0.85rem;
+		font-weight: 800;
+	}
+	.chibi-flecha {
+		width: 1.2rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.chibi[open] .chibi-flecha {
+		transform: rotate(180deg);
+	}
+	.chibi-subtitulo {
+		display: flex;
+		justify-content: space-between;
+		margin: 1rem 0 0.5rem;
+		font-size: 0.95rem;
+	}
+	.chibi-subtitulo span {
 		font-size: 0.8rem;
 		font-weight: 700;
 	}
@@ -54,12 +99,13 @@ import trio from '../../data/trio.json';
 		font-weight: 800;
 	}
 	.chibi-barra {
-		overflow: hidden;
-		height: 0.9rem;
-		margin-block: 0.5rem;
-		border-radius: 999px;
-		background: #fff;
-		box-shadow: inset 0 0 0 2px #17357f;
+		position: absolute;
+		inset: auto 0 0;
+		height: 0.35rem;
+		background: #0f2461;
+	}
+	.chibi-barra[hidden] {
+		display: none;
 	}
 	.chibi-barra i {
 		display: block;
@@ -79,20 +125,10 @@ import trio from '../../data/trio.json';
 	.chibi[data-nuevo] {
 		animation: chibi-salto 0.7s ease-in-out 3;
 	}
-	/* Al ganar, se toca en cualquier sitio del panel */
-	.chibi[data-ganado] {
-		position: relative;
-		cursor: pointer;
-	}
 	.chibi-abrir {
-		margin-top: 0.6rem;
+		min-height: 2.75rem;
 		font-weight: 800;
 		text-decoration: underline;
-	}
-	.chibi-abrir::after {
-		content: '';
-		position: absolute;
-		inset: 0;
 	}
 	.chibi-dialogo {
 		margin: auto;
@@ -136,8 +172,7 @@ import trio from '../../data/trio.json';
 		color: #123002;
 	}
 	.chibi-carta {
-		position: relative;
-		z-index: 1;
+		min-height: 2.75rem;
 		margin-top: 0.6rem;
 		border-radius: 999px;
 		background: #17357f;
@@ -211,7 +246,7 @@ import trio from '../../data/trio.json';
 		podio.hidden = false;
 	});
 
-	const caja = document.querySelector<HTMLElement>('[data-chibi-premio]')!;
+	const caja = document.querySelector<HTMLDetailsElement>('[data-chibi-premio]')!;
 	const dialogo = document.querySelector<HTMLDialogElement>('[data-chibi-dialogo]')!;
 	const abrir = caja.querySelector<HTMLButtonElement>('[data-chibi-abrir]')!;
 	abrir.addEventListener('click', () => dialogo.showModal());
@@ -224,7 +259,9 @@ import trio from '../../data/trio.json';
 		const llevo = Math.min(p.llevo, p.meta);
 		const faltan = p.meta - llevo;
 
-		texto('quedan', p.quedan === 0 ? 'Sin plazas' : p.quedan === 1 ? 'Queda 1 plaza' : `Quedan ${p.quedan} de ${p.plazas}`);
+		const quedan = p.quedan === 0 ? 'Sin plazas' : p.quedan === 1 ? 'Queda 1 plaza' : `Quedan ${p.quedan} de ${p.plazas}`;
+		texto('quedan', quedan);
+		texto('cuanto', ganado ? `🎉 Plaza ${p.plaza}` : p.admin || lleno ? quedan : `${llevo} de ${p.meta}`);
 		texto(
 			'estado',
 			ganado
@@ -284,6 +321,7 @@ import trio from '../../data/trio.json';
 		}
 		if (p.nueva) {
 			caja.dataset.nuevo = '';
+			caja.open = true;
 			void premioChibiVisto();
 		}
 	});

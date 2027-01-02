@@ -3,10 +3,13 @@
 // reverso, sus pegatinas y la ropa del Enrique de Inicio. Las tres primeras enseñan arriba su carta tal y como queda (se
 // toca y se da la vuelta); la pestaña va en la dirección (#carta, #reverso, #pegatinas, #enrique), para enlazar directo.
 // La segunda y la cuarta salen como «???» para todo el mundo. Si la base de datos dice que quien mira las puede ver (de
-// momento, solo los admins: secreto.ts), abrirSecretos.ts las destapa. En la página no hay nada que dé pistas.
+// momento, solo los admins: secreto.ts), abrirSecretos.ts las destapa. Igual con «Funda» (#gradear), que la añade gradeoPanel.ts. En la página no hay nada que dé pistas.
 import Cromo from '../cromos/Cromo.astro';
 import FotosDemo from '../cromos/FotosDemo.astro';
 import Acabados from '../cromos/Acabados.astro';
+import CambiarFoto from '../cromos/CambiarFoto.astro';
+import EditarCarta from '../cromos/EditarCarta.astro';
+import Encuadre from '../cromos/Encuadre.astro';
 import Pegatinas from '../cromos/Pegatinas.astro';
 import Sobre from '../cromos/Sobre.astro';
 import ReversoClasico from '../cromos/ReversoClasico.astro';
@@ -60,7 +63,13 @@ const pestanas = [
 		</div>
 		<div class="min-w-0">
 			<p data-pz-sin hidden class="pz-sin">Cuando tu carta esté en el álbum, podrás cambiarla aquí.</p>
-			<div data-pz="carta"><Acabados /></div>
+			<div data-pz="carta">
+				<div class="pz-botones">
+					<EditarCarta class="cr-boton azul" />
+					<CambiarFoto class="cr-boton azul" />
+				</div>
+				<Acabados />
+			</div>
 			<div data-pz="pegatinas" hidden><Pegatinas /></div>
 		</div>
 	</div>
@@ -75,9 +84,11 @@ const pestanas = [
 </div>
 
 <Sobre />
+<Encuadre />
 
 <style>
 	.pz-cabecera {
+		margin-bottom: 0.7rem;
 		text-align: center;
 	}
 	.pz-ante {
@@ -93,24 +104,42 @@ const pestanas = [
 	/* Las categorías: botones redondos con su icono, como en el creador de personajes */
 	.pz-pestanas {
 		display: grid;
-		grid-template-columns: repeat(4, 1fr);
-		max-width: 26rem;
+		/* Cuatro, o cinco con «Funda» */
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
+		max-width: 28rem;
 		margin: 0.9rem auto 1.1rem;
 	}
-	.pz-pestanas button {
+	.pz-pestanas :global(button) {
 		display: grid;
 		justify-items: center;
 		gap: 0.35rem;
 		border-radius: 0.8rem;
 		padding-block: 0.25rem;
-		font-size: 0.82rem;
+		font-size: min(0.82rem, 3.4vw);
 		font-weight: 700;
 		color: #dbe8ff;
 	}
+	.pz-pestanas :global(button) {
+		position: relative;
+	}
+	.pz-pestanas :global(.pz-punto)::after {
+		content: '';
+		position: absolute;
+		top: 0.1rem;
+		left: calc(50% + 1rem);
+		width: 0.8rem;
+		height: 0.8rem;
+		border: 2px solid #fff;
+		border-radius: 50%;
+		background: #e2293b;
+	}
 	.pz-pestanas :global(svg),
 	.pz-incognita {
-		width: 3.4rem;
-		height: 3.4rem;
+		/* Con cinco en un móvil estrecho, algo más pequeños */
+		width: min(3.4rem, 100% - 0.7rem);
+		height: auto;
+		aspect-ratio: 1;
 		border-radius: 50%;
 		background: linear-gradient(#4a7ee0, #2f61c6 49%, #1f479f 50%, #2a58be);
 		padding: 0.8rem;
@@ -123,7 +152,7 @@ const pestanas = [
 			0 0 0 2px #a9c7fa,
 			0 0 0 4px #17357f;
 	}
-	.pz-pestanas button[aria-pressed='true'] {
+	.pz-pestanas :global(button[aria-pressed='true']) {
 		color: #fff;
 	}
 	.pz-incognita {
@@ -135,7 +164,7 @@ const pestanas = [
 		line-height: 1;
 		color: #fff;
 	}
-	.pz-pestanas button[aria-pressed='true'] :global(:is(svg, .pz-incognita)) {
+	.pz-pestanas :global(button[aria-pressed='true'] :is(svg, .pz-incognita)) {
 		background: linear-gradient(#a4f25c, #7fe02f 49%, #62c714 50%, #7fe02f);
 		stroke: #123002;
 		color: #123002;
@@ -183,14 +212,18 @@ const pestanas = [
 	.pz-disco {
 		bottom: 2.1rem;
 	}
-	.pz-carta {
-		/* La carta lleva los colores del álbum, no los de esta página */
+	/* La carta lleva los colores del álbum, no los de esta página. También al editarla y al encuadrar la foto */
+	.pz-carta,
+	:global([data-ec-vista]),
+	:global([data-encuadre-cromo]) {
 		--color-granate: #e3350d;
 		--color-granate-oscuro: #a8250a;
 		--color-amarillo: #fff;
 		--color-amarillo-claro: #ffe1d9;
 		--font-rotulo: 'Gill Sans Cartas', 'Gill Sans', 'Gill Sans MT', 'Archivo Variable', sans-serif;
 		--rotulo-peso: 700;
+	}
+	.pz-carta {
 		width: 9.5rem;
 		display: block;
 		perspective: 900px;
@@ -267,6 +300,22 @@ const pestanas = [
 		padding: 1rem;
 		font-weight: 700;
 	}
+	.pz-botones {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
+		gap: 0.7rem;
+		margin-bottom: 1.25rem;
+	}
+	.pz-botones :global(.cr-boton) {
+		width: 100%;
+		padding-inline: 0.4rem;
+		font-size: 0.88rem;
+	}
+	[data-personalizar] :global(.cambiar-foto-aviso) {
+		color: #fff;
+		font-size: 0.85rem;
+	}
 	[data-pz-cartas][hidden],
 	[data-pz][hidden] {
 		display: none;
@@ -291,6 +340,8 @@ const pestanas = [
 <script>
 	import { obtenerAlbum } from '../cromos/datos';
 	import { pintarCromo } from '../cromos/pintar';
+	import { montarCambiarFoto } from '../cromos/cambiarFoto';
+	import { montarEditarCarta } from '../cromos/editarCarta';
 	import { montarAcabados } from '../cromos/acabadosPanel';
 	import { montarPegatinas } from '../cromos/pegatinasPanel';
 	import { pintarPegatinas } from '../cromos/pegatinas';
@@ -304,7 +355,7 @@ const pestanas = [
 	const raiz = document.querySelector<HTMLElement>('[data-personalizar]')!;
 	const cartas = raiz.querySelector<HTMLElement>('[data-pz-cartas]')!;
 	const tarjeta = raiz.querySelector<HTMLElement>('[data-cromo]')!;
-	const botones = [...raiz.querySelectorAll<HTMLButtonElement>('[data-pz-ir]')];
+	const pestanas = raiz.querySelector<HTMLElement>('.pz-pestanas')!;
 	// Lo que aún es secreto, solo para quien lo pueda ver
 	const secretos = personalizar().then(async (p) => (p ? (await import('./abrirSecretos')).abrirSecretos(raiz, p) : null));
 
@@ -313,6 +364,7 @@ const pestanas = [
 
 	// ── Pestañas ──
 	function ir(id: string) {
+		const botones = [...pestanas.querySelectorAll<HTMLButtonElement>('[data-pz-ir]')];
 		const cual = botones.some((b) => b.dataset.pzIr === id) ? id : 'carta';
 		const secreto = cual.startsWith('secreto');
 		for (const b of botones) b.setAttribute('aria-pressed', String(b.dataset.pzIr === cual));
@@ -320,11 +372,12 @@ const pestanas = [
 		cartas.hidden = secreto || cual === 'enrique';
 		carta.classList.toggle('vuelta', cual === 'reverso');
 	}
-	for (const b of botones)
-		b.addEventListener('click', () => {
-			history.replaceState(null, '', `#${b.dataset.pzIr}`);
-			ir(b.dataset.pzIr!);
-		});
+	pestanas.addEventListener('click', (ev) => {
+		const id = (ev.target as Element).closest<HTMLElement>('[data-pz-ir]')?.dataset.pzIr;
+		if (!id) return;
+		history.replaceState(null, '', `#${id}`);
+		ir(id);
+	});
 	addEventListener('hashchange', () => ir(location.hash.slice(1)));
 	ir(location.hash.slice(1));
 	void secretos.then((s) => s && ir(location.hash.slice(1))).catch(() => {});
@@ -358,7 +411,13 @@ const pestanas = [
 			.catch(() => {});
 		// La nota de su carta, si ya lo puede ver. Se mira ya, y otra vez al final por si ha estrenado algo (así cuenta)
 		const gradeo = miGradeo()
-			.then(async (g) => g && (await import('./gradeoPanel')).montarGradeo(raiz, yo, g))
+			.then(async (g) => {
+				if (!g) return null;
+				const refrescar = (await import('./gradeoPanel')).montarGradeo(raiz, yo, g);
+				// Llega con #gradear: hasta ahora no estaba la pestaña
+				if (location.hash === '#gradear') ir('gradear');
+				return refrescar;
+			})
 			.catch(() => null);
 		const acabadosListos = montarAcabados({
 			yo,
@@ -379,6 +438,15 @@ const pestanas = [
 				pintarPegatinas(tarjeta, yo);
 			},
 		});
+		montarEditarCarta({ yo, total, guardada: () => pintarCromo(tarjeta, yo, total) });
+		const foto = raiz.querySelector<HTMLElement>('[data-cambiar-foto]')!;
+		void montarCambiarFoto(foto, yo, () => {
+			pintarCromo(tarjeta, yo, total);
+			// También en las versiones de abajo
+			for (const m of raiz.querySelectorAll('.muestra-foto')) m.replaceWith(Object.assign(document.createElement('img'), { className: 'muestra-foto', src: yo.foto!, alt: '' }));
+			// Si la pegatina «Nuevo look» es nueva, sale el sobre
+			void pegatinasListas.then((refrescar) => refrescar()).catch(() => {});
+		}).then((puede) => (foto.hidden = !puede));
 		void Promise.all([pegatinasListas, acabadosListos])
 			.then(([refrescar]) => refrescar())
 			.then(async () => (await gradeo)?.())
