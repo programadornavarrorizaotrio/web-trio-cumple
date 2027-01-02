@@ -88,12 +88,17 @@ const inicio = await getImage({ src: santa, widths: [300, 460, 640], format: 'we
 			<div data-se-hito hidden class="se-hito" role="status">
 				<p class="se-hito-km"><span data-se-hito-emoji></span> Km <b data-se-hito-n></b></p>
 				<p data-se-hito-texto class="se-hito-texto"></p>
+				<p data-se-hito-receta hidden class="se-hito-receta"></p>
 				<button type="button" data-se-seguir class="se-boton">Seguir 🥾</button>
 			</div>
 		</div>
 		<button type="button" data-se-paso class="se-paso">👣 ¡Paso!</button>
 		<p data-se-aviso class="se-aviso" aria-live="polite"></p>
-		<p class="se-todos">Entre todos: <b data-se-total>0</b> km subidos · <b data-se-arriba>0</b> arriba</p>
+		<div class="se-todos">
+			<p>Entre todos: <b data-se-total>0</b> km subidos · <b data-se-arriba>0</b> arriba</p>
+			<div class="se-meta" aria-hidden="true"><span data-se-meta-barra></span><i data-se-meta-parada></i></div>
+			<p data-se-meta-texto></p>
+		</div>
 	</div>
 
 	<!-- Arriba -->
@@ -115,9 +120,10 @@ const inicio = await getImage({ src: santa, widths: [300, 460, 640], format: 'we
 		<p class="se-ante">Arriba · la mantellina</p>
 		<h2 class="se-titulo se-titulo-chico">Haz la mantellina</h2>
 		<p class="se-receta">
-			La de la abuela: <b>mucha agua</b>, un buen chorro de <b>limón</b>, y <b>miel y anís</b> a partes iguales. Y{" "}
-			<b>muy fría</b>. Mantén pulsada cada botella para echar.
+			Agua, limón, miel y anís, y <b>muy fría</b>. ¿Cuánto de cada? Acuérdate de lo que te han contado subiendo. Mantén
+			pulsada una botella para echar, y su − para quitar.
 		</p>
+		<ul data-se-apuntes class="se-apuntes"></ul>
 		<div class="se-mesa">
 			<div class="se-cata">
 				<img src={mini.src} alt="" width="96" height="128" data-se-catador class="se-catador" />
@@ -125,15 +131,34 @@ const inicio = await getImage({ src: santa, widths: [300, 460, 640], format: 'we
 			</div>
 			<div class="se-jarra" aria-label="La jarra">
 				<div data-se-liquido class="se-liquido"></div>
+				<span data-se-raya hidden class="se-raya" style="bottom:50%" aria-hidden="true"></span>
+				<span data-se-raya hidden class="se-raya" style="bottom:70%" aria-hidden="true"></span>
 				<span data-se-hielo-dentro hidden class="se-hielo-dentro" aria-hidden="true">🧊🧊</span>
 				<span data-se-lleno class="se-lleno"></span>
 			</div>
 		</div>
 		<div class="se-botellas">
-			<button type="button" data-echar="agua" class="se-botella" style="--c:#7cc4ea">💧<span>Agua</span></button>
-			<button type="button" data-echar="limon" class="se-botella" style="--c:#f4d03f">🍋<span>Limón</span></button>
-			<button type="button" data-echar="miel" class="se-botella" style="--c:#d68910">🍯<span>Miel</span></button>
-			<button type="button" data-echar="anis" class="se-botella" style="--c:#c9b6e4">🌿<span>Anís</span></button>
+			{
+				(
+					[
+						['agua', '💧', 'Agua', '#7cc4ea'],
+						['limon', '🍋', 'Limón', '#f4d03f'],
+						['miel', '🍯', 'Miel', '#d68910'],
+						['anis', '🌿', 'Anís', '#c9b6e4'],
+					] as const
+				).map(([id, emoji, nombre, color]) => (
+					<div class="se-ingrediente" style={`--c:${color}`}>
+						<button type="button" data-echar={id} class="se-botella" aria-label={`Echar ${nombre.toLowerCase()}`}>
+							{emoji}
+							<span>{nombre}</span>
+						</button>
+						<button type="button" data-quitar={id} disabled class="se-quitar" aria-label={`Quitar ${nombre.toLowerCase()}`}>
+							<span aria-hidden="true">−</span>
+							<b data-cuanto={id}>0</b>
+						</button>
+					</div>
+				))
+			}
 		</div>
 		<div class="se-otros">
 			<button type="button" data-se-hielo aria-pressed="false" class="se-chip">🧊 Hielo</button>
@@ -199,6 +224,128 @@ const inicio = await getImage({ src: santa, widths: [300, 460, 640], format: 'we
 	}
 	.se-receta b {
 		color: #ffe08a;
+	}
+	.se-apuntes {
+		margin-top: 0.5rem;
+		padding: 0.5rem 0.7rem;
+		border-radius: 0.7rem;
+		background: rgb(255 255 255 / 0.1);
+		text-align: left;
+		font-size: 0.76rem;
+		line-height: 1.35;
+		color: rgb(255 255 255 / 0.9);
+	}
+	.se-apuntes li + li {
+		margin-top: 0.25rem;
+	}
+	.se-apuntes b {
+		color: #ffe08a;
+	}
+	.se-hito-receta {
+		margin-top: 0.5rem;
+		padding: 0.45rem 0.6rem;
+		border-left: 3px solid #e3b23c;
+		border-radius: 0.3rem;
+		background: rgb(227 178 60 / 0.16);
+		text-align: left;
+		font-size: 0.84rem;
+		line-height: 1.35;
+	}
+	.se-raya {
+		position: absolute;
+		left: 0;
+		width: 38%;
+		border-top: 2px dashed #fff;
+		filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.9));
+	}
+	.se-borracho .se-centro {
+		animation: se-todo-da-vueltas 1.3s ease-in-out 3;
+	}
+	@keyframes se-todo-da-vueltas {
+		25% {
+			transform: rotate(-3deg) skewX(3deg);
+			filter: blur(1.5px);
+		}
+		75% {
+			transform: rotate(3deg) skewX(-3deg);
+			filter: blur(1.5px);
+		}
+	}
+	.se-meta {
+		position: relative;
+		height: 0.5rem;
+		margin: 0.35rem auto;
+		max-width: 16rem;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 0.18);
+	}
+	.se-meta span {
+		display: block;
+		height: 100%;
+		border-radius: inherit;
+		background: linear-gradient(90deg, #e3b23c, #ffe08a);
+		transition: width 0.6s ease-out;
+	}
+	.se-meta i {
+		position: absolute;
+		top: -0.15rem;
+		width: 2px;
+		height: 0.8rem;
+		background: #fff;
+	}
+	.se-fuegos {
+		position: fixed;
+		inset: 0;
+		z-index: 80;
+		pointer-events: none;
+		overflow: hidden;
+	}
+	.se-fuegos i {
+		position: absolute;
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		opacity: 0;
+		animation: se-chispa 1.5s ease-out both;
+	}
+	.se-fuegos-cartel {
+		position: absolute;
+		left: 50%;
+		top: 36%;
+		width: min(20rem, calc(100% - 2rem));
+		translate: -50% 0;
+		padding: 0.9rem 1rem;
+		border: 2px solid #e3b23c;
+		border-radius: 1rem;
+		background: #5c0d1c;
+		color: #fff;
+		text-align: center;
+		font-size: 0.88rem;
+		font-weight: 700;
+		line-height: 1.35;
+		box-shadow: 0 12px 34px rgb(0 0 0 / 0.5);
+		animation: se-entra 0.4s ease-out both;
+	}
+	.se-fuegos-cartel b {
+		display: block;
+		margin-bottom: 0.2rem;
+		font-size: 1.7rem;
+		font-weight: 900;
+		line-height: 1.1;
+		color: #ffe08a;
+	}
+	@keyframes se-chispa {
+		0% {
+			opacity: 1;
+			transform: translate(0, 0) scale(1.3);
+		}
+		70% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+			transform: translate(var(--dx), calc(var(--dy) + 24px)) scale(0.4);
+		}
 	}
 	.se-mesa {
 		margin-top: 0.8rem;
@@ -302,6 +449,49 @@ const inicio = await getImage({ src: santa, widths: [300, 460, 640], format: 'we
 	.se-botella span {
 		font-size: 0.7rem;
 		font-weight: 900;
+	}
+	.se-ingrediente {
+		display: grid;
+		gap: 0.35rem;
+	}
+	.se-quitar {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.45rem;
+		min-height: 2.75rem;
+		border-radius: 0.7rem;
+		background: rgb(0 0 0 / 0.28);
+		font-size: 1rem;
+		font-weight: 900;
+		font-variant-numeric: tabular-nums;
+		touch-action: none;
+		user-select: none;
+		-webkit-user-select: none;
+		-webkit-touch-callout: none;
+	}
+	.se-quitar > span {
+		display: grid;
+		place-items: center;
+		width: 1.3rem;
+		height: 1.3rem;
+		border-radius: 50%;
+		background: var(--c);
+		line-height: 1;
+		color: #3a0710;
+	}
+	.se-quitar b {
+		min-width: 1.6rem;
+		text-align: left;
+	}
+	.se-quitar:disabled {
+		opacity: 1;
+	}
+	.se-quitar:disabled > span {
+		opacity: 0.35;
+	}
+	.se-quitar.echando > span {
+		transform: scale(1.25);
 	}
 	.se-botella.echando {
 		background: var(--c);
@@ -647,6 +837,8 @@ const inicio = await getImage({ src: santa, widths: [300, 460, 640], format: 'we
 		.se-flotante,
 		.se-flotante.nuevo,
 		.se-catador,
+		.se-fuegos-cartel,
+		.se-borracho .se-centro,
 		[data-se-enrique].salta {
 			animation: none;
 		}
@@ -675,6 +867,12 @@ const inicio = await getImage({ src: santa, widths: [300, 460, 640], format: 'we
 		type Ingrediente,
 		type Receta,
 		type Subida,
+		conPunto,
+		loQueFalta,
+		META_PASOS,
+		PARADA_KM,
+		pasosDeTodos,
+		soloAnis,
 	} from './santaEulalia';
 	import * as parranda from './parranda';
 	import { leerSesion } from '../registro/sesion';
@@ -760,6 +958,55 @@ const inicio = await getImage({ src: santa, widths: [300, 460, 640], format: 'we
 		}
 	}
 
+	// ── La meta de todos: a los 67 km y a los 6.767 pasos, fuegos para todo el que tenga la web abierta o entre después ──
+	const claveMeta = `trio-subida-meta:${leerSesion()?.id ?? 'demo'}`;
+	function celebrarMeta() {
+		const nivel = pasosDeTodos(estado.total) >= META_PASOS ? 2 : estado.total >= PARADA_KM ? 1 : 0;
+		if (!nivel || Number(leer(claveMeta) ?? 0) >= nivel) return;
+		// Si hay otro diálogo delante (una pegatina, la contraseña…), cuando se cierre
+		const abiertos = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')];
+		if (abiertos.some((d) => d !== dialogo)) {
+			setTimeout(celebrarMeta, 1500);
+			return;
+		}
+		try {
+			localStorage.setItem(claveMeta, String(nivel));
+		} catch {
+			// Se verá otra vez al recargar
+		}
+		const capa = document.createElement('div');
+		capa.className = 'se-fuegos';
+		const cartel = document.createElement('p');
+		cartel.className = 'se-fuegos-cartel';
+		cartel.setAttribute('role', 'status');
+		const grande = document.createElement('b');
+		grande.textContent = nivel === 2 ? `¡${conPunto(META_PASOS)} pasos!` : `¡${PARADA_KM} km!`;
+		cartel.append(
+			grande,
+			nivel === 2
+				? 'Lo habéis conseguido entre todos. Enrique está llorando. Dice que es el resplandor. 🎆'
+				: `Six seven entre todos. Enrique mueve las manos como puede, que lleva la cruz y el libro. Ahora, a por los ${conPunto(META_PASOS)} pasos. 🫴🫴`,
+		);
+		capa.append(cartel);
+		if (!reducido()) {
+			const colores = ['#ffe08a', '#ff6b6b', '#7cc4ea', '#9be28f', '#ffffff'];
+			for (let c = 0; c < (nivel === 2 ? 12 : 6); c++) {
+				const x = 10 + Math.random() * 80;
+				const y = 8 + Math.random() * 50;
+				for (let i = 0; i < 16; i++) {
+					const chispa = document.createElement('i');
+					const a = (i / 16) * Math.PI * 2;
+					const lejos = 50 + Math.random() * 45;
+					chispa.style.cssText = `left:${x}%;top:${y}%;background:${colores[c % colores.length]};--dx:${Math.cos(a) * lejos}px;--dy:${Math.sin(a) * lejos}px;animation-delay:${c * 0.38}s`;
+					capa.append(chispa);
+				}
+			}
+		}
+		// Un diálogo abierto tapa todo lo que no esté dentro
+		(dialogo.open ? dialogo : document.body).append(capa);
+		setTimeout(() => capa.remove(), nivel === 2 ? 9000 : 7000);
+	}
+
 	// ── La escena: los 7 hitos en el camino y Enrique en su sitio ──
 	const largo = camino.getTotalLength();
 	hecho.style.strokeDasharray = `${largo}`;
@@ -793,6 +1040,15 @@ const inicio = await getImage({ src: santa, widths: [300, 460, 640], format: 'we
 		$('[data-se-km]').textContent = recorrido.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 		$('[data-se-total]').textContent = estado.total.toLocaleString('es-ES');
 		$('[data-se-arriba]').textContent = String(estado.arriba);
+		const todos = pasosDeTodos(estado.total);
+		$('[data-se-meta-barra]').style.width = `${Math.min(100, (todos * 100) / META_PASOS)}%`;
+		$('[data-se-meta-parada]').style.left = `${(pasosDeTodos(PARADA_KM) * 100) / META_PASOS}%`;
+		$('[data-se-meta-texto]').textContent =
+			todos >= META_PASOS
+				? `¡${conPunto(todos)} pasos! Meta conseguida entre todos. 🎆`
+				: estado.total < PARADA_KM
+					? `Primera parada, a los ${PARADA_KM} km. La meta, ${conPunto(META_PASOS)} pasos.`
+					: `${conPunto(todos)} de ${conPunto(META_PASOS)} pasos entre todos.`;
 		boton.querySelector('[data-se-boton-texto]')!.textContent = estado.km >= KM ? 'La Santa ✓' : `La Subida · ${estado.km}/${KM} km`;
 		paso.disabled = subiendo || estado.km >= KM || !hito.hidden;
 	}
@@ -803,6 +1059,9 @@ const inicio = await getImage({ src: santa, widths: [300, 460, 640], format: 'we
 		$('[data-se-hito-emoji]').textContent = h.emoji;
 		$('[data-se-hito-n]').textContent = String(km);
 		$('[data-se-hito-texto]').textContent = h.texto;
+		const cuenta = $('[data-se-hito-receta]');
+		cuenta.hidden = !h.receta;
+		cuenta.replaceChildren(...(h.receta ? [Object.assign(document.createElement('b'), { textContent: `${h.receta.quien}: ` }), `«${h.receta.dice}»`] : []));
 		$('[data-se-seguir]').textContent = km >= KM ? '¡Arriba! 🔥' : 'Seguir 🥾';
 		hito.hidden = false;
 		colocar();
@@ -828,6 +1087,7 @@ const inicio = await getImage({ src: santa, widths: [300, 460, 640], format: 'we
 			navigator.vibrate?.(estado.km >= KM ? [80, 50, 80, 50, 200] : 60);
 			verHito(estado.km);
 			if (estado.km >= KM) premio = r.premio;
+			celebrarMeta();
 		} catch (e) {
 			const cod = e instanceof Error ? e.message : '';
 			if (cod === 'deprisa' && reintento < 3) {
@@ -896,6 +1156,10 @@ const inicio = await getImage({ src: santa, widths: [300, 460, 640], format: 'we
 		);
 		$('[data-se-hielo-dentro]').hidden = !hielo;
 		const t = totalJarra();
+		for (const k of Object.keys(receta) as Ingrediente[]) {
+			$(`[data-cuanto=${k}]`).textContent = String(receta[k]);
+			$<HTMLButtonElement>(`[data-quitar=${k}]`).disabled = !receta[k];
+		}
 		$('[data-se-lleno]').textContent = t >= JARRA ? '¡Llena!' : t ? `${t}%` : '';
 	}
 	let echando: { k: Ingrediente; t: number; b: HTMLElement } | null = null;
@@ -905,26 +1169,30 @@ const inicio = await getImage({ src: santa, widths: [300, 460, 640], format: 'we
 		echando.b.classList.remove('echando');
 		echando = null;
 	}
-	function echar(k: Ingrediente, b: HTMLElement) {
+	/** Echa (1) o quita (-1) mientras se mantiene pulsado */
+	function echar(k: Ingrediente, b: HTMLElement, cuanto: 1 | -1) {
 		dejarDeEchar();
 		b.classList.add('echando');
 		const uno = () => {
-			if (totalJarra() >= JARRA) {
-				dice.textContent = '¡Que se sale! Para, para.';
+			if (cuanto > 0 && totalJarra() >= JARRA) {
+				dice.textContent = '¡Que se sale! Quita de otra con el −.';
 				return dejarDeEchar();
 			}
-			receta[k] += 1;
+			if (cuanto < 0 && !receta[k]) return dejarDeEchar();
+			if (cuanto < 0 && totalJarra() >= JARRA) dice.textContent = 'Eso, haz sitio.';
+			receta[k] += cuanto;
 			pintarJarra();
 		};
-		uno();
 		echando = { k, t: window.setInterval(uno, 70), b };
+		uno();
 	}
-	dialogo.querySelectorAll<HTMLElement>('[data-echar]').forEach((b) => {
-		const k = b.dataset.echar as Ingrediente;
+	dialogo.querySelectorAll<HTMLElement>('[data-echar], [data-quitar]').forEach((b) => {
+		const cuanto = b.dataset.echar ? 1 : -1;
+		const k = (b.dataset.echar ?? b.dataset.quitar) as Ingrediente;
 		b.addEventListener('pointerdown', (e) => {
 			e.preventDefault();
 			b.setPointerCapture?.(e.pointerId);
-			echar(k, b);
+			echar(k, b, cuanto);
 		});
 		for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) b.addEventListener(ev, dejarDeEchar);
 		b.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -932,7 +1200,7 @@ const inicio = await getImage({ src: santa, widths: [300, 460, 640], format: 'we
 		b.addEventListener('keydown', (e) => {
 			if (e.key !== 'Enter' && e.key !== ' ') return;
 			e.preventDefault();
-			receta[k] = Math.min(receta[k] + 5, receta[k] + JARRA - totalJarra());
+			receta[k] = Math.max(0, Math.min(receta[k] + 5 * cuanto, receta[k] + JARRA - totalJarra()));
 			pintarJarra();
 		});
 	});
@@ -953,17 +1221,48 @@ const inicio = await getImage({ src: santa, widths: [300, 460, 640], format: 'we
 		dice.textContent = 'Venga, otra vez. Despacito.';
 	});
 
-	/** Lo que dice Enrique al probarla, según lo que sobra y la nota */
+	// Las veces que no ha llegado a la carta hoy: a la tercera, una raya en la jarra (la mitad); a la sexta, la otra. Sin
+	// decir para qué son
+	const claveFallos = `trio-mantellina-fallos:${leerSesion()?.id ?? 'demo'}`;
+	const fallos = () => Number(leer(claveFallos) ?? 0) || 0;
+	function pintarRayas() {
+		const ya = (estado.mantellina ?? 0) >= NOTA_CARTA;
+		dialogo.querySelectorAll<HTMLElement>('[data-se-raya]').forEach((r, i) => (r.hidden = ya || fallos() < (i + 1) * 3));
+	}
+	function otroFallo(): string {
+		const n = fallos() + 1;
+		try {
+			localStorage.setItem(claveFallos, String(n));
+		} catch {
+			// Sin almacenamiento, sin rayas
+		}
+		pintarRayas();
+		return n === 3 ? ' Oye, la jarra tiene una raya. La haría la abuela por algo…' : n === 6 ? ' Mira, otra raya. Esta abuela lo tenía todo medido.' : '';
+	}
+	$('[data-se-apuntes]').replaceChildren(
+		...HITOS.flatMap((h) => {
+			if (!h.receta) return [];
+			const li = document.createElement('li');
+			li.append(Object.assign(document.createElement('b'), { textContent: `${h.receta.quien}: ` }), `«${h.receta.dice}»`);
+			return [li];
+		}),
+	);
+
+	const NOMBRES: Record<Ingrediente, string> = { agua: 'agua', limon: 'limón', miel: 'miel', anis: 'anís' };
+	/** Lo que dice Enrique al probarla: lo que sobra, lo que falta y la nota */
 	function opinion(nota: number, sobra: ReturnType<typeof loQueSobra>): string {
+		if (soloAnis(receta)) return '¡Esto no es mantellina, es ANÍS! *hip* ¡Viva La Santa, viva Totana y viva tú, que no sé quién eres! 🥴';
+		const falta = loQueFalta(receta);
+		const yFalta = sobra && falta.cuanto > 3 ? ` Y le falta ${falta.cuanto > 12 ? 'bastante' : 'un poco de'} ${NOMBRES[falta.que]}.` : '';
 		if (sobra === 'poca') return `Esto es un culín. Llena la jarra, por lo menos hasta la mitad (${MINIMO}%).`;
 		if (nota >= 95) return '¡Como la de la abuela! Me ha subido hasta el resplandor. 😇';
 		if (nota >= NOTA_CARTA) return '¡Buenísima! Esto es mantellina de La Santa de verdad. 🌹';
-		if (sobra === 'anis') return '¡Esto es anís con anís! *se tambalea* Me da vueltas el santuario… 🥴';
-		if (sobra === 'limon') return '¡Qué agria! Se me ha arrugado la cara de rana. 🍋';
-		if (sobra === 'miel') return 'Se me pegan los dedos a la cruz. Demasiada miel. 🍯';
-		if (sobra === 'agua') return 'Esto es agua de Sierra Espuña con un recuerdo a mantellina. 💧';
+		if (sobra === 'anis') return '¡Esto es anís con anís! *se tambalea* Me da vueltas el santuario… 🥴' + yFalta;
+		if (sobra === 'limon') return '¡Qué agria! Se me ha arrugado la cara de rana. 🍋' + yFalta;
+		if (sobra === 'miel') return 'Se me pegan los dedos a la cruz. Demasiada miel. 🍯' + yFalta;
+		if (sobra === 'agua') return 'Esto es agua de Sierra Espuña con un recuerdo a mantellina. 💧' + yFalta;
 		if (!hielo) return 'No está mal… pero está caliente. La mantellina se bebe muy fría. 🧊';
-		return nota >= 70 ? 'Casi, casi. Un pelín más de cuidado con las cantidades.' : 'Mmm… se puede beber. Por respeto a la santa, no digo más.';
+		return nota >= 70 ? `Casi, casi. Un pelín más de ${NOMBRES[falta.que]}.` : 'Mmm… se puede beber. Por respeto a la santa, no digo más.';
 	}
 
 	function pintarRanking() {
@@ -1004,7 +1303,14 @@ const inicio = await getImage({ src: santa, widths: [300, 460, 640], format: 'we
 			const r = await hacerMantellina({ ...receta }, hielo);
 			await new Promise((ok) => setTimeout(ok, 900));
 			estado = { ...estado, mantellina: r.mejor, ranking: r.ranking };
-			dice.textContent = opinion(r.nota, sobra);
+			const anis = soloAnis(receta);
+			dice.textContent = opinion(r.nota, sobra) + (anis || r.nota >= NOTA_CARTA || r.mejor >= NOTA_CARTA ? '' : otroFallo());
+			if (anis) {
+				dialogo.classList.remove('se-borracho');
+				void dialogo.offsetWidth;
+				dialogo.classList.add('se-borracho');
+				navigator.vibrate?.([200, 100, 200, 100, 400]);
+			}
 			catador.classList.add(r.nota >= NOTA_CARTA ? 'bien' : sobra === 'anis' ? 'anis' : sobra === 'limon' ? 'limon' : 'x');
 			const nota = $('[data-se-nota]');
 			nota.hidden = false;
@@ -1012,6 +1318,12 @@ const inicio = await getImage({ src: santa, widths: [300, 460, 640], format: 'we
 			pintarRanking();
 			pandereta(r.nota >= NOTA_CARTA);
 			if (r.nota >= NOTA_CARTA) fiesta(['🍋', '🍯', '🌹', '✨'], 30);
+			// Ya puede volver a probar, aunque aún tenga que salir el premio
+			probando = false;
+			if (r.anis) {
+				await new Promise((ok) => setTimeout(ok, 3800));
+				await (await import('./nadaNuevo')).mostrarNada();
+			}
 			if (r.premio) {
 				await new Promise((ok) => setTimeout(ok, 1500));
 				(await import('./cartaNueva')).mostrarCartaNueva('la-santa');
@@ -1025,11 +1337,13 @@ const inicio = await getImage({ src: santa, widths: [300, 460, 640], format: 'we
 	});
 
 	$('[data-se-a-mantellina]').addEventListener('click', () => {
-		vaciar();
+		// La jarra se queda como la dejó
+		pintarJarra();
 		catador.className = 'se-catador';
 		dice.textContent = estado.mantellina === null ? 'Echa, echa, que tengo sed.' : 'A ver si mejoras la de antes…';
 		$('[data-se-nota]').hidden = true;
 		pintarRanking();
+		pintarRayas();
 		ver('mantellina');
 	});
 
@@ -1126,6 +1440,7 @@ const inicio = await getImage({ src: santa, widths: [300, 460, 640], format: 'we
 			// Parpadea hasta que lo toca la primera vez
 			if (leer(claveHola) !== '1' && estado.km === 0) boton.classList.add('nuevo');
 			boton.hidden = false;
+			celebrarMeta();
 		})();
 	}
 </script>

@@ -142,7 +142,7 @@ const avatarSanta = (await getImage({ src: caraSanta, width: 128, height: 128, f
 	import { vaDisfrazado } from '../cromos/disfraz';
 	import { respuestaReyes } from './reyes';
 	import { esSubida } from '../cromos/santaEulalia';
-	import { BIENVENIDA_SANTA, deSanta, PENSANDO_SANTA, preguntaSanta, respuestaSanta } from './santa';
+	import { BIENVENIDA_SANTA, deSanta, PENSANDO_SANTA, preguntaReceta, preguntaSanta, RECETA_SANTA, respuestaSanta } from './santa';
 	import { enviarSugerencia, GANADA_BUZON } from '../common/sugerencias';
 	import { rachaGuardada, rachaPerdidaAvisada } from '../cromos/racha';
 	import { CAMBIA_TRAJE, CLAVE_TRAJE } from '../personalizar/secreto';
@@ -594,6 +594,7 @@ const avatarSanta = (await getImage({ src: caraSanta, width: 128, height: 128, f
 			}
 
 			// La Subida a La Santa: si pregunta por ella, cuánto lleva
+			if (santa && preguntaReceta(texto)) return responder(RECETA_SANTA, SUGERENCIAS);
 			if (santa && preguntaSanta(texto)) return responder(await respuestaSanta(), SUGERENCIAS);
 
 			// Año Nuevo: si pregunta por las moscas (o las uvas: no come uvas, es una rana), una pista de dónde quedan

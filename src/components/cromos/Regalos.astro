@@ -96,16 +96,31 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 
 		<!-- Desde el 6: abrirlos -->
 		<div data-rg-abrir hidden>
-			<p data-rg-abrir-texto class="rg-texto"></p>
-			<ul data-rg-recibidos class="rg-recibidos"></ul>
-			<div data-rg-carbon hidden class="rg-carbon">
-				<span class="rg-carbon-piedra" aria-hidden="true">🪨</span>
-				<p class="rg-texto">
-					Este año los Reyes no te han traído nada… Te han dejado <b>carbón</b>. Dulce, tranquilo. El año que viene, a ver
-					si te portas mejor.
-				</p>
+			<div data-rg-pestanas hidden class="rg-pestanas" role="tablist" aria-label="Regalos de Reyes">
+				<button type="button" role="tab" id="rg-pest-mios" aria-controls="rg-mios" aria-selected="true" data-rg-pestana="mios">Mis regalos</button>
+				<button type="button" role="tab" id="rg-pest-tabla" aria-controls="rg-tabla" aria-selected="false" data-rg-pestana="tabla">La tabla 🏆</button>
 			</div>
-			<p data-rg-diste hidden class="rg-texto rg-diste"></p>
+			<div id="rg-tabla" role="tabpanel" aria-labelledby="rg-pest-tabla" data-rg-panel="tabla" hidden>
+				<div data-rg-ganador hidden class="rg-ganador"></div>
+				<p data-rg-tabla-texto class="rg-texto"></p>
+				<ol data-rg-tabla class="rg-tabla"></ol>
+				<p data-rg-tabla-nota class="rg-tabla-nota"></p>
+			</div>
+			<div id="rg-mios" role="tabpanel" aria-labelledby="rg-pest-mios" data-rg-panel="mios">
+				<p data-rg-abrir-texto class="rg-texto"></p>
+				<ul data-rg-recibidos class="rg-recibidos"></ul>
+				<div data-rg-carbon hidden class="rg-carbon">
+					<span class="rg-carbon-piedra" aria-hidden="true">🪨</span>
+					<p class="rg-texto">
+						Este año los Reyes no te han traído nada… Te han dejado <b>carbón</b>. Dulce, tranquilo. El año que viene, a ver
+						si te portas mejor.
+					</p>
+				</div>
+				<div data-rg-diste hidden class="rg-diste">
+					<p data-rg-diste-texto class="rg-texto"></p>
+					<ul data-rg-diste-lista class="rg-diste-lista"></ul>
+				</div>
+			</div>
 		</div>
 	</div>
 </dialog>
@@ -156,6 +171,12 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 		background: #f6d36b;
 		font-weight: 900;
 		color: #2a1c00;
+	}
+	.rg-aviso-tabla {
+		margin-top: 0.5rem;
+		background: transparent;
+		box-shadow: inset 0 0 0 2px #f6d36b;
+		color: #f6d36b;
 	}
 	.rg-aviso-boton:active {
 		filter: brightness(0.9);
@@ -726,6 +747,250 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 			opacity: 0;
 		}
 	}
+	/* 6-7, meh o no 6-7 */
+	.rg-valorar {
+		margin-top: 0.7rem;
+		text-align: center;
+	}
+	.rg-valorar-pregunta {
+		font-size: 0.82rem;
+		font-weight: 900;
+		color: #13235a;
+	}
+	.rg-valorar-botones {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0.45rem;
+		margin-top: 0.4rem;
+	}
+	.rg-67 {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.1rem;
+		min-height: 3.9rem;
+		border: 2px solid #13235a;
+		border-radius: 1rem;
+		background: #fff;
+		color: #13235a;
+		font-size: 0.85rem;
+		font-weight: 900;
+		line-height: 1.15;
+	}
+	.rg-67-manos {
+		font-size: 1.25rem;
+	}
+	.rg-67:disabled {
+		opacity: 0.45;
+	}
+	.rg-67[aria-pressed='true'] {
+		background: #f6d36b;
+		opacity: 1;
+	}
+	.rg-67.meh[aria-pressed='true'] {
+		background: #cfd6ee;
+	}
+	.rg-67.no[aria-pressed='true'] {
+		background: #2b2b2e;
+		border-color: #2b2b2e;
+		color: #fff;
+	}
+	.rg-67.seis[aria-pressed='true'] .rg-67-manos {
+		animation: rg-seis-siete 0.45s ease-in-out 4;
+	}
+	.rg-valorar-dicho {
+		margin-top: 0.35rem;
+		min-height: 1.2rem;
+		font-size: 0.78rem;
+		font-weight: 700;
+		color: #5b628a;
+	}
+	@keyframes rg-seis-siete {
+		25% {
+			transform: translateY(-4px) rotate(-10deg);
+		}
+		75% {
+			transform: translateY(4px) rotate(10deg);
+		}
+	}
+	/* Mis regalos / La tabla */
+	.rg-pestanas {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.3rem;
+		margin-top: 0.8rem;
+		border-radius: 999px;
+		background: rgb(19 35 90 / 0.1);
+		padding: 0.25rem;
+	}
+	.rg-pestanas[hidden] {
+		display: none;
+	}
+	.rg-pestanas button {
+		min-height: 2.75rem;
+		border-radius: 999px;
+		font-size: 0.88rem;
+		font-weight: 900;
+		color: #13235a;
+	}
+	.rg-pestanas [aria-selected='true'] {
+		background: #13235a;
+		color: #fff;
+	}
+	.rg-ganador {
+		margin-top: 0.9rem;
+		border-radius: 1rem;
+		background: #13235a;
+		padding: 1rem;
+		text-align: center;
+		color: #fff;
+	}
+	.rg-ganador-copa {
+		font-size: 2.8rem;
+		line-height: 1;
+	}
+	.rg-ganador-quien {
+		margin-top: 0.3rem;
+		overflow-wrap: anywhere;
+		font-size: 1.35rem;
+		font-weight: 900;
+		line-height: 1.15;
+		color: #f6d36b;
+	}
+	.rg-ganador-puntos {
+		margin-top: 0.25rem;
+		font-size: 0.88rem;
+		font-weight: 700;
+	}
+	.rg-tabla {
+		margin-top: 0.7rem;
+	}
+	.rg-tabla li {
+		display: grid;
+		grid-template-columns: 2rem minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 0.5rem;
+		border-top: 1px solid rgb(19 35 90 / 0.12);
+		padding: 0.5rem 0.4rem;
+	}
+	.rg-tabla li.yo {
+		border-radius: 0.6rem;
+		background: #fff3c4;
+	}
+	.rg-tabla li.aparte {
+		margin-top: 0.6rem;
+	}
+	.rg-tabla-puesto {
+		text-align: center;
+		font-weight: 900;
+		color: #13235a;
+	}
+	.rg-tabla-nombre {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 0.92rem;
+		font-weight: 800;
+	}
+	.rg-tabla-votos {
+		display: block;
+		font-size: 0.74rem;
+		font-weight: 600;
+		color: #5b628a;
+	}
+	.rg-tabla-puntos {
+		font-size: 1.15rem;
+		font-weight: 900;
+		font-variant-numeric: tabular-nums;
+		color: #13235a;
+	}
+	.rg-tabla-nota {
+		margin-top: 0.7rem;
+		font-size: 0.78rem;
+		line-height: 1.4;
+		color: #5b628a;
+	}
+	/* «A Fulano le ha parecido 6-7»: sale en cualquier página (popover, por encima de todo) */
+	.rg-llega {
+		position: fixed;
+		inset: auto 0.75rem max(5.5rem, calc(env(safe-area-inset-bottom) + 5.5rem));
+		margin: 0 auto;
+		width: auto;
+		max-width: 26rem;
+		border: 2px solid #f6d36b;
+		border-radius: 1rem;
+		background: #13235a;
+		padding: 0.75rem 0.9rem;
+		color: #fff;
+		text-align: left;
+		box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+		animation: rg-sale 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+	}
+	.rg-llega:popover-open {
+		display: flex;
+		align-items: center;
+		gap: 0.7rem;
+	}
+	.rg-llega-icono {
+		flex-shrink: 0;
+		font-size: 1.7rem;
+	}
+	.rg-llega b {
+		display: block;
+		overflow-wrap: anywhere;
+		font-size: 0.95rem;
+		line-height: 1.25;
+	}
+	.rg-llega small {
+		display: block;
+		margin-top: 0.1rem;
+		font-size: 0.8rem;
+		color: #f6d36b;
+	}
+	.rg-diste-lista {
+		margin-top: 0.5rem;
+		max-height: 16rem;
+		overflow-y: auto;
+		text-align: left;
+	}
+	.rg-diste-lista li {
+		display: flex;
+		justify-content: space-between;
+		gap: 0.8rem;
+		padding: 0.45rem 0;
+		border-top: 1px solid rgb(19 35 90 / 0.12);
+		font-size: 0.85rem;
+	}
+	.rg-diste-nombre {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-weight: 700;
+	}
+	.rg-diste-que {
+		flex-shrink: 0;
+		color: #5b628a;
+	}
+	.rg-diste-que.si {
+		font-weight: 900;
+		color: #8a5a00;
+	}
+	.rg-diste-que.meh {
+		font-weight: 900;
+		color: #44508a;
+	}
+	.rg-diste-que.no {
+		font-weight: 900;
+		color: #2b2b2e;
+	}
+	.rg-aviso-67 {
+		margin-top: 0.3rem;
+		font-size: 0.85rem;
+		font-weight: 900;
+		color: #f6d36b;
+	}
 	.rg-recibido.escondido {
 		background: repeating-linear-gradient(-45deg, #fff, #fff 10px, #f6f1e4 10px, #f6f1e4 20px);
 		box-shadow: inset 0 0 0 2px rgb(19 35 90 / 0.15);
@@ -812,6 +1077,9 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
+		.rg-67-manos {
+			animation: none !important;
+		}
 		.rg-aviso-icono,
 		.rg-recibido:not(.abierto) .rg-caja,
 		.rg-carta {
@@ -824,7 +1092,7 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 </style>
 
 <script>
-	import { abrirRegalo, dondeEsta, ENVOLTORIOS, fase, hayManana, MAX_LETRAS, MAXIMO, mensajeError, misRegalos, quitarRegalo, regalar, seVe, type Enviado, type MisRegalos, type Persona } from './regalos';
+	import { abrirRegalo, dondeEsta, ENVOLTORIOS, fase, hayManana, MAX_LETRAS, MAXIMO, mensajeError, misRegalos, PUNTOS, quitarRegalo, regalar, seVe, tabla67, tablaCerrada, valorarRegalo, type Enviado, type FilaTabla, type MisRegalos, type Persona, type Recibido, type Tabla67, type Voto } from './regalos';
 	import { leerSesion } from '../registro/sesion';
 	import { usaBD } from '../../lib/rpc';
 	import type { EquipoId } from '../juegos/liga';
@@ -885,6 +1153,15 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 	}
 
 	let datos: MisRegalos | null = null;
+	let tabla: Tabla67 | null = null;
+	const corto = (p: Persona) => p.apodo || p.nombre;
+	/** Los tres votos, como en Make It Meme: para arriba, meh y para abajo */
+	const VOTOS: Record<Voto, { icono: string; texto: string; clase: string; dice: string }> = {
+		'67': { icono: '🫴🫴', texto: '6-7', clase: 'seis', dice: '6-7: me ha encantado' },
+		meh: { icono: '😐', texto: 'Meh', clase: 'meh', dice: 'Meh: ni fu ni fa' },
+		no: { icono: '🙅', texto: 'No 6-7', clase: 'no', dice: 'No 6-7: no me ha gustado' },
+	};
+	const ORDEN: Voto[] = ['67', 'meh', 'no'];
 	/** Lo que pone en un regalo que aún tiene Enrique escondido (sin decir dónde) */
 	const ESCONDIDO = ['Lo tiene Enrique escondido… en algún sitio', 'Enrique no suelta prenda', 'Ni idea de dónde está. Cosas de la rana', 'Escondido. Busca bien'];
 
@@ -913,14 +1190,24 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 					? `Te han dejado ${recibidos === 1 ? 'un regalo' : `${recibidos} regalos`}. ${sinAbrir === recibidos ? '¡Ábrelos!' : `Te ${sinAbrir === 1 ? 'queda 1' : `quedan ${sinAbrir}`} por abrir.`}`
 					: `Ya has abierto tus ${recibidos === 1 ? 'regalo' : `${recibidos} regalos`}. Puedes volver a leerlos.`
 				: 'Mira a ver qué te han dejado…';
+		const gustan = enviar ? 0 : datos.enviados.filter((e) => e.voto === '67').length;
 		const fila = el('div', 'rg-aviso-fila');
 		const textos = el('div');
 		textos.append(el('p', 'rg-aviso-titulo', titulo), el('p', 'rg-aviso-texto', texto));
+		if (gustan) textos.append(el('p', 'rg-aviso-67', `🫴🫴 ${gustan === 1 ? 'Un regalo de los que dejaste ha sido' : `${gustan} regalos de los que dejaste han sido`} 6-7.`));
+		const gana = tabla?.cerrada ? tabla.filas[0] : undefined;
+		if (!enviar && gana) textos.append(el('p', 'rg-aviso-67', `🏆 ${gana.yo ? '¡Has ganado la tabla de los regalos' : `${corto(gana)} gana la tabla de los regalos`} con ${gana.puntos} puntos${gana.yo ? '!' : '.'}`));
 		fila.append(el('span', 'rg-aviso-icono', enviar ? '🎁' : '👑'), textos);
 		const boton = el('button', 'rg-aviso-boton', enviar ? (datos.sin_limite || datos.quedan ? 'Hacer un regalo 🎁' : 'Ver mis regalos') : recibidos ? (escondidos ? '¿Dónde están? 🔍' : 'Abrir mis regalos 🎁') : 'Mirar');
 		boton.type = 'button';
 		boton.addEventListener('click', () => abrir());
 		aviso.replaceChildren(fila, boton);
+		if (datos.tabla) {
+			const verTabla = el('button', 'rg-aviso-boton rg-aviso-tabla', 'Ver la tabla 🏆');
+			verTabla.type = 'button';
+			verTabla.addEventListener('click', () => abrir('tabla'));
+			aviso.append(verTabla);
+		}
 		aviso.querySelector('.rg-aviso-icono')!.setAttribute('aria-hidden', 'true');
 		if (!aviso.isConnected) main.prepend(aviso);
 	}
@@ -1156,6 +1443,250 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 	});
 
 	// ── Abrirlos (desde el 6) ──
+	/** Lo que le ha parecido el regalo. Se lo decimos a quien lo dejó, aunque fuera anónimo, y le da puntos (el de Enrique, no) */
+	function valorar(r: Recibido): HTMLElement[] {
+		if (r.enrique) return [];
+		const caja = el('div', 'rg-valorar');
+		const dicho = el('p', 'rg-valorar-dicho');
+		dicho.setAttribute('role', 'status');
+		// Lo votado antes de cerrarse la tabla ya ha contado: no se cambia
+		const fijo = tablaCerrada() && !!r.voto;
+		const botones = ORDEN.map((voto) => {
+			const v = VOTOS[voto];
+			const b = el('button', `rg-67 ${v.clase}`);
+			b.type = 'button';
+			b.disabled = fijo;
+			b.append(el('span', 'rg-67-manos', v.icono), el('span', '', v.texto));
+			b.setAttribute('aria-label', v.dice);
+			b.addEventListener('click', async () => {
+				if (r.voto === voto) return;
+				const antes = r.voto;
+				r.voto = voto;
+				pintar();
+				if (voto === '67') confeti(b);
+				navigator.vibrate?.(voto === '67' ? [40, 60, 40] : 60);
+				try {
+					await valorarRegalo(r.id, voto);
+				} catch (err) {
+					// Si mientras ha votado otra cosa, manda lo último
+					if (r.voto !== voto) return;
+					r.voto = antes;
+					pintar();
+					dicho.textContent = mensajeError(err);
+				}
+			});
+			return { b, voto };
+		});
+		function pintar() {
+			for (const { b, voto } of botones) b.setAttribute('aria-pressed', String(r.voto === voto));
+			const quien = r.de ? corto(r.de) : 'El paje-ro';
+			dicho.textContent = !r.voto
+				? ''
+				: r.voto === '67'
+					? `Six seven. ${quien} ya lo sabe. 🫴🫴`
+					: r.voto === 'meh'
+						? `Meh. ${quien} ya lo sabe.`
+						: `Apuntado. ${quien} se va a enterar.`;
+		}
+		const fila = el('div', 'rg-valorar-botones');
+		fila.append(...botones.map((x) => x.b));
+		caja.append(el('p', 'rg-valorar-pregunta', '¿Qué te ha parecido?'), fila, dicho);
+		pintar();
+		return [caja];
+	}
+
+	/** «6-7 × 2, meh × 1 y no 6-7 × 1» */
+	function resumen(votos: (Voto | null | undefined)[]) {
+		const partes = ORDEN.map((v) => [votos.filter((x) => x === v).length, VOTOS[v].texto.replace(/^[MN]/, (l) => l.toLowerCase())] as const)
+			.filter(([n]) => n)
+			.map(([n, t]) => `${t} × ${n}`);
+		return partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}` : (partes[0] ?? '');
+	}
+
+	/** Los que dejó y qué les han parecido: primero, los que ya lo han dicho */
+	function pintarDiste() {
+		const enviados = datos?.enviados ?? [];
+		// Hasta que abre su primer regalo no sabe qué han votado a los suyos (la base tampoco se lo dice)
+		const ve = !!datos?.tabla && !!enviados.length;
+		$('[data-rg-diste]').hidden = !ve;
+		if (!ve) return;
+		const dicho = resumen(enviados.map((e) => e.voto));
+		$('[data-rg-diste-texto]').textContent = `Tú dejaste ${enviados.length === 1 ? 'un regalo' : `${enviados.length} regalos`} 👑${dicho ? ` · ${dicho}` : '. Aquí verás qué les han parecido.'}`;
+		const orden = (e: Enviado) => (e.voto ? ORDEN.indexOf(e.voto) : ORDEN.length);
+		$('[data-rg-diste-lista]').replaceChildren(
+			...[...enviados]
+				.sort((a, b) => orden(a) - orden(b))
+				.map((e) => {
+					const li = el('li');
+					const v = e.voto ? VOTOS[e.voto] : null;
+					li.append(
+						el('span', 'rg-diste-nombre', `${e.carbon ? '🪨' : '🎁'} ${nombre(e.para)}`),
+						el('span', `rg-diste-que ${v ? (e.voto === '67' ? 'si' : v.clase) : ''}`, v ? `${v.texto} ${v.icono}` : 'aún no ha dicho nada'),
+					);
+					return li;
+				}),
+		);
+	}
+
+	// ── La tabla: quién se lleva más puntos con sus regalos ──
+	function filaTabla(f: FilaTabla) {
+		const li = el('li', `${f.yo ? 'yo' : ''}${f.puesto > 10 ? ' aparte' : ''}`);
+		const quien = el('span', 'rg-tabla-nombre', f.yo ? `${corto(f)} (tú)` : corto(f));
+		quien.append(el('span', 'rg-tabla-votos', `🫴 ${f.seis_siete} · 😐 ${f.meh} · 🙅 ${f.no}`));
+		li.append(el('span', 'rg-tabla-puesto', ['🥇', '🥈', '🥉'][f.puesto - 1] ?? String(f.puesto)), quien, el('span', 'rg-tabla-puntos', String(f.puntos)));
+		li.setAttribute('aria-label', `${f.puesto}. ${corto(f)}: ${f.puntos} puntos (${f.seis_siete} 6-7, ${f.meh} meh, ${f.no} no 6-7)`);
+		return li;
+	}
+	function pintarTabla(error = '') {
+		const texto = $('[data-rg-tabla-texto]');
+		const nota = $('[data-rg-tabla-nota]');
+		const ganador = $('[data-rg-ganador]');
+		if (!tabla) {
+			texto.textContent = error || 'Contando votos…';
+			return;
+		}
+		const primero = tabla.filas[0];
+		ganador.hidden = !tabla.cerrada || !primero;
+		if (tabla.cerrada && primero)
+			ganador.replaceChildren(
+				el('p', 'rg-ganador-copa', '🏆'),
+				el('p', 'rg-ganador-quien', primero.yo ? '¡Has ganado!' : corto(primero)),
+				el('p', 'rg-ganador-puntos', `Los regalos más 6-7 de estos Reyes: ${primero.puntos} puntos`),
+			);
+		texto.textContent = tabla.cerrada
+			? primero
+				? 'La tabla está cerrada. Así ha quedado:'
+				: 'Nadie votó ningún regalo. Qué panorama.'
+			: primero
+				? `Gana quien haga los regalos más 6-7. ${tabla.votos === 1 ? 'Va 1 voto' : `Van ${tabla.votos} votos`}. Se cierra el 7 de enero a las 8 de la mañana.`
+				: 'Aún no ha votado nadie. Abre tus regalos y di si son 6-7. Se cierra el 7 de enero a las 8 de la mañana.';
+		$('[data-rg-tabla]').replaceChildren(...tabla.filas.map(filaTabla));
+		nota.textContent = `6-7: ${PUNTOS['67']} puntos · Meh: ${PUNTOS.meh} · No 6-7: ${PUNTOS.no}. ${
+			tabla.cerrada
+				? ''
+				: `Los anónimos se suman al final, para que nadie los pille${tabla.anonimos ? ` (tú tienes ${tabla.anonimos} puntos guardados)` : ''}. `
+		}Lo que pone en los regalos no lo ve nadie más.${datos?.sin_limite ? ' Los cumpleañeros no salís: regaláis sin límite.' : ''}`;
+	}
+	async function cargarTabla() {
+		try {
+			tabla = await tabla67();
+			pintarTabla();
+		} catch (err) {
+			if (!tabla) pintarTabla(mensajeError(err));
+		}
+	}
+	function pestana(cual: 'mios' | 'tabla') {
+		if (!datos?.tabla) cual = 'mios';
+		$('[data-rg-pestanas]').hidden = !datos?.tabla;
+		for (const b of dialogo.querySelectorAll<HTMLElement>('[data-rg-pestana]')) b.setAttribute('aria-selected', String(b.dataset.rgPestana === cual));
+		for (const p of dialogo.querySelectorAll<HTMLElement>('[data-rg-panel]')) p.hidden = p.dataset.rgPanel !== cual;
+		if (cual === 'tabla') {
+			pintarTabla();
+			void cargarTabla();
+		}
+	}
+	for (const b of dialogo.querySelectorAll<HTMLElement>('[data-rg-pestana]')) b.addEventListener('click', () => pestana(b.dataset.rgPestana as 'mios' | 'tabla'));
+
+	// ── «A Fulano le ha parecido 6-7»: le llega a quien lo dejó, en cualquier página ──
+	const guardado = (que: string) => `trio-67-${que}:${leerSesion()?.id ?? 'demo'}`;
+	function leerLista(clave: string): string[] {
+		try {
+			return JSON.parse(localStorage.getItem(clave) ?? '[]');
+		} catch {
+			return [];
+		}
+	}
+	let llega: HTMLButtonElement | null = null;
+	let seVaLlega = 0;
+	function mostrarLlega(icono: string, titulo: string, debajo: string, cual: 'mios' | 'tabla') {
+		llega?.remove();
+		clearTimeout(seVaLlega);
+		const b = el('button', 'rg-llega');
+		b.type = 'button';
+		b.popover = 'manual';
+		const textos = el('span');
+		textos.append(el('b', '', titulo), el('small', '', debajo));
+		const dibujo = el('span', 'rg-llega-icono', icono);
+		dibujo.setAttribute('aria-hidden', 'true');
+		b.append(dibujo, textos);
+		b.addEventListener('click', () => {
+			b.remove();
+			void abrir(cual);
+		});
+		document.body.append(b);
+		b.showPopover();
+		llega = b;
+		seVaLlega = window.setTimeout(() => b.remove(), 9000);
+	}
+	/** Con otro diálogo abierto no se enseña (ni se da por visto): se espera a que lo cierre */
+	async function sinDialogos() {
+		while (document.querySelector('dialog[open]')) await new Promise((ok) => setTimeout(ok, 1500));
+	}
+	let avisando = false;
+	async function avisarVotos() {
+		if (avisando || !datos?.tabla) return;
+		avisando = true;
+		try {
+			await new Promise((ok) => setTimeout(ok, 2500));
+			await sinDialogos();
+			const clave = guardado('vistos');
+			const vistos = new Set(leerLista(clave));
+			const marca = (e: Enviado) => `${e.id}:${e.voto}`;
+			const nuevos = datos.enviados.filter((e) => e.voto && !vistos.has(marca(e)));
+			if (nuevos.length) {
+				const puntos = nuevos.reduce((n, e) => n + PUNTOS[e.voto!], 0);
+				const suma = datos.sin_limite || tablaCerrada() ? 'Toca para verlo' : `+${puntos} puntos · toca para verlo`;
+				if (nuevos.length === 1) {
+					const [e] = nuevos;
+					const v = VOTOS[e.voto!];
+					mostrarLlega(v.icono, `A ${corto(e.para)} tu ${e.carbon ? 'carbón' : 'regalo'} le ha parecido ${v.texto.replace(/^[MN]/, (l) => l.toLowerCase())}`, e.anonimo ? `${suma} · no sabe que es tuyo 🤫` : suma, 'mios');
+				} else mostrarLlega('🫴🫴', `Han votado ${nuevos.length} regalos tuyos: ${resumen(nuevos.map((e) => e.voto))}`, suma, 'mios');
+				localStorage.setItem(clave, JSON.stringify(datos.enviados.filter((e) => e.voto).map(marca)));
+				return;
+			}
+			// Cerrada la tabla: quién ha ganado, una vez
+			if (!tablaCerrada() || localStorage.getItem(guardado('ganador'))) return;
+			tabla = await tabla67();
+			pintarAviso();
+			const gana = tabla.filas[0];
+			if (!gana || !tabla.cerrada) return;
+			await sinDialogos();
+			mostrarLlega('🏆', gana.yo ? '¡Has ganado la tabla de los regalos!' : `${corto(gana)} gana la tabla de los regalos`, `${gana.puntos} puntos · toca para verla`, 'tabla');
+			localStorage.setItem(guardado('ganador'), '1');
+		} catch {
+			// Sin red o sin almacenamiento: otra vez será
+		} finally {
+			avisando = false;
+		}
+	}
+	/** Al abrir su primer regalo: ya puede ver la tabla y lo que han votado a los suyos */
+	async function destaparTabla() {
+		if (!datos || datos.tabla) return;
+		const nuevos = await misRegalos();
+		datos.tabla = nuevos.tabla;
+		datos.enviados = nuevos.enviados;
+		if (!datos.tabla) return;
+		$('[data-rg-pestanas]').hidden = false;
+		pintarDiste();
+		pintarAviso();
+		if (tablaCerrada() && ruta === '/') void cargarTabla().then(pintarAviso);
+		void avisarVotos();
+	}
+	// Al volver a la pestaña (como mucho, una vez por minuto) se mira si han votado algo más
+	let mirado = Date.now();
+	document.addEventListener('visibilitychange', async () => {
+		if (document.hidden || !datos?.tabla || !leerSesion() || Date.now() - mirado < 60_000) return;
+		mirado = Date.now();
+		try {
+			datos.enviados = (await misRegalos()).enviados;
+		} catch {
+			return;
+		}
+		pintarAviso();
+		pintarDiste();
+		void avisarVotos();
+	});
+
 	function pintarRecibidos() {
 		if (!datos) return;
 		const recibidos = datos.recibidos ?? [];
@@ -1198,7 +1729,7 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 					} else c.append(textos);
 					return c;
 				};
-				if (r.abierto) li.append(boton, carta());
+				if (r.abierto) li.append(boton, carta(), ...valorar(r));
 				else {
 					li.append(boton);
 					boton.addEventListener('click', async () => {
@@ -1213,6 +1744,9 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 						li.append(carta());
 						abrirRegalo(r.id)
 							.then(async (pegatina) => {
+								// Abierto en la base: ya puede decir qué le ha parecido
+								li.append(...valorar(r));
+								void destaparTabla().catch(() => {});
 								if (!pegatina) return;
 								await new Promise((ok) => setTimeout(ok, 1800));
 								const { mostrarPegatinaNueva } = await import('./cartaNueva');
@@ -1227,10 +1761,7 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 				return li;
 			}),
 		);
-		const diste = $('[data-rg-diste]');
-		diste.hidden = !datos.enviados.length;
-		const nombres = [...new Set(datos.enviados.map((e) => nombre(e.para)))];
-		diste.textContent = nombres.length > 6 ? `Tú dejaste regalos a ${nombres.length} personas. 👑` : `Tú dejaste regalos a: ${nombres.join(', ')}.`;
+		pintarDiste();
 	}
 
 	async function recargar() {
@@ -1242,12 +1773,13 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 		} else if (datos.fase === 'abrir') pintarRecibidos();
 	}
 
-	async function abrir() {
+	async function abrir(cual: 'mios' | 'tabla' = 'mios') {
 		if (!datos) return;
 		const enviar = datos.fase === 'enviar';
 		$('[data-rg-titulo]').textContent = enviar ? 'Regalos de Reyes' : 'Tus regalos de Reyes';
 		$('[data-rg-enviar]').hidden = !enviar;
 		$('[data-rg-abrir]').hidden = enviar;
+		if (!enviar) pestana(cual);
 		if (!dialogo.open) dialogo.showModal();
 		if (enviar) {
 			pintarGente();
@@ -1260,7 +1792,7 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 	// La llegada de los Reyes (Reyes.astro) acaba aquí: «Abrir mis regalos»
 	window.addEventListener('trio:abrir-regalos', () => {
 		if (datos) void abrir();
-		else if (seVe() && leerSesion()) void recargar().then(abrir, () => {});
+		else if (seVe() && leerSesion()) void recargar().then(() => abrir(), () => {});
 	});
 	// Si cambia lo escondido (ha encontrado a Enrique), se vuelve a pintar
 	window.addEventListener('trio:regalos-repintar', () => {
@@ -1275,6 +1807,8 @@ const enriqueMojado = await getImage({ src: pajeMojado, width: 240, format: 'web
 	if (seVe() && leerSesion()) {
 		recargar()
 			.then(() => {
+				void avisarVotos();
+				if (datos?.tabla && tablaCerrada() && ruta === '/') void cargarTabla().then(pintarAviso);
 				// El día de Reyes, la primera vez que entra y tiene regalos sin abrir, se le abren solos
 				const clave = `trio-reyes-vistos:${leerSesion()?.id ?? 'demo'}`;
 				if (fase() !== 'abrir' || !datos?.recibidos?.some((r) => !r.abierto)) return;
