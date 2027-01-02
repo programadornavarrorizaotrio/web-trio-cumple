@@ -15,6 +15,9 @@ const ICONOS: Partial<Record<MinijuegoId, string>> = {
 	'conga-catan': '🐍',
 	'wordle-trio': '🔤',
 	'rana-voladora': '☁️',
+	'rana-calle': '🚗',
+	'tira-cana': '🍺',
+	'quien-lo-dijo': '💬',
 };
 
 const plantilla = `

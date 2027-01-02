@@ -9,9 +9,10 @@ import Tirada from './Tirada.astro';
 import Ranking from './Ranking.astro';
 import { MINIJUEGOS } from './liga';
 
-// Hub de /juegos: una isla de Catan de 19 hexágonos (3-4-5-4-3) rodeada de mar. Los 10 de zonas son
+// Hub de /juegos: una isla de Catan de 19 hexágonos (3-4-5-4-3) rodeada de mar. Los de zonas son
 // juegos o zonas; el resto son terreno de relleno, a la espera de que vayan pasando cosas.
-// Los hexágonos con ficha numerada son juegos: si la tirada de dados del día saca ese número, toca jugar a ese.
+// Cada día salen seis juegos, con una ficha numerada (`fichasHoy`): si la tirada de dados saca ese número, toca jugar a
+// ese. Los demás descansan.
 // Los desiertos son el casino (ruleta, blackjack y tragaperras): sin ficha ni tirada, siempre abiertos, y se apuestan puntos propios.
 // Arriba, una tarjeta con tu estado (equipo, rango, puntos).
 
@@ -40,14 +41,15 @@ interface Zona {
 	corto: string;
 	titulo: string;
 	texto: string;
-	fichas?: number[];
+	/** Juego de la tirada: lleva ficha los días que sale */
+	ficha?: boolean;
 	/** Juego de casino: su casilla va con estilo propio */
 	casino?: boolean;
 }
 
 const juego = (id: string, terreno: string, icono: string, corto: string): Zona => {
 	const m = MINIJUEGOS.find((x) => x.id === id)!;
-	return { terreno, icono, corto, titulo: m.titulo, texto: m.libre ? `${m.descripcion} Sin tirada: juegas cuando quieras, con tus LP.` : `${m.descripcion} Una partida al día.`, fichas: m.numeros, casino: m.libre };
+	return { terreno, icono, corto, titulo: m.titulo, texto: m.libre ? `${m.descripcion} Sin tirada: juegas cuando quieras, con tus LP.` : `${m.descripcion} Una partida al día.`, ficha: !m.libre, casino: m.libre };
 };
 
 const zonas: Record<string, Zona> = {
@@ -60,6 +62,9 @@ const zonas: Record<string, Zona> = {
 	'conga-catan': juego('conga-catan', 'campos', '🐍', 'Conga'),
 	'wordle-trio': juego('wordle-trio', 'colinas', '🔤', 'Wordle'),
 	'rana-voladora': juego('rana-voladora', 'montana', '☁️', 'Vuelo'),
+	'rana-calle': juego('rana-calle', 'colinas', '🚗', 'Calle'),
+	'tira-cana': juego('tira-cana', 'campos', '🍺', 'Caña'),
+	'quien-lo-dijo': juego('quien-lo-dijo', 'bosque', '💬', 'Frases'),
 	ranking: { terreno: 'oro', icono: '🏆', corto: 'Ranking', titulo: 'Ranking', texto: 'Marcador por equipos y clasificación de todos.' },
 	premios: { terreno: 'puerto', icono: '🎁', corto: 'Premios', titulo: 'Premios', texto: 'Lo que se llevan los mejores de la liga.' },
 };
@@ -67,9 +72,9 @@ const zonas: Record<string, Zona> = {
 // Cada celda: una zona jugable (`z`) o terreno de relleno (`r`). `ladron` pone la ficha negra del ladrón.
 type Celda = { z: string } | { r: string; ladron?: boolean };
 const mapa: Celda[][] = [
-	[{ z: 'premios' }, { r: 'pasto' }, { r: 'campos' }],
-	[{ r: 'colinas' }, { z: 'memory-cromos' }, { z: 'golpea-rana' }, { z: 'ruleta-casino' }],
-	[{ r: 'pasto' }, { z: 'rana-voladora' }, { z: 'ranking' }, { z: 'adivina-cromo' }, { r: 'bosque' }],
+	[{ z: 'premios' }, { r: 'pasto' }, { z: 'tira-cana' }],
+	[{ z: 'rana-calle' }, { z: 'memory-cromos' }, { z: 'golpea-rana' }, { z: 'ruleta-casino' }],
+	[{ r: 'pasto' }, { z: 'rana-voladora' }, { z: 'ranking' }, { z: 'adivina-cromo' }, { z: 'quien-lo-dijo' }],
 	[{ r: 'desierto', ladron: true }, { z: 'wordle-trio' }, { z: 'conga-catan' }, { r: 'colinas' }],
 	[{ z: 'tragaperras' }, { r: 'bosque' }, { z: 'blackjack' }],
 ];
@@ -139,11 +144,7 @@ const estilo = (t: Terreno) => `--fondo:${t.fondo};--borde:${t.borde};--texto:${
 										<span class="hex-icono" aria-hidden="true">{zonas[c.z].icono}</span>
 										<span class="hex-nombre">{zonas[c.z].corto}</span>
 										{zonas[c.z].casino && <span class="sello-casino">Casino</span>}
-										{!!zonas[c.z].fichas?.length && (
-											<span data-ficha class="ficha" aria-label={`Ficha ${zonas[c.z].fichas!.join(' y ')}`}>
-												{zonas[c.z].fichas!.join(' · ')}
-											</span>
-										)}
+										{zonas[c.z].ficha && <span data-ficha class="ficha" hidden></span>}
 									</span>
 								</button>
 							) : (
@@ -161,7 +162,7 @@ const estilo = (t: Terreno) => `--fondo:${t.fondo};--borde:${t.borde};--texto:${
 	</div>
 
 	<p class="mx-auto mt-4 max-w-sm px-4 text-center text-xs text-tinta-suave">
-		Tira los dados cada día: el número que salga es la ficha del hexágono que produce, y ese es tu juego de hoy. Si sale el 7, el diablillo te quita LP. Los desiertos son el casino: ruleta, blackjack y tragaperras, sin tirada, siempre abiertos y apostando tus LP. A Challenger solo se llega con suerte en el casino. El resto de la isla está por descubrir.
+		Cada día salen seis juegos, con los números repartidos de nuevo, y los demás descansan. Tira los dados: el número que salga es la ficha de tu juego de hoy. Si sale el 7, el diablillo te quita LP. Los desiertos son el casino: ruleta, blackjack y tragaperras, sin tirada, siempre abiertos y apostando tus LP. A Challenger solo se llega con suerte en el casino. El resto de la isla está por descubrir.
 	</p>
 </div>
 
@@ -352,6 +353,16 @@ const estilo = (t: Terreno) => `--fondo:${t.fondo};--borde:${t.borde};--texto:${
 		font-weight: 900;
 		box-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
 	}
+	.ficha[hidden] {
+		display: none;
+	}
+	/* Los que hoy no salen, sin número */
+	.ficha.descansa {
+		border: 1.5px dashed currentColor;
+		background: transparent;
+		color: inherit;
+		box-shadow: none;
+	}
 	.ficha.hecha {
 		background: #46290f;
 		border-color: #46290f;
@@ -436,13 +447,18 @@ const estilo = (t: Terreno) => `--fondo:${t.fondo};--borde:${t.borde};--texto:${
 			if (!m) return;
 			hex.dataset.estado = !m.disponible ? 'pronto' : modoPrueba() || m.libre ? 'libre' : estado.jugadosHoy.includes(m.id) ? 'hecho' : estado.asignadosHoy.includes(m.id) ? 'hoy' : 'cerrado';
 		});
-		for (const id of estado.jugadosHoy) {
-			const ficha = tablero.querySelector<HTMLElement>(`[data-hex="${id}"] [data-ficha]`);
-			if (ficha) {
-				ficha.textContent = '✓';
-				ficha.classList.add('hecha');
-				ficha.setAttribute('aria-label', `${MINIJUEGOS.find((m) => m.id === id)?.titulo}: ya jugado hoy`);
-			}
+		// La ficha: el número de hoy, un ✓ si ya ha jugado o «zzz» si hoy no sale
+		for (const m of MINIJUEGOS) {
+			const ficha = tablero.querySelector<HTMLElement>(`[data-hex="${m.id}"] [data-ficha]`);
+			if (!ficha) continue;
+			const numeros = estado.fichasHoy[m.id];
+			const hecha = estado.jugadosHoy.includes(m.id);
+			ficha.hidden = false;
+			ficha.textContent = hecha ? '✓' : numeros ? numeros.join(' · ') : 'zzz';
+			ficha.classList.toggle('hecha', hecha);
+			ficha.classList.toggle('descansa', !hecha && !numeros);
+			// El nombre del botón tapa lo de dentro: lo de la ficha se dice ahí
+			ficha.closest('[data-hex]')!.setAttribute('aria-label', `${m.titulo}: ${hecha ? 'ya jugado hoy' : numeros ? `ficha ${numeros.join(' y ')}` : 'hoy descansa'}`);
 		}
 	}
 	pintar();
@@ -494,8 +510,10 @@ const estilo = (t: Terreno) => `--fondo:${t.fondo};--borde:${t.borde};--texto:${
 				if (m.libre) return void lanzar(m.id);
 				if (estado.jugadosHoy.includes(m.id)) return abrirHoja(m.titulo, 'Ya has jugado hoy a este. Vuelve mañana.');
 				if (estado.asignadosHoy.includes(m.id)) return void lanzar(m.id);
+				const numeros = estado.fichasHoy[m.id];
+				if (!numeros) return abrirHoja(m.titulo, `${m.descripcion} Hoy descansa: cada día salen seis juegos y se van turnando, así que volverá pronto.`);
 				const puedeTirar = estado.tiradasHoy < estado.tiradasMax;
-				return abrirHoja(m.titulo, `Hoy no te ha tocado este juego: ${m.numeros.length > 1 ? 'sus fichas son' : 'su ficha es'} el ${m.numeros.join(' y el ')}. ${puedeTirar ? 'Tira los dados para ver qué te toca.' : 'Vuelve mañana a tirar.'}`);
+				return abrirHoja(m.titulo, `Hoy no te ha tocado este juego: ${numeros.length > 1 ? 'sus fichas son' : 'su ficha es'} el ${numeros.join(' y el ')}. ${puedeTirar ? 'Tira los dados para ver qué te toca.' : 'Vuelve mañana a tirar.'}`);
 			}
 			abrirHoja(boton.dataset.titulo ?? '', `${boton.dataset.texto} Se abre muy pronto.`);
 		});
