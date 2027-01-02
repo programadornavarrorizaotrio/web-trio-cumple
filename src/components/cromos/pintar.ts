@@ -1,6 +1,8 @@
 import type { Cromo } from './tipos';
 import { pintarPegatinas } from './pegatinas';
 import { pintarEnrique } from './enriqueCarta';
+import './chibiCarta.css';
+import { dibujoChibi } from '../personalizar/dibujoChibi';
 import { TIPOS, datosCarta, type TipoCarta } from './tiposCarta';
 
 export const numeroCromo = (n: number) => `Nº ${String(n).padStart(2, '0')}`;
@@ -36,6 +38,20 @@ export function energia(tipo: TipoCarta) {
 	el.dataset.tipo = tipo;
 	el.title = TIPOS[tipo].nombre;
 	return el;
+}
+
+/** La carta del premio chibi: el dibujo a toda la carta, encima de la cara y debajo de las pegatinas */
+function pintarChibi(raiz: HTMLElement, c: Pick<Cromo, 'chibi' | 'apodo'>) {
+	raiz.querySelector(':scope > .carta-chibi')?.remove();
+	const dibujo = dibujoChibi(c.chibi);
+	if (!dibujo) return;
+	const capa = document.createElement('span');
+	capa.className = 'carta-chibi';
+	const arriba = document.createElement('span');
+	arriba.append(Object.assign(document.createElement('b'), { textContent: c.apodo }), Object.assign(document.createElement('b'), { textContent: 'CHIBI' }));
+	const img = Object.assign(document.createElement('img'), { src: dibujo, alt: `Chibi de ${c.apodo}` });
+	capa.append(arriba, img, Object.assign(document.createElement('small'), { textContent: 'Premio chibi' }));
+	raiz.append(capa);
 }
 
 /** Rellena un <Cromo /> con los datos y relanza su animación de entrada.
@@ -77,6 +93,7 @@ export function pintarCromo(raiz: HTMLElement, c: Cromo, total?: number, { anima
 	raiz.classList.toggle('es-especial', !!c.especial);
 	if (c.acabado) raiz.dataset.acabado = c.acabado;
 	else delete raiz.dataset.acabado;
+	pintarChibi(raiz, c);
 	pintarPegatinas(raiz, c);
 	pintarEnrique(raiz, c);
 

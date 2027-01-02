@@ -1,0 +1,290 @@
+---
+// El premio chibi, arriba de Personalizar: cuánto le falta a cada uno y cuántas plazas quedan. Escondido mientras la
+// base de datos no diga que se puede ver. Quien gana plaza toca el panel y salen los chibis del trío diciéndole qué hacer.
+import trio from '../../data/trio.json';
+---
+
+<section data-chibi-premio hidden class="cr-panel chibi" aria-labelledby="chibi-titulo">
+	<div class="cr-cab">
+		<h2 id="chibi-titulo">Premio chibi</h2>
+		<span data-chibi-quedan class="chibi-quedan"></span>
+	</div>
+	<p data-chibi-estado class="chibi-estado"></p>
+	<div data-chibi-barra class="chibi-barra" role="progressbar" aria-label="Cartas y pegatinas para el premio" aria-valuemin="0">
+		<i></i>
+	</div>
+	<p data-chibi-nota class="chibi-nota"></p>
+	<button type="button" data-chibi-abrir hidden class="chibi-abrir">Ver qué tengo que hacer →</button>
+	<button type="button" data-chibi-carta hidden class="chibi-carta"></button>
+</section>
+
+<section data-chibi-podio hidden class="cr-panel chibi" aria-labelledby="chibi-podio-titulo">
+	<div class="cr-cab"><h2 id="chibi-podio-titulo">Ya tienen chibi</h2></div>
+	<ol data-chibi-huecos class="chibi-podio"></ol>
+</section>
+
+<dialog data-chibi-dialogo class="chibi-dialogo" aria-labelledby="chibi-dialogo-titulo">
+	<div class="chibi-trio" aria-hidden="true">
+		{trio.map((p) => <img src={`/${p.poster}`} alt="" width="360" height="414" loading="lazy" />)}
+	</div>
+	<h2 id="chibi-dialogo-titulo">¡Te has ganado un chibi!</h2>
+	<p>
+		Mándanos a cualquiera de los tres (<strong>{trio.map((p) => p.nombre).join(', ').replace(/, ([^,]*)$/, ' o $1')}</strong>) la{' '}
+		<strong>foto que quieras</strong> para tu chibi, y te lo hacemos.
+	</p>
+	<p data-chibi-turno class="chibi-turno"></p>
+	<form method="dialog"><button>¡Vale!</button></form>
+</dialog>
+
+<style>
+	.chibi {
+		max-width: 26rem;
+		margin-inline: auto;
+	}
+	.chibi h2 {
+		font-size: 1.15rem;
+	}
+	.chibi-quedan {
+		margin-left: auto;
+		font-size: 0.8rem;
+		font-weight: 700;
+	}
+	.chibi-estado {
+		font-size: 1.05rem;
+		font-weight: 800;
+	}
+	.chibi-barra {
+		overflow: hidden;
+		height: 0.9rem;
+		margin-block: 0.5rem;
+		border-radius: 999px;
+		background: #fff;
+		box-shadow: inset 0 0 0 2px #17357f;
+	}
+	.chibi-barra i {
+		display: block;
+		height: 100%;
+		background: linear-gradient(#a4f25c, #7fe02f 49%, #62c714 50%, #7fe02f);
+		transition: width 0.8s ease-out;
+	}
+	.chibi-nota {
+		font-size: 0.8rem;
+	}
+	.chibi-abrir[hidden] {
+		display: none;
+	}
+	.chibi[data-ganado] {
+		background: linear-gradient(#fff8d6, #ffe27a);
+	}
+	.chibi[data-nuevo] {
+		animation: chibi-salto 0.7s ease-in-out 3;
+	}
+	/* Al ganar, se toca en cualquier sitio del panel */
+	.chibi[data-ganado] {
+		position: relative;
+		cursor: pointer;
+	}
+	.chibi-abrir {
+		margin-top: 0.6rem;
+		font-weight: 800;
+		text-decoration: underline;
+	}
+	.chibi-abrir::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+	.chibi-dialogo {
+		margin: auto;
+		width: min(22rem, calc(100vw - 2rem));
+		border: 0;
+		border-radius: 1.1rem;
+		background: linear-gradient(#f4f8ff, #d9e6fc);
+		padding: 1.2rem 1rem;
+		color: #0f2461;
+		text-align: center;
+		box-shadow:
+			0 0 0 2px #a9c7fa,
+			0 0 0 4px #17357f;
+	}
+	.chibi-dialogo::backdrop {
+		background: rgb(5 15 50 / 0.75);
+	}
+	.chibi-trio {
+		display: flex;
+		justify-content: center;
+		align-items: flex-end;
+	}
+	.chibi-trio img {
+		width: 33.3%;
+		height: auto;
+	}
+	.chibi-dialogo h2 {
+		margin-block: 0.6rem;
+		font-size: 1.4rem;
+	}
+	.chibi-turno {
+		margin-top: 0.5rem;
+		font-size: 0.8rem;
+	}
+	.chibi-dialogo form button {
+		margin-top: 1rem;
+		border-radius: 999px;
+		background: linear-gradient(#a4f25c, #7fe02f 49%, #62c714 50%, #7fe02f);
+		padding: 0.55rem 2rem;
+		font-weight: 800;
+		color: #123002;
+	}
+	.chibi-carta {
+		position: relative;
+		z-index: 1;
+		margin-top: 0.6rem;
+		border-radius: 999px;
+		background: #17357f;
+		padding: 0.5rem 1.2rem;
+		font-weight: 800;
+		color: #fff;
+	}
+	.chibi-carta[hidden] {
+		display: none;
+	}
+	.chibi-podio {
+		display: grid;
+		grid-template-columns: repeat(5, 1fr);
+		gap: 0.4rem;
+		text-align: center;
+		font-size: 0.65rem;
+		font-weight: 800;
+	}
+	.chibi-podio :global(li) {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	.chibi-podio :global(.hueco) {
+		display: grid;
+		place-items: center;
+		height: 4.6rem;
+		border-radius: 0.6rem;
+		background: #b9cdf3;
+		font-size: 1.4rem;
+	}
+	.chibi-podio :global(.ocupado) {
+		background: #ffe27a;
+	}
+	.chibi-podio :global(img) {
+		width: 100%;
+		height: 4.4rem;
+		object-fit: contain;
+	}
+	@keyframes chibi-salto {
+		50% {
+			transform: scale(1.04) rotate(-1deg);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.chibi[data-nuevo] {
+			animation: none;
+		}
+	}
+</style>
+
+<script>
+	import { dibujoChibi } from './dibujoChibi';
+	import { avisarChibi, chibisGanadores, ponerChibi, premioChibi, premioChibiVisto } from './premioChibi';
+
+	void chibisGanadores().then((ganadores) => {
+		if (!ganadores) return;
+		const podio = document.querySelector<HTMLElement>('[data-chibi-podio]')!;
+		podio.querySelector('[data-chibi-huecos]')!.replaceChildren(
+			...Array.from({ length: 10 }, (_, i) => {
+				const g = ganadores.find((x) => x.plaza === i + 1);
+				const li = document.createElement('li');
+				const hueco = document.createElement('span');
+				hueco.className = g ? 'hueco ocupado' : 'hueco';
+				const dibujo = dibujoChibi(g?.plaza);
+				if (dibujo) hueco.append(Object.assign(document.createElement('img'), { src: dibujo, alt: '', loading: 'lazy' }));
+				else hueco.textContent = g ? '✏️' : '?';
+				li.append(hueco, `${i + 1}. ${g?.apodo ?? 'Libre'}`);
+				return li;
+			}),
+		);
+		podio.hidden = false;
+	});
+
+	const caja = document.querySelector<HTMLElement>('[data-chibi-premio]')!;
+	const dialogo = document.querySelector<HTMLDialogElement>('[data-chibi-dialogo]')!;
+	const abrir = caja.querySelector<HTMLButtonElement>('[data-chibi-abrir]')!;
+	abrir.addEventListener('click', () => dialogo.showModal());
+	const texto = (cual: string, valor: string) => (caja.querySelector(`[data-chibi-${cual}]`)!.textContent = valor);
+
+	void premioChibi().then((p) => {
+		if (!p) return;
+		const ganado = p.plaza !== null;
+		const lleno = !ganado && p.quedan === 0;
+		const llevo = Math.min(p.llevo, p.meta);
+		const faltan = p.meta - llevo;
+
+		texto('quedan', p.quedan === 0 ? 'Sin plazas' : p.quedan === 1 ? 'Queda 1 plaza' : `Quedan ${p.quedan} de ${p.plazas}`);
+		texto(
+			'estado',
+			ganado
+				? `🎉 ¡Chibi conseguido! Tienes la plaza ${p.plaza}.`
+				: p.admin
+					? `Los organizadores no competís${p.abierto ? '.' : '. Aún está cerrado: solo lo veis vosotros.'}`
+					: lleno
+						? `Las ${p.plazas} plazas ya están cogidas.`
+						: faltan === 0
+							? 'Ya has llegado a la meta.'
+							: `Llevas ${llevo} de ${p.meta}. Te ${faltan === 1 ? 'falta 1' : `faltan ${faltan}`}.`,
+		);
+		texto(
+			'nota',
+			ganado
+				? 'Falta que nos mandes la foto que quieres.'
+				: `Los ${p.plazas} primeros que junten ${p.meta} cartas y pegatinas se llevan un chibi dibujado a mano con su foto. Challenger y Registro 67 no cuentan.`,
+		);
+
+		const barra = caja.querySelector<HTMLElement>('[data-chibi-barra]')!;
+		barra.hidden = ganado || lleno || p.admin;
+		barra.setAttribute('aria-valuemax', String(p.meta));
+		barra.setAttribute('aria-valuenow', String(llevo));
+		barra.querySelector<HTMLElement>('i')!.style.width = `${(llevo / p.meta) * 100}%`;
+
+		if (ganado) {
+			caja.dataset.ganado = '';
+			abrir.hidden = false;
+			dialogo.querySelector('[data-chibi-turno]')!.textContent = `Tienes la plaza ${p.plaza} de ${p.plazas}.`;
+		}
+		caja.hidden = false;
+		if (dibujoChibi(p.plaza)) {
+			// Ya está dibujado: lo de mandar la foto sobra, y puede elegir si su carta sale con él
+			texto('nota', 'Ya está dibujado.');
+			abrir.hidden = true;
+			const boton = caja.querySelector<HTMLButtonElement>('[data-chibi-carta]')!;
+			let puesto = p.en_carta;
+			const pintar = () => {
+				boton.textContent = puesto ? 'Quitar el chibi de mi carta' : 'Llevar mi carta chibi';
+				avisarChibi(puesto ? p.plaza : null);
+			};
+			const cambiar = async (valor: boolean) => {
+				boton.disabled = true;
+				await ponerChibi(valor).then(
+					() => {
+						puesto = valor;
+						pintar();
+					},
+					() => {},
+				);
+				boton.disabled = false;
+			};
+			boton.addEventListener('click', () => void cambiar(!puesto));
+			document.addEventListener('trio-chibi-fuera', () => void (puesto && cambiar(false)));
+			boton.hidden = false;
+			pintar();
+		}
+		if (p.nueva) {
+			caja.dataset.nuevo = '';
+			void premioChibiVisto();
+		}
+	});
+</script>

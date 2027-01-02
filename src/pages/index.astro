@@ -4,6 +4,7 @@ import Portada from '../components/landing/Portada.astro';
 import Ventanas from '../components/landing/Ventanas.astro';
 import Asistencia from '../components/rsvp/Asistencia.astro';
 import Trio from '../components/trio/Trio.astro';
+import ExpositorChibis from '../components/landing/ExpositorChibis.astro';
 
 // Home: portada, el trío, accesos a las secciones (cada una tiene su página) y asistencia.
 ---
@@ -15,6 +16,9 @@ import Trio from '../components/trio/Trio.astro';
 
 		<!-- trio: Persona A (escena a sangre, lleva su propio <section id="trio">) -->
 		<Trio />
+
+		<!-- El premio chibi: los ganadores, girando. Escondido hasta que se abra el premio -->
+		<ExpositorChibis />
 
 		<!-- landing: Persona A -->
 		<Ventanas />

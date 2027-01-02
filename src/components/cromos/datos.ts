@@ -5,7 +5,9 @@ import { campeonesMinijuegos } from './pegatinas';
 import { conDuos, obtenerDuos } from './duos';
 import { notasDelAlbum } from './gradeo';
 import { demoAlbum, demoGuardarCarta, fotosDemo } from './demo';
-import { rpcConClave, usaBD } from '../../lib/rpc';
+import { hayBD, rpcConClave, usaBD } from '../../lib/rpc';
+import { invitadoActual } from '../registro/sesion';
+import { premioChibi } from '../personalizar/premioChibi';
 import { personalizar, ropa } from '../personalizar/secreto';
 
 /** URL pública de una foto del bucket `cromos` (la base de datos guarda solo la ruta). Las URL completas se dejan igual. */
@@ -34,7 +36,10 @@ async function ropaDeEnrique(): Promise<(c: Cromo) => Cromo> {
 export async function obtenerAlbum(): Promise<Album> {
 	if (!usaBD()) {
 		const [album, duos, vestir, notas] = await Promise.all([demoAlbum(), obtenerDuos(), ropaDeEnrique(), notasDelAlbum()]);
-		return { ...album, cromos: conDuos(album.cromos.map((c) => vestir({ ...c, nota: notas[c.id] })), duos) };
+		// De ejemplo: la carta propia con el chibi, si se está probando un premio ya dibujado
+		const premio = hayBD ? null : await premioChibi();
+		const chibi = (id: string) => (premio?.en_carta && id === invitadoActual()?.id ? premio.plaza : null);
+		return { ...album, cromos: conDuos(album.cromos.map((c) => vestir({ ...c, nota: notas[c.id], chibi: chibi(c.id) })), duos) };
 	}
 	const [album, campeones, duos, vestir, notas] = await Promise.all([rpcConClave<Album>('listar_cromos'), campeonesMinijuegos(), obtenerDuos(), ropaDeEnrique(), notasDelAlbum()]);
 	return { ...album, cromos: conDuos(album.cromos.map((c) => vestir({ ...conFoto(c), campeon: campeones[c.id], nota: notas[c.id] })), duos) };

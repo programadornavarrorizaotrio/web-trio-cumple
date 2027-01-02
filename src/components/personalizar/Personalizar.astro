@@ -11,6 +11,7 @@ import Pegatinas from '../cromos/Pegatinas.astro';
 import Sobre from '../cromos/Sobre.astro';
 import ReversoClasico from '../cromos/ReversoClasico.astro';
 import Gema from './Gema.astro';
+import PremioChibi from './PremioChibi.astro';
 import './crear.css';
 import './armario.css';
 
@@ -30,6 +31,8 @@ const pestanas = [
 		<p class="pz-ante">Crear un Trío</p>
 		<h1 class="pz-titulo">Personalizar</h1>
 	</header>
+
+	<PremioChibi />
 
 	<div class="pz-pestanas" role="group" aria-label="Qué personalizar">
 		{
@@ -293,6 +296,7 @@ const pestanas = [
 	import { pintarPegatinas } from '../cromos/pegatinas';
 	import { pintarEnrique } from '../cromos/enriqueCarta';
 	import { personalizar } from './secreto';
+	import { CAMBIA_CHIBI, chibiPuesto } from './premioChibi';
 	import { miGradeo } from '../cromos/gradeo';
 	import { invitadoActual } from '../registro/sesion';
 	import { precargar } from '../../lib/rpc';
@@ -333,7 +337,12 @@ const pestanas = [
 		raiz.querySelector<HTMLElement>('.pz-tapete')!.hidden = true;
 		raiz.querySelector<HTMLElement>('[data-pz-sin]')!.hidden = false;
 	} else {
+		if (chibiPuesto !== undefined) yo.chibi = chibiPuesto;
 		pintarCromo(tarjeta, yo, total);
+		document.addEventListener(CAMBIA_CHIBI, (e) => {
+			yo.chibi = (e as CustomEvent<number | null>).detail;
+			pintarCromo(tarjeta, yo, total);
+		});
 		void secretos
 			.then((s) =>
 				s?.alCambiar({
@@ -355,7 +364,7 @@ const pestanas = [
 			yo,
 			probar: (acabado) => {
 				carta.classList.remove('vuelta');
-				pintarCromo(tarjeta, { ...yo, acabado }, total);
+				pintarCromo(tarjeta, { ...yo, acabado, chibi: null }, total);
 			},
 			puesto: (acabado) => {
 				yo.acabado = acabado;

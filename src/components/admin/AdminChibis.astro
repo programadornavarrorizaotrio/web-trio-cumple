@@ -1,0 +1,12 @@
+---
+// "Premio chibi" del admin: quién ha ganado plaza, con su foto, para dibujarlo. Cuelga de Inicio. La lógica, en chibis.ts.
+---
+
+<section data-vista="chibis" hidden class="space-y-3">
+	<button type="button" data-ir="inicio" class="py-1 text-sm font-bold text-granate">‹ Inicio</button>
+	<div>
+		<h3 class="text-lg text-granate">Premio chibi <span data-cuenta-chibis class="text-sm text-tinta-suave"></span></h3>
+		<p class="mt-1 text-sm text-tinta-suave">Por orden de llegada. La foto para el chibi os la mandan ellos; esta es la de su carta, para saber quién es. El dibujo va al repo: <code>public/chibis/(plaza).png</code>, sin fondo, y el número en <code>src/data/chibis.json</code>.</p>
+	</div>
+	<ul data-lista-chibis class="space-y-2"></ul>
+</section>

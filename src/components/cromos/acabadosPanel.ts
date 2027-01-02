@@ -207,6 +207,8 @@ export async function montarAcabados({ yo, probar, puesto }: Opciones) {
 		aviso.textContent = '';
 		try {
 			await llevarla(elegido);
+			// Elegir una versión quita el chibi de la carta (si lo llevaba)
+			document.dispatchEvent(new CustomEvent('trio-chibi-fuera'));
 		} catch {
 			llevar.disabled = false;
 			aviso.textContent = 'No se ha podido guardar. Prueba otra vez.';
