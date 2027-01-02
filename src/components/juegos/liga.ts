@@ -82,7 +82,7 @@ export const CONFIG = {
 // ───────────────────────── Rangos ─────────────────────────
 // Los diez del LoL, del Hierro al Challenger. Gran Maestro es la meta de quien juega casi todos los días (1 juego
 // al día y 2 en fin de semana). A Challenger no se llega sin el casino: haría falta sacar más de 30 de media
-// en las 75 tiradas, y solo los tres juegos sin tope pasan de ahí. Los mismos valores están en la tabla `rangos`.
+// en las 75 tiradas, y solo los juegos sin tope pasan de ahí. Los mismos valores están en la tabla `rangos`.
 // TODO(admin): editables.
 
 export type Emblema = 'iron' | 'bronze' | 'silver' | 'gold' | 'platinum' | 'emerald' | 'diamond' | 'master' | 'grandmaster' | 'challenger';
@@ -118,7 +118,7 @@ export const esVip = (puntos: number) => puntos >= RANGOS.find((r) => r.nombre =
 
 // ───────────────────────── Minijuegos ─────────────────────────
 
-export type MinijuegoId = 'memory-cromos' | 'golpea-rana' | 'ruleta-casino' | 'blackjack' | 'tragaperras' | 'adivina-cromo' | 'conga-catan' | 'wordle-trio' | 'rana-voladora' | 'rana-calle' | 'tira-cana' | 'quien-lo-dijo';
+export type MinijuegoId = 'memory-cromos' | 'golpea-rana' | 'ruleta-casino' | 'blackjack' | 'tragaperras' | 'adivina-cromo' | 'conga-catan' | 'wordle-trio' | 'rana-voladora' | 'rana-calle' | 'tira-cana';
 
 export interface Minijuego {
 	id: MinijuegoId;
@@ -159,8 +159,7 @@ export const MINIJUEGOS: Minijuego[] = [
 	{ id: 'wordle-trio', titulo: 'Wordle del trío', descripcion: 'Adivina la palabra del día en pocos intentos.', maxPuntos: 30, recurso: 'Cerveza', servidor: true, disponible: true },
 	{ id: 'rana-voladora', titulo: 'La rana voladora', descripcion: 'Aletea para colar a la rana por los huecos de las torres, cada vez más difíciles.', maxPuntos: 100, sinTope: true, recurso: 'Mineral', disponible: true },
 	{ id: 'rana-calle', titulo: 'La rana cruza la calle', descripcion: 'Salta entre coches y barriles, cada vez con más tráfico.', maxPuntos: 100, sinTope: true, recurso: 'Ladrillo', disponible: true },
-	{ id: 'tira-cana', titulo: 'Tira la caña', descripcion: 'Llena cada vaso justo hasta la raya, contando con la espuma.', maxPuntos: 30, recurso: 'Trigo', disponible: true },
-	{ id: 'quien-lo-dijo', titulo: '¿Quién lo dijo?', descripcion: 'Acierta de qué invitado es cada frase y cada mote.', maxPuntos: 30, recurso: 'Madera', disponible: true },
+	{ id: 'tira-cana', titulo: 'Tira la caña', descripcion: 'El bar se llena: sirve una caña a cada cliente antes de que se canse.', maxPuntos: 100, sinTope: true, recurso: 'Trigo', disponible: true },
 ];
 
 /** Seis grupos de números que salen igual: 5 de las 36 combinaciones de dos dados cada uno. El 7 es el diablillo */

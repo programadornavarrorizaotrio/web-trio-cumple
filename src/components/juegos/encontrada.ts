@@ -17,7 +17,6 @@ const ICONOS: Partial<Record<MinijuegoId, string>> = {
 	'rana-voladora': '☁️',
 	'rana-calle': '🚗',
 	'tira-cana': '🍺',
-	'quien-lo-dijo': '💬',
 };
 
 const plantilla = `

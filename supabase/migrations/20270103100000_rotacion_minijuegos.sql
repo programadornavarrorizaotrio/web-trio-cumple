@@ -1,9 +1,9 @@
--- Tres minijuegos más (La rana cruza la calle, Tira la caña y ¿Quién lo dijo?) y rotación diaria: cada día salen seis
+-- Dos minijuegos más (La rana cruza la calle y Tira la caña) y rotación diaria: cada día salen seis
 -- juegos de la tirada, con los números repartidos de nuevo, y los demás descansan. Entran primero los que llevan más
 -- tiempo sin salir. Cada uno de los seis sigue saliendo 5 de las 36 combinaciones de dos dados y el diablillo (el 7), 6,
 -- así que da igual cuántos juegos haya: no se juega más.
--- La rana voladora, La rana cruza la calle y La conga no tienen final: 1 LP por torre, carril o comida, cada vez más
--- difícil. Su `max_puntos` no es una meta, sino un tope contra trampas: los puntos los manda el navegador.
+-- La rana voladora, La rana cruza la calle, Tira la caña y La conga no tienen final: 1 LP por torre, carril, cliente o
+-- comida, cada vez más difícil. Su `max_puntos` no es una meta, sino un tope contra trampas: los puntos los manda el navegador.
 -- Para añadir otro juego: su fila en `minijuegos` (y el juego en la web). Entra en el reparto del día siguiente.
 -- Publicar antes la web: la de antes no conoce los juegos nuevos.
 -- Contrato con el navegador: src/components/juegos/liga.ts
@@ -28,8 +28,7 @@ alter table public.minijuegos drop column numeros;
 
 insert into public.minijuegos (id, titulo, max_puntos, libre, disponible, orden) values
 	('rana-calle', 'La rana cruza la calle', 100, false, true, 10),
-	('tira-cana', 'Tira la caña', 30, false, true, 11),
-	('quien-lo-dijo', '¿Quién lo dijo?', 30, false, true, 12);
+	('tira-cana', 'Tira la caña', 100, false, true, 11);
 
 update public.minijuegos set max_puntos = 100 where id in ('rana-voladora', 'conga-catan');
 
@@ -73,7 +72,7 @@ as $$
 	select case
 		when cosa in ('caida', 'scratch', 'baile', 'insulto', 'ingles', 'brindis') then 1000
 		when cosa in ('marca-memory-cromos', 'marca-golpea-rana', 'marca-adivina-cromo', 'marca-conga-catan', 'marca-rana-voladora',
-			'marca-rana-calle', 'marca-tira-cana', 'marca-quien-lo-dijo') then 50
+			'marca-rana-calle', 'marca-tira-cana') then 50
 	end
 $$;
 
