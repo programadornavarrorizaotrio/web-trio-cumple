@@ -34,12 +34,12 @@ function etiqueta(texto: string, fuerte = false) {
 	);
 }
 
-/** Los que se dejaron juntos (mismo remitente, hora y mensaje) van en un solo bloque */
+/** Los que se dejaron juntos (mismo remitente y hora) van en un solo bloque */
 function agrupar(lista: RegaloAdmin[]) {
 	const grupos: RegaloAdmin[][] = [];
 	for (const r of lista) {
 		const ultimo = grupos.at(-1)?.[0];
-		if (ultimo && ultimo.creado === r.creado && ultimo.de.id === r.de.id && ultimo.mensaje === r.mensaje && ultimo.carbon === r.carbon) grupos.at(-1)!.push(r);
+		if (ultimo && ultimo.creado === r.creado && ultimo.de.id === r.de.id && ultimo.carbon === r.carbon) grupos.at(-1)!.push(r);
 		else grupos.push([r]);
 	}
 	return grupos;
@@ -157,7 +157,7 @@ export function montarRegalosAdmin(raiz: HTMLElement, { accion }: Ayudas) {
 			const t = el('span', 'min-w-0 flex-1 leading-tight');
 			t.append(`${r.carbon ? '🪨 Carbón' : '🎁 Regalo'} de `, enlace(r.de), r.anonimo ? ' · 🤫 anónimo' : '');
 			linea.append(t, etiqueta(r.abierto ? 'Abierto' : 'Sin abrir', !!r.abierto));
-			li.append(linea, el('p', 'mt-1 whitespace-pre-line break-words text-tinta-suave', `«${r.mensaje}»`), el('p', 'mt-0.5 text-[0.7rem] text-tinta-suave', fecha(r.creado)));
+			li.append(linea, el('p', 'mt-0.5 text-[0.7rem] text-tinta-suave', fecha(r.creado)));
 			ulR.append(li);
 		}
 		if (f.enrique) {
@@ -185,7 +185,7 @@ export function montarRegalosAdmin(raiz: HTMLElement, { accion }: Ayudas) {
 			if (g.length > 1) t.append(el('b', '', `${g.length} personas`));
 			else t.append(enlace(r.para));
 			if (r.anonimo) t.append(' · 🤫 anónimo');
-			li.append(t, el('p', 'mt-1 whitespace-pre-line break-words text-tinta-suave', `«${r.mensaje}»`));
+			li.append(t);
 			const abiertos = g.filter((x) => x.abierto).length;
 			li.append(el('p', 'mt-0.5 text-[0.7rem] text-tinta-suave', `${fecha(r.creado)}${abiertos ? ` · abiertos ${abiertos} de ${g.length}` : ''}`));
 			if (g.length > 1) {
@@ -285,7 +285,7 @@ export function montarRegalosAdmin(raiz: HTMLElement, { accion }: Ayudas) {
 		if (varios) t.append(para);
 		else t.append(enlace(r.para));
 		if (r.anonimo) t.append(' · 🤫');
-		li.append(t, el('p', 'mt-1 whitespace-pre-line break-words text-sm', r.mensaje));
+		li.append(t);
 		if (varios) {
 			const d = el('details', 'mt-1 text-xs text-tinta-suave');
 			const p = el('p', 'mt-1 leading-relaxed');

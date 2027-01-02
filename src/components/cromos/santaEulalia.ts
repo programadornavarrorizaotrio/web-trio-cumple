@@ -15,8 +15,8 @@ export const PASOS = 134;
 const pasosHasta = (km: number) => Math.round((PASOS * km) / KM);
 /** Pasos que pide el kilómetro que empieza en `km` */
 export const pasosDelKm = (km: number) => pasosHasta(km + 1) - pasosHasta(km);
-const DESDE = Date.parse('2027-01-07T08:00:00+01:00');
-const HASTA = Date.parse('2027-01-08T08:00:00+01:00');
+export const SUBIDA_DESDE = Date.parse('2027-01-07T08:00:00+01:00');
+export const SUBIDA_HASTA = Date.parse('2027-01-08T08:00:00+01:00');
 const PROBAR = 'trio-probar-santa';
 
 try {
@@ -33,7 +33,7 @@ export function esSubida(): boolean {
 		// Nada
 	}
 	const ahora = Date.now();
-	return ahora >= DESDE && ahora < HASTA;
+	return ahora >= SUBIDA_DESDE && ahora < SUBIDA_HASTA;
 }
 
 /** Lo que va pasando por el camino, al llegar a cada kilómetro (el 7, el santuario) */

@@ -14,6 +14,7 @@ import reloj from '../../assets/mascota/reloj.png';
 import mapa from '../../assets/mascota/mapa.png';
 import Contador from './Contador.astro';
 import { CLAVE_TRAJE } from '../personalizar/secreto';
+import { DISFRACES } from '../cromos/disfraz';
 
 const navidad = await getImage({ src: saludaNavidad, widths: [300, 460, 640], format: 'webp' });
 const paje = await getImage({ src: saludaPaje, widths: [300, 460, 640], format: 'webp' });
@@ -116,14 +117,15 @@ const luciernagas = [
 			<p data-cta="antes" class="bocadillo der">Estoy bastante seguro de que no tienes nada mejor que hacer ese día... <br />Pasa, pasa… y no toques el nenúfar.</p>
 			<p data-cta="fiesta" hidden class="bocadillo der">¡Hoy es! Saca el móvil, anda, que no se hacen fotos solas.</p>
 			<p data-huevo-texto hidden class="bocadillo der"></p>
-			<!-- Con su traje y su frase desde el primer momento, sin que se vea antes el de siempre. Lo elegido manda siempre,
-			     también los días en los que Enrique va disfrazado: `data-traje` le dice a los demás que no lo cambien. Lo guarda
+			<!-- Con su traje y su frase desde el primer momento, sin que se vea antes el de siempre. `data-traje` le dice a los
+			     demás que no lo cambien. Los días en los que Enrique va disfrazado, manda el disfraz (cromos/disfraz.ts). Lo guarda
 			     personalizar/ponerTraje.ts con sus imágenes; si ya no están (la web ha cambiado), el de siempre. -->
-			<script is:inline define:vars={{ CLAVE_TRAJE }}>
+			<script is:inline define:vars={{ CLAVE_TRAJE, DISFRACES }}>
 				try {
 					const rana = document.querySelector('.rana[data-navidad-src]');
 					const traje = JSON.parse(localStorage.getItem(CLAVE_TRAJE));
-					if (traje && traje.src) {
+					const disfrazado = DISFRACES.some(([desde, hasta]) => Date.now() >= desde && Date.now() < hasta);
+					if (traje && traje.src && !disfrazado) {
 						const img = rana.querySelector('img:not(.ninja)');
 						const { srcset, src, alt } = img;
 						img.onerror = () => {
@@ -1340,9 +1342,12 @@ const luciernagas = [
 	import { contar } from '../cromos/contadores';
 	import { mostrarPegatinaNueva } from '../cromos/cartaNueva';
 	import { personalizar } from '../personalizar/secreto';
+	import { vaDisfrazado } from '../cromos/disfraz';
 
 	// Navidad: hoy la rana que saluda va de Papá Noel
-	const conTraje = Boolean(rec?.querySelector('.rana[data-traje]'));
+	const conTraje = !vaDisfrazado() && Boolean(rec?.querySelector('.rana[data-traje]'));
+	// Probándolo fuera de fechas, el script de arriba ya la ha vestido
+	if (!conTraje) delete rec?.querySelector<HTMLElement>('.rana[data-traje]')?.dataset.traje;
 	// Quien lo puede cambiar (de momento, solo los admins: personalizar/secreto.ts) tiene aquí el atajo al armario
 	void personalizar().then(async (p) => p && rec && (await import('../personalizar/enInicio')).enInicio(rec, p)).catch(() => {});
 	if (esNavidad() && !conTraje) {

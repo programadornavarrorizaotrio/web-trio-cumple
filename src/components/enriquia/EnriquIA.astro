@@ -139,6 +139,7 @@ const avatarSanta = (await getImage({ src: caraSanta, width: 128, height: 128, f
 	import { viajando } from '../cromos/viaje';
 	import { BIENVENIDA_FIESTA, BIENVENIDA_RESACA, conResaca, deFiesta, PENSANDO_FIESTA, PENSANDO_RESACA } from './resaca';
 	import { diaPaje, esPaje } from '../cromos/reyes';
+	import { vaDisfrazado } from '../cromos/disfraz';
 	import { respuestaReyes } from './reyes';
 	import { esSubida } from '../cromos/santaEulalia';
 	import { BIENVENIDA_SANTA, deSanta, PENSANDO_SANTA, preguntaSanta, respuestaSanta } from './santa';
@@ -499,8 +500,8 @@ const avatarSanta = (await getImage({ src: caraSanta, width: 128, height: 128, f
 		if (modo67) ponerModo67();
 		else if (navidad || anoNuevo || santa) cambiarCara(AVATAR);
 
-		// Con el traje que le han puesto a Enrique en Personalizar, si lo pueden cambiar (personalizar/secreto.ts). Como en Inicio,
-		// manda sobre el disfraz del día. Se espera a que cargue: si esa imagen ya no está, se queda la cara que tenía
+		// Con el traje que le han puesto a Enrique en Personalizar, si lo pueden cambiar (personalizar/secreto.ts). Los días en
+		// los que va disfrazado manda el disfraz (cromos/disfraz.ts). Se espera a que cargue: si esa imagen ya no está, se queda la cara que tenía
 		function vestir() {
 			let cara: string | undefined;
 			try {
@@ -508,7 +509,7 @@ const avatarSanta = (await getImage({ src: caraSanta, width: 128, height: 128, f
 			} catch {
 				// sin almacenamiento: la del día
 			}
-			const src = cara || CARA_DEL_DIA;
+			const src = (!vaDisfrazado() && cara) || CARA_DEL_DIA;
 			if (src === AVATAR) return;
 			const img = new Image();
 			img.onload = () => {

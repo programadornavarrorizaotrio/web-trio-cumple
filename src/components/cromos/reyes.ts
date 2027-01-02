@@ -32,7 +32,8 @@ export function esReyes(): boolean {
 
 // Enrique va de paje real (en enriquIA) mientras dura lo de Reyes: desde que acaba Año Nuevo (2 de enero, 12:01)
 // hasta que acaba el día de Reyes. En local y en las previews, también con `?reyes` o `?regalos=…`.
-const PAJE_DESDE = Date.parse('2027-01-02T12:01:00+01:00');
+export const PAJE_DESDE = Date.parse('2027-01-02T12:01:00+01:00');
+export const PAJE_HASTA = HASTA;
 /** Enrique va de paje real */
 export function esPaje(): boolean {
 	if (probando()) return true;
