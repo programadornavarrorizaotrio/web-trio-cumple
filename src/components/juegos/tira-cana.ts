@@ -3,7 +3,7 @@
 // le llega a nadie o si se sirve al diablillo. Tres vidas: 1 LP por cliente, sin final.
 // Los clientes, los grifos y la dificultad están en tira-cana-fisica.ts.
 import { MINIJUEGOS } from './liga';
-import { cabezaRana, cargarImagen, cartel, crearLienzo, escucharDedo } from './lienzo';
+import { cabezaRana, cargarImagen, cartel, crearLienzo, escucharDedo, letrero } from './lienzo';
 import { ALTO, ANCHO, BARRA, CARRILES, GRIFOS, REBOSA, VIDAS, abrir, avanzar, cerrar, crearBar, type Cliente, type Suceso } from './tira-cana-fisica';
 import type { Contexto, Resultado } from './partida';
 
@@ -63,18 +63,6 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc, la
 			ctx.fillStyle = color;
 			ctx.fill();
 		}
-		function letrero(texto: string, x: number, y: number, tamano: number, color: string) {
-			ctx.font = `900 ${tamano}px Georgia, serif`;
-			ctx.textAlign = 'center';
-			ctx.textBaseline = 'middle';
-			ctx.lineJoin = 'round';
-			ctx.lineWidth = tamano / 4;
-			ctx.strokeStyle = '#46290f';
-			ctx.strokeText(texto, x, y);
-			ctx.fillStyle = color;
-			ctx.fillText(texto, x, y);
-		}
-
 		function local() {
 			ctx.fillStyle = '#5b2a1c';
 			ctx.fillRect(0, 0, ANCHO, ALTO);
@@ -301,7 +289,7 @@ export async function jugar(area: HTMLElement, senal: AbortSignal, { ranaSrc, la
 				ctx.font = `900 ${tamano}px Georgia, serif`;
 				const medio = ctx.measureText(texto).width / 2 + 5;
 				const x = e.que === 'ronda' ? ANCHO / 2 : Math.max(medio, Math.min(ANCHO - medio, centro(e.carril)));
-				letrero(texto, x, e.que === 'ronda' ? 190 - sube : Math.max(56, e.y - 22) - sube * 0.6, tamano, color);
+				letrero(ctx, texto, x, e.que === 'ronda' ? 190 - sube : Math.max(56, e.y - 22) - sube * 0.6, tamano, color);
 				ctx.globalAlpha = 1;
 			}
 			if (susto > 0) {

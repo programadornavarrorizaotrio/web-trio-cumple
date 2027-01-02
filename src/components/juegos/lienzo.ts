@@ -104,3 +104,47 @@ export function cartel(ctx: CanvasRenderingContext2D, mensaje: string, ancho: nu
 	ctx.font = '900 24px Georgia, serif';
 	ctx.fillText(mensaje, ancho / 2, y + 1, ancho - 24);
 }
+
+export function emoji(ctx: CanvasRenderingContext2D, texto: string, x: number, y: number, tamano: number) {
+	ctx.font = `${tamano}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+	ctx.textAlign = 'center';
+	ctx.textBaseline = 'middle';
+	ctx.fillStyle = '#000';
+	ctx.fillText(texto, x, y);
+}
+
+/** Un texto con borde, para que se lea encima de cualquier cosa */
+export function letrero(ctx: CanvasRenderingContext2D, texto: string, x: number, y: number, tamano: number, color: string) {
+	ctx.font = `900 ${tamano}px Georgia, serif`;
+	ctx.textAlign = 'center';
+	ctx.textBaseline = 'middle';
+	ctx.lineJoin = 'round';
+	ctx.lineWidth = tamano / 4;
+	ctx.strokeStyle = '#46290f';
+	ctx.strokeText(texto, x, y);
+	ctx.fillStyle = color;
+	ctx.fillText(texto, x, y);
+}
+
+export const corazones = (quedan: number, total: number) => '❤️'.repeat(quedan) + '🖤'.repeat(total - quedan);
+
+/**
+ * Llama a `cada` en cada cuadro con los segundos que han pasado. Si la página se queda parada un momento, la partida
+ * también: nunca se recupera de golpe. Devuelve cómo pararlo.
+ */
+export function enBucle(cada: (dt: number) => void): () => void {
+	let anterior = performance.now();
+	let parado = false;
+	let cuadro = 0;
+	const paso = (ahora: number) => {
+		const dt = Math.min(0.05, Math.max(0, (ahora - anterior) / 1000));
+		anterior = ahora;
+		cada(dt);
+		if (!parado) cuadro = requestAnimationFrame(paso);
+	};
+	cuadro = requestAnimationFrame(paso);
+	return () => {
+		parado = true;
+		cancelAnimationFrame(cuadro);
+	};
+}
