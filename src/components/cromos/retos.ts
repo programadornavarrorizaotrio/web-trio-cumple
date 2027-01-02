@@ -6,6 +6,7 @@ import { rpcConClave, usaBD } from '../../lib/rpc';
 import { EXIGIR_REGISTRO, leerSesion } from '../registro/sesion';
 import type { AcabadoId } from './acabados';
 import type { PegatinaId } from './pegatinas';
+import { pillarEnViaje, viajando, type EventoViaje } from './viaje';
 
 export type RetoId = 'moscas' | 'brindis';
 
@@ -17,6 +18,8 @@ interface Reto {
 	/** El premio por completarlo: una pegatina, una carta o las dos */
 	pegatina: PegatinaId | null;
 	acabado: AcabadoId | null;
+	/** Viajando a este evento también cuenta (viaje.ts) */
+	evento: EventoViaje;
 	/** `?<probar>` lo activa cualquier día en local y en las previews */
 	probar: string;
 }
@@ -29,6 +32,7 @@ export const RETOS: Record<RetoId, Reto> = {
 		piezas: ['inicio-1', 'inicio-2', 'inicio-3', 'participantes-1', 'participantes-2', 'estanco-1', 'estanco-2', 'canciones-1', 'canciones-2', 'juegos-1', 'fotos-1', 'fotos-2'],
 		pegatina: 'doce-moscas',
 		acabado: null,
+		evento: 'ano-nuevo',
 		probar: 'anonuevo',
 	},
 	// Año Nuevo: brindar 67 veces con Enrique en Inicio (se cuenta en el móvil; al llegar a 67 se apunta la única pieza)
@@ -38,6 +42,7 @@ export const RETOS: Record<RetoId, Reto> = {
 		piezas: ['67'],
 		pegatina: null,
 		acabado: 'ano-nuevo',
+		evento: 'ano-nuevo',
 		probar: 'anonuevo',
 	},
 };
@@ -54,6 +59,7 @@ try {
 
 /** El reto cuenta ahora */
 export function activo(reto: RetoId): boolean {
+	if (viajando(RETOS[reto].evento)) return true;
 	try {
 		if (sessionStorage.getItem(claveProbar(reto)) === '1') return true;
 	} catch {
@@ -66,6 +72,8 @@ export function activo(reto: RetoId): boolean {
 // Las que ya tiene, en este móvil (la base es la que manda; esto evita repetirlas al volver a entrar)
 const clave = (reto: RetoId) => `trio-reto-${reto}:${leerSesion()?.id ?? 'demo'}`;
 export function hechas(reto: RetoId): string[] {
+	const viaje = viajando(RETOS[reto].evento);
+	if (viaje) return viaje.hechas[reto] ?? [];
 	try {
 		return JSON.parse(localStorage.getItem(clave(reto)) ?? '[]');
 	} catch {
@@ -91,6 +99,7 @@ export const completo = (reto: RetoId, lista = hechas(reto)) => RETOS[reto].piez
  * el premio por primera vez (sin base de datos, se le da en el móvil).
  */
 export async function pillar(reto: RetoId, pieza: string): Promise<{ hechas: string[]; premio: boolean }> {
+	if (viajando(RETOS[reto].evento)) return pillarEnViaje(reto, pieza).catch(() => ({ hechas: hechas(reto), premio: false })); // al recargar, vuelve a estar
 	let lista = [...new Set([...hechas(reto), pieza])];
 	let premio = false;
 	try {

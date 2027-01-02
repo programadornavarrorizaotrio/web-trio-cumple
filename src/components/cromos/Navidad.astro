@@ -37,7 +37,7 @@ const enrique = (await getImage({ src: noel, width: 320, format: 'webp' })).src;
 		<p data-navidad-antes class="navidad-texto"><strong>Toca el regalo para abrirlo.</strong></p>
 		<div data-navidad-despues hidden class="navidad-despues">
 			<p class="navidad-texto">
-				<strong class="navidad-oro">Carta Navidad.</strong> Solo la tienen los que han entrado hoy. Póntela en{' '}
+				<strong class="navidad-oro">Carta Navidad.</strong> <span data-navidad-quien>Solo la tienen los que han entrado hoy.</span> Póntela en{' '}
 				<b>Participantes → Tu carta</b>.
 			</p>
 			<div class="navidad-botones">
@@ -396,6 +396,13 @@ const enrique = (await getImage({ src: noel, width: 320, format: 'webp' })).src;
 			ev.preventDefault();
 			abrir();
 		}
+	});
+
+	// De viaje en el tiempo, al encontrar los 10 regalos perdidos (regalosPerdidos.ts)
+	document.addEventListener('trio-navidad-carta', () => {
+		dialogo.querySelector('.navidad-bocadillo')!.textContent = 'Has encontrado los 10 regalos que se me cayeron. Este era para ti. ¡Feliz Navidad, aunque sea tarde!';
+		dialogo.querySelector('[data-navidad-quien]')!.textContent = 'Te la has ganado volviendo a Navidad.';
+		mostrar();
 	});
 
 	// En local y en las previews, `?regalo=navidad` lo enseña sin pedir la carta a la base de datos

@@ -1,0 +1,154 @@
+/* Viajes en el tiempo (viajeEnCurso.ts): el marcador, la hoja, la entrada con el sello y los regalos perdidos */
+.vj-marcador {
+	position: fixed;
+	z-index: 35;
+	bottom: calc(1rem + env(safe-area-inset-bottom));
+	left: 0.75rem;
+	display: grid;
+	min-height: 2.75rem;
+	max-width: calc(100vw - 6.5rem);
+	border: 2px solid #c9a6ff;
+	border-radius: 1rem;
+	background: #24124a;
+	padding: 0.4rem 0.9rem;
+	color: #fff;
+	font-size: 0.8rem;
+	line-height: 1.3;
+	text-align: left;
+	box-shadow: 0 6px 20px rgb(0 0 0 / 0.45);
+}
+.vj-marcador b {
+	font-size: 0.95rem;
+}
+.vj-aviso {
+	position: fixed;
+	z-index: 60;
+	top: calc(4.5rem + env(safe-area-inset-top));
+	left: 50%;
+	width: max-content;
+	max-width: calc(100vw - 1.5rem);
+	translate: -50%;
+	border-radius: 999px;
+	background: #24124a;
+	padding: 0.7rem 1.2rem;
+	color: #fff;
+	font-weight: 700;
+	text-align: center;
+	box-shadow: 0 6px 20px rgb(0 0 0 / 0.45);
+}
+.vj-hoja {
+	width: min(92vw, 24rem);
+	max-height: 92dvh;
+	margin: auto;
+	overflow: auto;
+	border: 2px solid #c9a6ff;
+	border-radius: 1.2rem;
+	background: linear-gradient(#3a1f74, #1b0d3a);
+	padding: 1.3rem;
+	color: #fff;
+	text-align: center;
+}
+.vj-hoja[open] {
+	display: grid;
+	gap: 0.8rem;
+}
+.vj-hoja::backdrop {
+	background: rgb(10 4 26 / 0.8);
+}
+.vj-hoja h2 {
+	font-size: 1.5rem;
+	font-weight: 900;
+	line-height: 1.15;
+	color: #fff;
+}
+.vj-boton {
+	min-height: 2.9rem;
+	border: 2px solid rgb(255 255 255 / 0.5);
+	border-radius: 999px;
+	padding: 0.4rem 1rem;
+	font-weight: 800;
+	color: #fff;
+}
+.vj-boton.principal {
+	border-color: transparent;
+	background: #c9a6ff;
+	color: #1b0d3a;
+}
+.vj-boton:disabled {
+	opacity: 0.5;
+}
+.vj-partes {
+	display: grid;
+	gap: 0.4rem;
+}
+.vj-partes li {
+	display: flex;
+	justify-content: space-between;
+	border-radius: 0.7rem;
+	background: rgb(255 255 255 / 0.1);
+	padding: 0.6rem 0.9rem;
+}
+.vj-entrada {
+	position: relative;
+	display: grid;
+	justify-items: start;
+	overflow: hidden;
+	border-radius: 0.5rem;
+	background: #fdf4dc;
+	padding: 1rem 1rem 3.6rem;
+	color: #2a1c40;
+	font-size: 0.9rem;
+	text-align: left;
+}
+.vj-entrada b {
+	font-size: 1.4rem;
+	line-height: 1.2;
+}
+.vj-entrada-icono {
+	position: absolute;
+	top: 0.6rem;
+	right: 0.9rem;
+	font-size: 2.4rem;
+}
+.vj-sello {
+	position: absolute;
+	right: 0.8rem;
+	bottom: 0.9rem;
+	border: 3px solid #7a2bd6;
+	border-radius: 0.4rem;
+	padding: 0.15rem 0.6rem;
+	color: #7a2bd6;
+	font-size: 1rem;
+	font-weight: 900;
+	text-transform: uppercase;
+	rotate: -5deg;
+}
+/* Los regalos perdidos de Navidad */
+.vj-regalo {
+	position: absolute;
+	z-index: 30;
+	display: grid;
+	width: 2.75rem;
+	height: 2.75rem;
+	place-items: center;
+	translate: -50% -50%;
+	font-size: 1.15rem;
+	line-height: 1;
+	filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5));
+	-webkit-tap-highlight-color: transparent;
+}
+.vj-regalo[hidden] {
+	display: none;
+}
+.vj-regalo.recogido {
+	opacity: 0;
+	scale: 2.2;
+	transition:
+		scale 0.4s,
+		opacity 0.4s;
+}
+@media (prefers-reduced-motion: reduce) {
+	.vj-regalo.recogido {
+		transition: none;
+	}
+}

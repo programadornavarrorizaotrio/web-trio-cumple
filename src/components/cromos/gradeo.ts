@@ -5,6 +5,7 @@
 import { hayBD, rpcConClave, usaBD } from '../../lib/rpc';
 import { leerSesion } from '../registro/sesion';
 import type { Nota } from './funda';
+import { leerViaje, sincronizar, type Viajes } from './viaje';
 
 export interface MiGradeo {
 	ve: true;
@@ -21,6 +22,8 @@ export interface MiGradeo {
 	faltan: number | null;
 	/** Mandarla ahora serviría de algo: es la primera vez o le subiría la nota */
 	puede: boolean;
+	/** Sus viajes en el tiempo (viaje.ts). Null si no los puede ver; sin la migración …_viajes.sql, no viene */
+	viajes?: Viajes | null;
 }
 
 /** Cambia si tiene algo que mandar (`detail`: boolean). Lo escucha el punto del menú (avisosGradeo.ts) */
@@ -50,6 +53,8 @@ async function pedir(): Promise<MiGradeo | null> {
 	if (!hayBD) return (await demo()).estado();
 	if (!usaBD()) return null;
 	const g = await rpcConClave<MiGradeo | { ve: false }>('mi_gradeo');
+	// Empezó o acabó un viaje en otro móvil: la página tiene que estar como toca
+	if (sincronizar((g.ve && g.viajes?.actual) || null)) location.reload();
 	return g.ve ? g : null;
 }
 
@@ -67,6 +72,8 @@ export async function estadoGradeo(): Promise<MiGradeo | null> {
 
 /** Los avisos de todas las páginas (Nav.astro), si los puede ver */
 export async function avisosGradeo() {
+	// De viaje en el tiempo: el marcador, lo escondido y el final
+	if (leerViaje() && !location.pathname.startsWith('/admin')) void import('../personalizar/viajeEnCurso').then((m) => m.montar()).catch(() => {});
 	const g = await estadoGradeo();
 	if (g) (await import('../personalizar/avisosGradeo')).avisar(g);
 }

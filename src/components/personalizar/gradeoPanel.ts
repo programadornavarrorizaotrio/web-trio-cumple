@@ -3,9 +3,11 @@
 import { NOTAS, aspecto, cifra, pintarFunda, ponerEstilos, type Nota } from '../cromos/funda';
 import { mandarAGradear, miGradeo, ponerFunda, type MiGradeo } from '../cromos/gradeo';
 import type { Cromo } from '../cromos/tipos';
+import { viajar, type EventoViaje } from '../cromos/viaje';
 import mirando from '../../assets/mascota/verificador-psa.webp';
 import sellando from '../../assets/mascota/sello-psa.webp';
 import estilos from './gradeo.css?inline';
+import { DESTINOS, hoja } from './viajeEnCurso';
 
 ponerEstilos(estilos);
 
@@ -28,7 +30,8 @@ function crear(admin: boolean) {
 		<p class="gd-estado"><b data-gd-nota></b><span data-gd-detalle></span></p>
 		<button type="button" class="cr-boton" data-gd-mandar></button>
 		<button type="button" class="gd-funda" data-gd-funda hidden></button>
-		<p data-gd-aviso role="status" class="gd-aviso"></p>`;
+		<p data-gd-aviso role="status" class="gd-aviso"></p>
+		<div data-gd-viajes hidden class="gd-viajes"></div>`;
 	// Los admins van fuera de concurso: con esto ven cómo es cada nota, sin guardar nada. Lo primero, para que en el móvil
 	// quepa a la vez que la carta
 	if (admin) {
@@ -91,8 +94,60 @@ export function montarGradeo(raiz: HTMLElement, yo: Cromo, g: MiGradeo): () => P
 		quitar.hidden = g.nota === null;
 		quitar.textContent = g.puesta ? 'Quitarle la funda' : 'Ponerle la funda';
 		pintarFunda(carta, probando ?? (g.puesta ? g.nota : null), yo);
+		pintarViajes();
 		for (const b of probar) b.setAttribute('aria-pressed', String(b.dataset.gdProbar === String(probando)));
 		if (ver) ver.hidden = probando === undefined;
+	}
+
+	// ── Viajes en el tiempo (cromos/viaje.ts): con un 4 y con un 7 ──
+	function pintarViajes() {
+		const caja = $('[data-gd-viajes]');
+		const v = g.viajes;
+		caja.hidden = !v;
+		if (!v) return;
+		const p = (texto: string, clase = '') => Object.assign(document.createElement('p'), { textContent: texto, className: clase });
+		const titulo = Object.assign(document.createElement('b'), { textContent: '⏳ Viajes en el tiempo' });
+		caja.replaceChildren(titulo);
+		if (!v.abierto) caja.append(p('Esto solo lo veis los admins. Viajad las veces que queráis: no se gasta nada.', 'pz-solo-admins'));
+		if (v.actual) return caja.append(p(`Ahora mismo estás en ${DESTINOS[v.actual.evento].nombre}. Lo que llevas, en el marcador de abajo.`));
+		const nota = typeof g.nota === 'number' ? g.nota : 0;
+		if (!v.quedan) {
+			const falta = nota < 4 ? 'Con un PSA 4 ganas el primero' : nota < 7 ? 'Con un PSA 7 ganas otro' : '';
+			return caja.append(p(falta ? `${falta}: vuelve un día entero a un evento que te perdiste.` : 'Ya has gastado los dos. El tiempo no da para más.'));
+		}
+		const destinos = v.eventos.filter((e) => !e.completo);
+		if (!destinos.length) return caja.append(p('Tienes un viaje, pero no te has perdido nada. Qué nivel.'));
+		caja.append(p(v.quedan === 1 ? 'Tienes un viaje. ¿A qué día vuelves?' : `Tienes ${v.quedan} viajes. ¿A qué día vuelves?`));
+		for (const e of destinos) {
+			const b = document.createElement('button');
+			b.type = 'button';
+			b.className = 'gd-destino';
+			b.dataset.gdDestino = e.id;
+			const d = DESTINOS[e.id];
+			b.append(Object.assign(document.createElement('span'), { textContent: d.icono }), Object.assign(document.createElement('b'), { textContent: d.nombre }), Object.assign(document.createElement('small'), { textContent: e.estuvo ? 'Entraste, pero te dejaste algo' : 'Te lo perdiste' }));
+			b.addEventListener('click', () => confirmar(e.id));
+			caja.append(b);
+		}
+	}
+	function confirmar(id: EventoViaje) {
+		const d = DESTINOS[id];
+		const boton = (texto: string, clase: string) => Object.assign(document.createElement('button'), { type: 'button', textContent: texto, className: `vj-boton ${clase}` });
+		const si = boton('Viajar', 'principal');
+		const no = boton('Ahora no', '');
+		const fallo = Object.assign(document.createElement('p'), { role: 'status' });
+		const h = hoja(`${d.icono} Volver a ${d.nombre}`, d.reto, 'Tienes 24 horas desde que salgas. Lo que se ganaba ese día te lo tienes que ganar, y el viaje se gasta aunque no lo termines.', fallo, si, no);
+		no.addEventListener('click', () => h.close());
+		si.addEventListener('click', async () => {
+			si.disabled = true;
+			try {
+				await viajar(id);
+				await miGradeo().catch(() => {});
+				location.assign('/');
+			} catch (e) {
+				si.disabled = false;
+				fallo.textContent = e instanceof Error && e.message === 'ya-viajando' ? 'Ya estás de viaje. Recarga la página.' : 'La máquina del tiempo no arranca. Prueba otra vez en un rato.';
+			}
+		});
 	}
 
 	// Mientras mira la carta no se puede cerrar (la nota ya se está guardando)
